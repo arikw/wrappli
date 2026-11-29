@@ -55,6 +55,7 @@ class WebPageReader private constructor(private val web: WebView) {
 
     companion object {
         private const val TIMEOUT_MS = 25_000L
+        private const val ELSEWHERE_WAIT_MS = 8_000L
 
         /** Opens [url] and waits until it is past any browser check; null if it never is. */
         @SuppressLint("SetJavaScriptEnabled")
@@ -84,12 +85,21 @@ class WebPageReader private constructor(private val web: WebView) {
                 if(blocked)return null;
                 return JSON.stringify({url:location.href,html:document.documentElement.outerHTML});})()"""
             val deadline = System.currentTimeMillis() + TIMEOUT_MS
+            val host = android.net.Uri.parse(url).host
+            // On another host (a check page elsewhere, or a sign-in page): give it a while to come
+            // back by itself, then take it as it is (the caller knows it is elsewhere).
+            var elsewhereSince = 0L
             while (System.currentTimeMillis() < deadline) {
                 delay(500)
                 val raw = evaluate(web, probe) ?: continue
                 val text = Json.parse(raw) as? String ?: continue
                 val page = runCatching { Json.parseObject(text) }.getOrNull() ?: continue
-                reader.url = page["url"] as? String ?: continue
+                val at = page["url"] as? String ?: continue
+                if (!SiteFetcher.sameSite(android.net.Uri.parse(at).host, host)) {
+                    if (elsewhereSince == 0L) elsewhereSince = System.currentTimeMillis()
+                    if (System.currentTimeMillis() - elsewhereSince < ELSEWHERE_WAIT_MS) continue
+                }
+                reader.url = at
                 reader.html = page["html"] as? String ?: continue
                 return@withContext reader
             }

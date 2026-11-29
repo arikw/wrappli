@@ -54,7 +54,10 @@ object SiteFetcher {
             file = { u, max, manifest -> withContext(Dispatchers.IO) { get(u, ua, max, manifest = manifest)?.second } },
         )
         val first = runCatching { readSite(url, plain) }
-        first.getOrNull()?.takeIf { !it.blocked && !it.manifestMissed }?.let { return withIcon(context, it, plain) }
+        // Generic signs that a bot check stood in the way, whoever runs it: an error answer (the
+        // read failed), a page on another host than asked (Radware sends to its own), or a
+        // manifest that was refused. Named check pages (`blocked`) are only a backup.
+        first.getOrNull()?.takeIf { !it.blocked && !it.manifestMissed && !it.away }?.let { return withIcon(context, it, plain) }
         // Refused or a browser check (Cloudflare's "Just a moment..."): a real browser engine
         // usually gets through where the manager's plain request does not. Also when only the
         // manifest was refused: the app would read it later and offer its icon as "new".
@@ -67,8 +70,9 @@ object SiteFetcher {
                 file = { u, max, _ -> reader.get(u, max) },
             )
             val read = readSite(url, web)
-            // The WebView got no further: keep the plain reading when it had more.
-            if (read.manifestMissed) first.getOrNull()?.let { return withIcon(context, it, plain) }
+            // The WebView got no further (still elsewhere, as a sign-in page is): keep the plain
+            // reading, which knows where a sign-in page returns to.
+            if (read.manifestMissed || read.away) first.getOrNull()?.let { return withIcon(context, it, plain) }
             return withIcon(context, read, web)
         } finally {
             reader.close()
@@ -94,8 +98,14 @@ object SiteFetcher {
     /** The site's details, and whether the page came from another host than [url]'s. */
     private suspend fun readSite(url: String, source: Source): Read {
         val (finalUrl, html) = source.page() ?: throw IOException("the page could not be loaded")
-        val away = !android.net.Uri.parse(finalUrl).host.equals(android.net.Uri.parse(url).host, ignoreCase = true)
-        val real = if (away) returnAddress(finalUrl, url) else null
+        val finalHost = android.net.Uri.parse(finalUrl).host
+        val askedHost = android.net.Uri.parse(url).host
+        // yad2.co.il → www.yad2.co.il is the same site: the app's address must be where the site
+        // really is, or the app never reads it (it reads only pages on its own host).
+        val sameSite = sameSite(finalHost, askedHost)
+        val away = !sameSite
+        val real = if (away) returnAddress(finalUrl, url)
+            else if (!finalHost.equals(askedHost, ignoreCase = true)) android.net.Uri.parse(url).buildUpon().authority(finalHost).build().toString() else null
         if (away) Log.i("Wrappli", "$url sent the manager to $finalUrl (back to: $real): the app will read its site itself")
         val page = withContext(Dispatchers.Default) { HtmlPageReader.read(html.decodeToString(), finalUrl) }
         if (page.blocked) Log.i("Wrappli", "$url showed the manager a bot check")
@@ -114,6 +124,13 @@ object SiteFetcher {
             return Read(meta.copy(startUrl = url, scope = "https://$host/"), away, page.blocked, real, missed)
         }
         return Read(meta, away, page.blocked, real, missed)
+    }
+
+    /** The same host, or the same host with and without `www.`. */
+    fun sameSite(a: String?, b: String?): Boolean {
+        if (a == null || b == null) return false
+        fun bare(h: String) = h.lowercase().removePrefix("www.")
+        return bare(a) == bare(b)
     }
 
     /**

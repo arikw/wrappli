@@ -46,11 +46,13 @@ data class ShellConfig(
 
     /**
      * A URL is in scope when it has the same origin as [scope] and its path starts with the
-     * scope's path, like the Web App Manifest's "navigation scope".
+     * scope's path, like the Web App Manifest's "navigation scope". The host with and without
+     * `www.` counts as the same (yad2.co.il sends to www.yad2.co.il: the app never read its site).
      */
     fun inScope(url: Uri): Boolean {
         if (!url.scheme.equals("https", ignoreCase = true)) return false
-        if (!url.host.equals(scope.host, ignoreCase = true)) return false
+        fun bare(h: String?) = h?.lowercase()?.removePrefix("www.")
+        if (bare(url.host) != bare(scope.host)) return false
         if (url.effectivePort() != scope.effectivePort()) return false
         val scopePath = scope.path.orEmpty().ifEmpty { "/" }
         return url.path.orEmpty().ifEmpty { "/" }.startsWith(scopePath)

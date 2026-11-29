@@ -15,6 +15,7 @@ object TemplateNotes {
         Note(1, "Links to other sites open in a window that shows it is loading, can be pulled to refresh, and opens in the browser at once."),
         Note(2, "Sites with a certificate the phone does not trust: you can choose to always trust that certificate. Certificate authorities you installed are trusted."),
         Note(3, "Videos in full screen can go on in a small floating window, and sound keeps playing with the screen off."),
+        Note(4, "Sites whose address moves to or from www (yad2.co.il → www.yad2.co.il) are read as the app's own site, so their name and icon arrive."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
