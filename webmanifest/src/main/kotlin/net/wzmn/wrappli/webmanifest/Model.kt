@@ -1,0 +1,193 @@
+package net.wzmn.wrappli.webmanifest
+
+import java.net.URI
+
+/** A `<link>` element as the page has it, before interpretation. URLs are already absolute. */
+data class RawLink(val href: String, val rel: String, val sizes: String = "", val type: String = "")
+
+/** Where an icon came from. Earlier means more trusted for a launcher icon. */
+enum class IconSource { MANIFEST, APPLE_TOUCH, LINK, FAVICON }
+
+data class IconRef(
+    val url: String,
+    /** Largest side among the declared sizes; 0 when unknown. */
+    val size: Int,
+    val type: String?,
+    val maskable: Boolean,
+    val source: IconSource,
+) {
+    val isSvg: Boolean
+        get() = type?.contains("svg") == true || url.substringBefore('?').endsWith(".svg", ignoreCase = true)
+
+    /** Android's image decoder cannot read SVG; only a browser engine can draw it. */
+    val decodable: Boolean
+        get() = !isSvg
+}
+
+/** What the HTML page itself says, read either by jsoup (manager) or by the WebView's DOM (shell). */
+data class PageInfo(
+    val url: String,
+    val title: String?,
+    val themeColor: String?,
+    val manifestUrl: String?,
+    val links: List<RawLink>,
+    /** The name the page gives its site (`application-name`, `og:site_name`…), not the page's title. */
+    val siteName: String? = null,
+    /** A bot check in front of the site (Cloudflare "Just a moment…"): nothing on it is the site's. */
+    val blocked: Boolean = false,
+) {
+    fun toJson(): Map<String, Any?> = mapOf(
+        "url" to url, "title" to title, "themeColor" to themeColor, "manifest" to manifestUrl,
+        "siteName" to siteName, "blocked" to blocked,
+        "links" to links.map { mapOf("href" to it.href, "rel" to it.rel, "sizes" to it.sizes, "type" to it.type) },
+    )
+
+    companion object {
+        fun fromJson(m: Map<String, Any?>): PageInfo = PageInfo(
+            url = m["url"] as? String ?: throw JsonException("page url missing"),
+            title = (m["title"] as? String)?.trim()?.ifEmpty { null },
+            themeColor = m["themeColor"] as? String,
+            manifestUrl = (m["manifest"] as? String)?.ifEmpty { null },
+            siteName = (m["siteName"] as? String)?.trim()?.ifEmpty { null },
+            blocked = m["blocked"] == true,
+            links = (m["links"] as? List<*>).orEmpty().mapNotNull { l ->
+                val o = l as? Map<*, *> ?: return@mapNotNull null
+                val href = o["href"] as? String ?: return@mapNotNull null
+                RawLink(href, (o["rel"] as? String).orEmpty(), (o["sizes"] as? String).orEmpty(), (o["type"] as? String).orEmpty())
+            },
+        )
+    }
+}
+
+/** A manifest `shortcuts` entry: a quick action on a long press on the app icon. */
+data class ManifestShortcut(val name: String, val shortName: String?, val url: String, val icons: List<IconRef>)
+
+/**
+ * A manifest `share_target`: the site receives what is shared to it, as a GET or a form POST to
+ * [action]. Each param is the form field name for that piece, or null when the site does not take it.
+ */
+data class ShareTarget(
+    val action: String,
+    val method: String,
+    val enctype: String,
+    val titleParam: String?,
+    val textParam: String?,
+    val urlParam: String?,
+    /** The site also takes files; not supported here yet. */
+    val takesFiles: Boolean,
+) {
+    /** Field name → value for a shared text, as Android hands it over. */
+    fun fields(subject: String?, text: String?): List<Pair<String, String>> {
+        val link = text?.let { Regex("""https?://\S+""").find(it)?.value }
+        return buildList {
+            if (titleParam != null && !subject.isNullOrEmpty()) add(titleParam to subject)
+            if (textParam != null && !text.isNullOrEmpty()) add(textParam to text)
+            if (urlParam != null && link != null) add(urlParam to link)
+        }
+    }
+
+    fun query(subject: String?, text: String?): String = fields(subject, text).joinToString("&") { (k, v) ->
+        java.net.URLEncoder.encode(k, "UTF-8") + "=" + java.net.URLEncoder.encode(v, "UTF-8")
+    }
+
+    /** The address to open for a GET share. */
+    fun getUrl(subject: String?, text: String?): String {
+        val q = query(subject, text)
+        return if (q.isEmpty()) action else action + (if ('?' in action) "&" else "?") + q
+    }
+}
+
+/** Fields of a Web App Manifest that matter here, with URLs resolved and validated. */
+data class WebManifest(
+    val name: String?,
+    val shortName: String?,
+    val startUrl: String,
+    val scope: String,
+    val display: String,
+    val themeColor: Int?,
+    val backgroundColor: Int?,
+    val icons: List<IconRef>,
+    val shortcuts: List<ManifestShortcut> = emptyList(),
+    val shareTarget: ShareTarget? = null,
+    val protocolHandlers: List<LinkHandler> = emptyList(),
+)
+
+/** The final answer for one site: everything needed to build its app. */
+data class SiteMetadata(
+    /** Launcher label. */
+    val label: String,
+    val startUrl: String,
+    val scope: String,
+    val display: String,
+    val themeColor: Int?,
+    val backgroundColor: Int?,
+    /** Best first. */
+    val icons: List<IconRef>,
+    val hasManifest: Boolean,
+    /** Link schemes the site takes (manifest `protocol_handlers`). */
+    val linkHandlers: List<LinkHandler> = emptyList(),
+) {
+    fun toJson(): Map<String, Any?> = mapOf(
+        "label" to label, "startUrl" to startUrl, "scope" to scope, "display" to display,
+        "themeColor" to themeColor?.let(CssColor::toHex), "backgroundColor" to backgroundColor?.let(CssColor::toHex),
+        "hasManifest" to hasManifest,
+    )
+
+    companion object {
+        /** Reads what [toJson] wrote. Icons are not carried; they travel as image bytes. */
+        fun fromJson(m: Map<String, Any?>): SiteMetadata = SiteMetadata(
+            label = m["label"] as? String ?: throw JsonException("label missing"),
+            startUrl = m["startUrl"] as? String ?: throw JsonException("startUrl missing"),
+            scope = m["scope"] as? String ?: throw JsonException("scope missing"),
+            display = m["display"] as? String ?: "standalone",
+            themeColor = CssColor.parse(m["themeColor"] as? String),
+            backgroundColor = CssColor.parse(m["backgroundColor"] as? String),
+            icons = emptyList(),
+            hasManifest = m["hasManifest"] == true,
+        )
+    }
+}
+
+internal object Urls {
+    fun resolve(base: String, ref: String?): String? {
+        val r = ref?.trim()?.ifEmpty { null } ?: return null
+        return try {
+            URI(base).resolve(URI(r.replace(" ", "%20"))).normalize().toString()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun origin(url: String): String? = try {
+        val u = URI(url)
+        val port = if (u.port == -1 || u.port == defaultPort(u.scheme)) "" else ":${u.port}"
+        "${u.scheme?.lowercase()}://${u.host?.lowercase()}$port"
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun defaultPort(scheme: String?) = if (scheme.equals("http", true)) 80 else 443
+
+    fun sameOrigin(a: String, b: String) = origin(a) != null && origin(a) == origin(b)
+
+    /** Same origin, and the path of [url] starts with the path of [scope]. */
+    fun within(url: String, scope: String): Boolean {
+        if (!sameOrigin(url, scope)) return false
+        val p = path(url) ?: return false
+        val s = path(scope) ?: return false
+        return p.startsWith(s)
+    }
+
+    fun path(url: String): String? = try { URI(url).rawPath?.ifEmpty { "/" } ?: "/" } catch (_: Exception) { null }
+
+    /** The URL with path cut after its last '/', no query or fragment — the spec's default scope. */
+    fun directoryOf(url: String): String? = try {
+        val u = URI(url)
+        val p = (u.rawPath ?: "/").ifEmpty { "/" }
+        origin(url) + p.substring(0, p.lastIndexOf('/') + 1)
+    } catch (_: Exception) {
+        null
+    }
+
+    fun host(url: String): String? = try { URI(url).host } catch (_: Exception) { null }
+}

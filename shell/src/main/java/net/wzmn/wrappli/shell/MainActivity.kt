@@ -1,0 +1,739 @@
+package net.wzmn.wrappli.shell
+
+import android.app.Activity
+import net.wzmn.wrappli.webmanifest.PlainHttp
+import android.app.assist.AssistContent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowInsets
+import android.os.Message
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.ServiceWorkerClient
+import android.webkit.ServiceWorkerController
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+
+open class MainActivity : Activity() {
+    /** This screen is a new window of the site ([WindowActivity]), not the app's main screen. */
+    private val isWindow get() = this is WindowActivity
+
+
+    companion object {
+        private const val ACTION_COPY = "net.wzmn.wrappli.action.COPY_LINK"
+        private const val ACTION_SHARE = "net.wzmn.wrappli.action.SHARE_PAGE"
+        private const val ACTION_BROWSER = "net.wzmn.wrappli.action.OPEN_IN_BROWSER"
+        private const val CLOSE_SCHEME = "wrappli-close"
+        private const val KEY_PULL_TO_REFRESH = "pullToRefresh"
+        private const val KEY_HEADER = "headerShown"
+        private const val REQUEST_FILES = 41
+        private const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
+        private const val EXTRA_PACKAGE = "net.wzmn.wrappli.extra.PACKAGE"
+        private const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
+        /** The address a [WindowActivity] opens. */
+        const val EXTRA_WINDOW_URL = "net.wzmn.wrappli.extra.WINDOW_URL"
+    }
+
+    private lateinit var config: ShellConfig
+    private lateinit var web: ShellWebView
+    private lateinit var refresh: PageRefreshLayout
+    /** Thin line at the top of the page while it loads. */
+    private val loading by lazy {
+        android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = android.content.res.ColorStateList.valueOf(midAccent())
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0)
+            visibility = android.view.View.GONE
+        }
+    }
+    private lateinit var reporter: MetadataReporter
+    private lateinit var actions: SiteActions
+    private lateinit var popups: PopupHost
+    private lateinit var updates: AppUpdates
+    private lateinit var link: ManagerLink
+    private var header: HeaderBar? = null
+    /** The floating menu button, shown while the header bar is hidden. */
+    private var tab: MenuTab? = null
+    private var headerShown = true
+    /** What the page plays now (audible), for the "now playing" card and the floating window. */
+    private var media: MediaWatch.State? = null
+    private val mediaWatch = MediaWatch { s -> onMedia(s) }
+    private val downloads by lazy { Downloads(this) }
+    private val sitePermissions by lazy { SitePermissions(this, config) }
+    private val problems by lazy { ConnectionProblems(this, config, ::openExternally, ::openManager) }
+    /** A plain-http address being tried as https; a failure there means the site has no https. */
+    private var upgradedFrom: Uri? = null
+    /** Host of the page loading or shown: certificate questions are asked only for it. */
+    private var pageHost: String? = null
+    /** The page waiting for files the user is picking (`<input type=file>`). */
+    private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
+    private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
+    private val fullscreen by lazy { Fullscreen(this) { updateBackCallback(); updatePip() } }
+    private var scrollWatch: ScrollWatch? = null
+
+    // Android 13+ back handling. Registered only while the WebView has history, so that when it
+    // has none the system handles back (closing the app, with the predictive-back animation).
+    private var backCallback: OnBackInvokedCallback? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        config = ShellConfig.load(this)
+        Appearance.applyTheme(this, config)
+        title = config.name
+        actions = SiteActions(applicationContext)
+        // Long-press actions of earlier versions (copy, share, open in browser); only the site's own stay.
+        getSystemService(android.content.pm.ShortcutManager::class.java)
+            ?.removeDynamicShortcuts(listOf(ACTION_COPY, ACTION_SHARE, ACTION_BROWSER))
+        link = ManagerLink(applicationContext, config)
+        // A report that changed something means the manager now has an update to offer.
+        reporter = MetadataReporter(applicationContext, config, actions, link) { updates.check() }
+        config.backgroundColor?.let { window.decorView.setBackgroundColor(it) }
+
+        web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
+        val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
+        refresh = PageRefreshLayout(this, web).apply {
+            setOnRefreshListener { web.reload() }
+            setColorSchemeColors(midAccent())
+            isEnabled = prefs.getBoolean(KEY_PULL_TO_REFRESH, true)
+        }
+        val root = FrameLayout(this)
+        // Header (optional) above the page; pop-ups and the floating button go on top in root.
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        // The header bar or, while it is hidden, the floating menu button: chosen in the app's own
+        // menu and kept per app. The manager's setting is only where a new app starts.
+        val barColor = config.themeColor ?: config.backgroundColor
+        headerShown = prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
+        val pullToggle = HeaderBar.Toggle(PageMenu.PULL_TO_REFRESH, { refresh.isEnabled }) { on ->
+            refresh.isEnabled = on
+            prefs.edit().putBoolean(KEY_PULL_TO_REFRESH, on).apply()
+        }
+        val headerToggle = HeaderBar.Toggle(PageMenu.HEADER_BAR, { headerShown }, ::setHeaderShown)
+        // The site's main color, else its background color, so the bar matches the page.
+        val h = HeaderBar(this, config.name, barColor, ::onPageMenu, listOf(headerToggle, pullToggle))
+        column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
+        header = h
+        // The page inside Android's pull-to-refresh, with the loading line over its top edge.
+        val pageBox = FrameLayout(this)
+        refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
+        val t = MenuTab(this, barColor, prefs) { anchor ->
+            val toggles = listOf(headerToggle, pullToggle)
+            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + null + toggles.map { it.item }
+            PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
+                alignEnd = tab?.edge == MenuTab.Edge.RIGHT) { item ->
+                val toggle = toggles.firstOrNull { it.item === item }
+                if (toggle != null) toggle.set(!toggle.isOn()) else onPageMenu(item.label)
+            }
+        }
+        pageBox.addView(t.view, FrameLayout.LayoutParams(t.size, t.size))
+        tab = t
+        scrollWatch = ScrollWatch { up -> t.onScroll(up) }
+        h.view.visibility = if (headerShown) android.view.View.VISIBLE else android.view.View.GONE
+        t.setActive(!headerShown)
+        column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
+        // The system bars are transparent (edge-to-edge); the padding area behind them shows the theme color.
+        config.themeColor?.let { color ->
+            root.setBackgroundColor(color or 0xff000000.toInt())
+            setLightBars(isLight(color))
+        }
+        setContentView(root)
+
+        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl)
+        popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
+            intercept = { if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
+            openAsScreen = ::openWindowScreen,
+            httpAllowed = { problems.httpAllowed(it) },
+            httpOnly = { problems.httpOnly(null, it) },
+            sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
+            pullToRefresh = { refresh.isEnabled })
+        if (config.plainHttp == PlainHttp.LOCAL) {
+            // Requests made by the site's service worker do not pass through the WebViewClient.
+            ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
+                override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? = LocalNetwork.filter(request)
+            })
+        }
+        configureWebView()
+        registerForContextMenu(web)
+
+        if (isWindow) {
+            val url = intent.getStringExtra(EXTRA_WINDOW_URL)?.takeIf { it.startsWith("https://") }
+            if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
+                if (url != null) web.loadUrl(url) else finish()
+            }
+            return
+        }
+        Thread { SiteActions.ensureManageShortcut(this) }.start()
+        val opened = linkFrom(intent)
+        if (intent?.action == SiteActions.ACTION_MANAGE_SELF) openManager()
+        if (handleShare(intent)) {
+            // Loaded by handleShare.
+        } else if (opened != null) {
+            web.loadUrl(opened.toString())
+        } else if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
+            web.loadUrl(config.startUrl.toString())
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == SiteActions.ACTION_MANAGE_SELF) { openManager(); return }
+        if (handleShare(intent)) return
+        linkFrom(intent)?.let {
+            popups.close()
+            web.loadUrl(it.toString())
+        }
+    }
+
+    /** Address of what the user is looking at: the pop-up window if one is open, else the page. */
+    private fun currentUrl(): String? = popups.currentUrl ?: web.url
+
+    /** @return true if [action] was one of the page menu's actions. */
+    private fun handlePageAction(action: String?): Boolean {
+        if (action !in listOf(ACTION_COPY, ACTION_SHARE, ACTION_BROWSER)) return false
+        val url = currentUrl()?.takeIf { it.startsWith("https://") } ?: run {
+            Toast.makeText(this, R.string.no_page, Toast.LENGTH_SHORT).show()
+            return true
+        }
+        when (action) {
+            ACTION_COPY -> {
+                // Plain text: a "raw URI" clip pastes as nothing in many text fields.
+                getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(title, url))
+                // Android 13+ shows its own confirmation.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
+            }
+            ACTION_SHARE -> startActivity(
+                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), null),
+            )
+            ACTION_BROWSER -> openExternally(Uri.parse(url))
+        }
+        return true
+    }
+
+    /** Lets the system (e.g. the recents screen) offer the current page's link. */
+    override fun onProvideAssistContent(outContent: AssistContent) {
+        super.onProvideAssistContent(outContent)
+        currentUrl()?.takeIf { it.startsWith("https://") }?.let { outContent.webUri = Uri.parse(it) }
+    }
+
+    /**
+     * Something shared to the app (its ShareTarget alias, on when the site has a share_target):
+     * open the site's share address, as GET or as a form POST. Files are not passed yet.
+     */
+    private fun handleShare(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_SEND) return false
+        val target = actions.shareTarget() ?: return false
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        popups.close()
+        if (target.method == "POST" && target.enctype == "application/x-www-form-urlencoded") {
+            web.postUrl(target.action, target.query(subject, text).toByteArray())
+        } else {
+            web.loadUrl(target.getUrl(subject, text))
+        }
+        return true
+    }
+
+    /**
+     * A link opened from another app (see the VIEW intent filters in the manifest): a link to the
+     * site itself, or another kind of link the site takes (`tg:`…), turned into its site address.
+     */
+    private fun linkFrom(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        val url = intent.data ?: return null
+        val scheme = url.scheme?.lowercase() ?: return null
+        val target = if (scheme == "https") url else {
+            val handler = config.linkHandlers.firstOrNull { it.scheme == scheme } ?: return null
+            Uri.parse(handler.target(url.toString()))
+        }
+        if (!target.scheme.equals("https", true) || !target.host.equals(config.startUrl.host, true)) return null
+        return target
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyInsets(v: android.view.View, insets: WindowInsets): WindowInsets {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            return WindowInsets.CONSUMED
+        }
+        v.setPadding(
+            insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+            insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
+        )
+        return insets.consumeSystemWindowInsets()
+    }
+
+    private fun configureWebView() {
+        CookieManager.getInstance().setAcceptCookie(true)
+        applySettings(web)
+        web.webViewClient = ShellClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onReceivedTitle(view: WebView, title: String?) { header?.setPageTitle(title) }
+
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                loading.progress = newProgress
+                loading.visibility = if (newProgress in 1..99) android.view.View.VISIBLE else android.view.View.GONE
+            }
+
+            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                // Only a tapped link may become another screen. A window a script opens (a
+                // "Sign in with…" button) stays a pop-up, connected to the page that opened it,
+                // even when its first address is on this site (Firebase's /__/auth/handler).
+                val t = view.hitTestResult.type
+                val isLink = t == WebView.HitTestResult.SRC_ANCHOR_TYPE || t == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+                // The tapped link's address, so the pop-up's "Open in browser" works at once.
+                val link = view.hitTestResult.extra?.takeIf { t == WebView.HitTestResult.SRC_ANCHOR_TYPE }?.let(Uri::parse)
+                return popups.create(resultMsg, mayBeScreen = isLink, link = link)
+            }
+
+            override fun onShowFileChooser(view: WebView, callback: android.webkit.ValueCallback<Array<Uri>>, params: FileChooserParams) =
+                chooseFiles(callback, params)
+
+            override fun onPermissionRequest(request: android.webkit.PermissionRequest) = sitePermissions.onRequest(request)
+
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: android.webkit.GeolocationPermissions.Callback) =
+                sitePermissions.onLocation(origin, callback)
+
+            override fun onShowCustomView(view: android.view.View, callback: CustomViewCallback) = fullscreen.show(view, callback)
+
+            override fun onHideCustomView() = fullscreen.hide()
+
+            // WebView's own stand-in for a video with no picture yet is a big grey play sign
+            // (Chrome shows nothing); a blank one lets the site's own preview show.
+            override fun getDefaultVideoPoster(): android.graphics.Bitmap = blankPoster
+        }
+    }
+
+    /**
+     * A middle tone of the wallpaper palette: visible on white pages and on dark ones alike
+     * (the theme's accent is too pale on white in dark mode, too dark on black in light mode).
+     */
+    private fun midAccent(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) getColor(android.R.color.system_accent1_500) else 0xff6750a4.toInt()
+
+    private fun onPageMenu(item: Int) {
+        when (item) {
+            R.string.copy_link -> handlePageAction(ACTION_COPY)
+            R.string.share_page -> handlePageAction(ACTION_SHARE)
+            R.string.open_in_browser -> handlePageAction(ACTION_BROWSER)
+            R.string.reload -> if (popups.isOpen) popups.reload() else web.reload()
+            R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
+            R.string.update_app -> updates.confirmFromMenu()
+            R.string.manage -> openManager()
+            R.string.site_permissions -> sitePermissions.showList()
+        }
+    }
+
+    /**
+     * A new window the site opened: on the site itself, another screen of the app with the same
+     * settings; elsewhere (a sign-in page that answers the page that opened it) the in-app
+     * pop-up stays. @return true if it became a screen.
+     */
+    private fun openWindowScreen(url: Uri, anyHost: Boolean = false): Boolean {
+        val u = if (url.scheme.equals("http", true)) url.buildUpon().scheme("https").build() else url
+        if (!u.scheme.equals("https", true)) return false
+        if (!anyHost && !u.host.equals(config.startUrl.host, true)) return false
+        startActivity(Intent(this, WindowActivity::class.java).putExtra(EXTRA_WINDOW_URL, u.toString()))
+        return true
+    }
+
+    /**
+     * `<input type=file>`: Android's own picker (photos, files, other apps' documents), with the
+     * kinds of files the page accepts; several when the page allows it.
+     */
+    private fun chooseFiles(callback: android.webkit.ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
+        fileCallback?.onReceiveValue(null)
+        fileCallback = callback
+        val intent = params.createIntent().addCategory(Intent.CATEGORY_OPENABLE)
+        if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        return try {
+            @Suppress("DEPRECATION") startActivityForResult(intent, REQUEST_FILES)
+            true
+        } catch (_: ActivityNotFoundException) {
+            fileCallback = null
+            Toast.makeText(this, R.string.no_file_picker, Toast.LENGTH_SHORT).show()
+            false
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        sitePermissions.onAndroidResult(requestCode)
+    }
+
+    @Deprecated("Activity result API is AndroidX; the shell has no AndroidX activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_FILES) return
+        val cb = fileCallback ?: return
+        fileCallback = null
+        val uris: Array<Uri>? = if (resultCode != RESULT_OK || data == null) null else {
+            val clip = data.clipData
+            if (clip != null && clip.itemCount > 0) Array(clip.itemCount) { clip.getItemAt(it).uri }
+            else WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+        }
+        cb.onReceiveValue(uris)
+    }
+
+    /** Header bar on, or off with the floating menu button in its place. Kept per app. */
+    private fun setHeaderShown(on: Boolean) {
+        headerShown = on
+        getSharedPreferences("wrappli", MODE_PRIVATE).edit().putBoolean(KEY_HEADER, on).apply()
+        header?.view?.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
+        tab?.setActive(!on)
+    }
+
+    /** This app's page in the manager: name, address, colors, icon… Back there returns here. */
+    private fun openManager() {
+        val manager = config.managerPackage
+        if (manager == null || !link.isGenuine()) {
+            Toast.makeText(this, R.string.manager_missing, Toast.LENGTH_LONG).show()
+            return
+        }
+        // Its own task, so Back there returns here and an update of this app does not take it along.
+        val intent = Intent(ACTION_MANAGE).setPackage(manager).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(EXTRA_PACKAGE, packageName)
+            .putExtra(EXTRA_URL, currentUrl()?.takeIf { it.startsWith("https://") })
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.manager_missing, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /**
+     * Browsers ignore `window.close()` in a window no script opened, so the main page could never
+     * close itself. Replace it with a navigation to a private scheme, which closes the app.
+     * Pop-up windows keep the real one (they were opened by script, see PopupHost).
+     */
+    private fun installWindowClose(view: WebView) {
+        view.evaluateJavascript(
+            "window.close=function(){location.href='$CLOSE_SCHEME:';};",
+            null,
+        )
+    }
+
+    /** Same settings for the main page and for pop-up windows. */
+    private fun applySettings(w: WebView) {
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w, false)
+        w.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            downloads.start(w, url, userAgent, contentDisposition, mimeType)
+        }
+        // As Chrome on Android, not as an in-app WebView (user agent and client hints).
+        Identity.apply(w, config)
+        Appearance.applyTo(w, config)
+        w.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            // With "home network over http", http is let through here and filtered per request
+            // (LocalNetwork), since the WebView has no home-network-only mode.
+            mixedContentMode = if (config.plainHttp != PlainHttp.OFF) WebSettings.MIXED_CONTENT_ALWAYS_ALLOW else WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            // Safe Browsing sends lookups to Google.
+            safeBrowsingEnabled = false
+            // New windows open in PopupHost; scripts may open one only from a tap.
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = false
+            mediaPlaybackRequiresUserGesture = true
+            if (config.desktop) {
+                // The user's own string wins over the desktop one.
+                if (config.userAgentMode != net.wzmn.wrappli.webmanifest.UserAgents.MODE_CUSTOM) userAgentString = desktopUserAgent(WebSettings.getDefaultUserAgent(this@MainActivity))
+                // Lay the page out at its desktop width and fit it to the screen; pinch to zoom.
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                setSupportZoom(true)
+                builtInZoomControls = true
+                displayZoomControls = false
+            }
+        }
+    }
+
+    /**
+     * Chrome on Linux, with the WebView's own Chrome version (sites check it). Not hidden: touch
+     * support and the screen size, which some sites also look at.
+     */
+    private fun desktopUserAgent(default: String): String {
+        val chrome = Regex("""Chrome/([\d.]+)""").find(default)?.groupValues?.get(1)?.substringBefore('.') ?: "143"
+        return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome.0.0.0 Safari/537.36"
+    }
+
+    private inner class ShellClient : WebViewClient() {
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+            val from = upgradedFrom ?: return
+            if (request.isForMainFrame && request.url.host.equals(from.host, ignoreCase = true)) {
+                upgradedFrom = null
+                problems.httpOnly(view, from)
+            }
+        }
+
+        override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =
+            problems.onSslError(view, handler, error, pageHost)
+
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            pageHost = url?.let { Uri.parse(it).host }
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (!request.isForMainFrame) return false
+            val url = request.url
+            when (url.scheme?.lowercase()) {
+                // Every web page stays in the app, as in an installed web app: sign-in through
+                // another site ("Login with GitHub") must keep its cookies here, and the browser
+                // may not be on this app's VPN. Outside the scope, the header shows the address.
+                // The menu's "Open in browser" is the way out.
+                "https" -> return false
+                // Cleartext is not allowed; try the same page over https.
+                // Plain http: as is where the app allows unencrypted connections; otherwise its
+                // secure version, and a clear message if that fails too.
+                "http" -> {
+                    if (problems.httpAllowed(url)) return false
+                    upgradedFrom = url
+                    // Not from inside this callback: WebView crashes (native CHECK) when a new
+                    // load starts while it is still deciding about this one (an http link on a home dashboard).
+                    val secure = url.buildUpon().scheme("https").build().toString()
+                    view.post { view.loadUrl(secure) }
+                }
+                "mailto", "tel", "sms", "geo" -> openExternally(url)
+                // A site sending to its own Android app: its web fallback, here.
+                "intent" -> IntentLinks.fallback(url)?.let { view.post { view.loadUrl(it) } }
+                CLOSE_SCHEME -> finish()
+                // file:, content:, javascript: and anything else are refused.
+                else -> Unit
+            }
+            return true
+        }
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+            if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
+
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            installWindowClose(view)
+            VideoPosters.install(view)
+            DownloadHooks.install(view)
+        }
+
+        override fun onPageFinished(view: WebView, url: String?) {
+            refresh.isRefreshing = false
+            installWindowClose(view)
+            VideoPosters.install(view)
+            DownloadHooks.install(view)
+            // A new page starts at its top: the button shows until the user scrolls down.
+            tab?.onScroll(up = true)
+            scrollWatch?.attach(view)
+            mediaWatch.attach(view)
+            if (url != null && !isWindow) reporter.maybeReport(view, url)
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            updateBackCallback()
+            header?.setPageUrl(url, outsideScope = url != null && !config.inScope(Uri.parse(url)))
+        }
+    }
+
+    private fun isLight(color: Int): Boolean {
+        val r = (color shr 16) and 0xff
+        val g = (color shr 8) and 0xff
+        val b = color and 0xff
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 160
+    }
+
+    /** Dark status and navigation bar icons on a light theme color, light icons on a dark one. */
+    @Suppress("DEPRECATION")
+    private fun setLightBars(light: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.decorView.post { window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask) }
+        } else {
+            val flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            window.decorView.systemUiVisibility = if (light) window.decorView.systemUiVisibility or flags
+            else window.decorView.systemUiVisibility and flags.inv()
+        }
+    }
+
+    private fun openExternally(url: Uri) {
+        val intent = Intent(Intent.ACTION_VIEW, url)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // Nothing can open it; ignore.
+        }
+    }
+
+    private fun updateBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val dispatcher = onBackInvokedDispatcher
+        if (fullscreen.isOn || web.canGoBack() || popups.isOpen) {
+            if (backCallback == null) {
+                backCallback = OnBackInvokedCallback { goBack() }.also {
+                    dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+                }
+            }
+        } else {
+            backCallback?.let(dispatcher::unregisterOnBackInvokedCallback)
+            backCallback = null
+        }
+    }
+
+    private fun goBack() {
+        if (fullscreen.isOn) fullscreen.hide()
+        else if (!popups.back()) web.goBack()
+        updateBackCallback()
+    }
+
+    @Deprecated("Used only below Android 13")
+    override fun onBackPressed() {
+        if (fullscreen.isOn || popups.isOpen || web.canGoBack()) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    // ---- long press on a link or an image: a menu, as in a browser ----
+
+    /** The link under an image that was long-pressed; the WebView sends it a moment later. */
+    private var pressedHref: String? = null
+
+    override fun onCreateContextMenu(menu: android.view.ContextMenu, v: android.view.View, menuInfo: android.view.ContextMenu.ContextMenuInfo?) {
+        val hit = (v as? WebView)?.hitTestResult ?: return
+        val extra = hit.extra?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+        pressedHref = null
+        when (hit.type) {
+            WebView.HitTestResult.SRC_ANCHOR_TYPE -> extra?.let { linkItems(menu, it) }
+            WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                // The hit gives the image; ask for the link around it.
+                val msg = android.os.Handler(mainLooper) { m -> pressedHref = m.data.getString("url"); true }.obtainMessage()
+                (v as WebView).requestFocusNodeHref(msg)
+                menu.setHeaderTitle(extra)
+                menu.add(R.string.open_in_new_window).setOnMenuItemClickListener { pressedHref?.let { openWindowScreen(Uri.parse(it), anyHost = true) }; true }
+                menu.add(R.string.copy_link_address).setOnMenuItemClickListener { pressedHref?.let(::copyText); true }
+                menu.add(R.string.share_link).setOnMenuItemClickListener { pressedHref?.let(::shareText); true }
+                extra?.let { imageItems(menu, it) }
+            }
+            WebView.HitTestResult.IMAGE_TYPE -> extra?.let { menu.setHeaderTitle(it); imageItems(menu, it) }
+        }
+    }
+
+    private fun linkItems(menu: android.view.ContextMenu, url: String) {
+        menu.setHeaderTitle(url)
+        menu.add(R.string.open_in_new_window).setOnMenuItemClickListener { openWindowScreen(Uri.parse(url), anyHost = true); true }
+        menu.add(R.string.copy_link_address).setOnMenuItemClickListener { copyText(url); true }
+        menu.add(R.string.share_link).setOnMenuItemClickListener { shareText(url); true }
+        menu.add(R.string.open_in_browser).setOnMenuItemClickListener { openExternally(Uri.parse(url)); true }
+    }
+
+    private fun imageItems(menu: android.view.ContextMenu, src: String) {
+        menu.add(R.string.open_image).setOnMenuItemClickListener { openWindowScreen(Uri.parse(src), anyHost = true); true }
+        menu.add(R.string.copy_image_address).setOnMenuItemClickListener { copyText(src); true }
+    }
+
+    private fun copyText(text: String) {
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(title, text))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareText(text: String) =
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+
+    override fun onResume() {
+        super.onResume()
+        MediaService.control = { a -> MediaWatch.control(web, a) }
+        web.onResume()
+        updates.check()
+    }
+
+    override fun onPause() {
+        // With background play the page keeps running (and playing) when the app is left; in the
+        // floating window it goes on too.
+        if (!config.backgroundPlay && !isInPictureInPictureMode) web.onPause()
+        CookieManager.getInstance().flush()
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    override fun onStop() {
+        // The floating window was closed, or the app left without background play: stop playing.
+        if (!config.backgroundPlay) web.onPause()
+        super.onStop()
+    }
+
+    // ---- what the page plays: "now playing" card and the floating window ----
+
+    private fun onMedia(s: MediaWatch.State) {
+        media = s
+        // Once the user has started sound here, the play button of the "now playing" card (and the
+        // lock screen) may start it again; that comes with no touch on the page, and WebView would
+        // refuse it. Chrome likewise lets a page play once the user has interacted with it.
+        if (s.playing && web.settings.mediaPlaybackRequiresUserGesture) web.settings.mediaPlaybackRequiresUserGesture = false
+        MediaService.control = { a -> MediaWatch.control(web, a) }
+        MediaService.update(this, s)
+        updatePip()
+    }
+
+    private fun pipParams(): android.app.PictureInPictureParams? {
+        val m = media ?: return null
+        val b = android.app.PictureInPictureParams.Builder()
+        if (m.width > 0 && m.height > 0) {
+            // Android takes ratios between 1:2.39 and 2.39:1 only.
+            val r = (m.width.toFloat() / m.height).coerceIn(1 / 2.3f, 2.3f)
+            b.setAspectRatio(android.util.Rational((r * 1000).toInt(), 1000))
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(wantsPip())
+        return b.build()
+    }
+
+    /** Only a playing video in full screen, as Chrome does: that view holds just the video. */
+    private fun wantsPip(): Boolean {
+        val m = media ?: return false
+        return config.pictureInPicture && fullscreen.isOn && m.playing && m.video
+    }
+
+    /** With gesture navigation (Android 12+) the window shrinks smoothly on its own. */
+    private fun updatePip() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && config.pictureInPicture) pipParams()?.let(::setPictureInPictureParams)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && wantsPip()) {
+            pipParams()?.let { runCatching { enterPictureInPictureMode(it) } }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        val d = resources.displayMetrics.density
+        fullscreen.pip(isInPictureInPictureMode, (newConfig.screenWidthDp * d).toInt(), (newConfig.screenHeightDp * d).toInt())
+        header?.view?.visibility = if (!isInPictureInPictureMode && headerShown) android.view.View.VISIBLE else android.view.View.GONE
+        tab?.setActive(!isInPictureInPictureMode && !headerShown)
+    }
+
+    override fun onDestroy() {
+        if (media != null) MediaService.stop(this)
+        popups.close()
+        updates.close()
+        web.destroy()
+        super.onDestroy()
+    }
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs the Gradle wrapper inside the wrapp-builder container, at the lowest CPU and IO priority.
+# Usage: scripts/gradle assembleDebug
+# Image (once; TMPDIR on the project's disk, because buildah may fail on an overlayfs /var/tmp):
+#   mkdir -p .build-tmp && TMPDIR=$PWD/.build-tmp nice -n 19 ionice -c3 podman build -t localhost/wrapp-builder - < docker/builder.Containerfile; rm -rf .build-tmp
+cd "$(dirname "$0")/.." || exit 1
+exec nice -n 19 ionice -c3 podman run --rm \
+  -v "$PWD:/app:Z" -v wrapp-gradle:/gradle -w /app \
+  localhost/wrapp-builder ./gradlew --console=plain "$@"

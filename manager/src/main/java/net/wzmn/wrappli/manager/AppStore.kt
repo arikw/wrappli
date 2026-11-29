@@ -1,0 +1,263 @@
+package net.wzmn.wrappli.manager
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import net.wzmn.wrappli.webmanifest.UserAgents
+import net.wzmn.wrappli.webmanifest.PlainHttp
+import net.wzmn.wrappli.apkengine.PackageNames
+import net.wzmn.wrappli.webmanifest.CssColor
+import net.wzmn.wrappli.webmanifest.LinkHandler
+import net.wzmn.wrappli.webmanifest.Json
+import java.io.File
+
+/** What the site itself last said. Kept apart from the user's own choices, to tell real changes from edits. */
+data class SiteSnapshot(
+    val label: String?,
+    val iconUrl: String?,
+    val themeColor: Int?,
+    val backgroundColor: Int?,
+)
+
+/** Shape of the launcher icon's background, see [Icons.launcherIcon]. */
+object IconShape {
+    const val FULL = "full"
+    const val CIRCLE = "circle"
+    const val ROUNDED = "rounded"
+}
+
+/** Values of the shell's `menuStyle` setting. */
+object MenuStyle {
+    const val HEADER = "header"
+    const val NONE = "none"
+    /** A floating half-circle button on the top / bottom edge of the page. */
+    const val TAB_TOP = "tabTop"
+    const val TAB_BOTTOM = "tabBottom"
+}
+
+/** Fields the user can set by hand. Once set, reports from the site no longer change them. */
+object Field {
+    const val LABEL = "label"
+    const val COLOR = "themeColor"
+    const val ICON = "icon"
+    const val START = "startUrl"
+}
+
+data class AppRecord(
+    val packageName: String,
+    val label: String,
+    val startUrl: String,
+    val scope: String,
+    val display: String,
+    val themeColor: Int?,
+    val backgroundColor: Int?,
+    val iconMaskable: Boolean,
+    /** Background of the launcher icon, chosen by the user; null = the site's background color, else white. */
+    val iconBackground: Int? = null,
+    val iconShape: String = IconShape.FULL,
+    /** Size of the image in the launcher icon; 1 = the usual size. */
+    val iconScale: Float = 1f,
+    /** Where the app shows its page menu (copy link, share…): [MenuStyle]. */
+    val menuStyle: String = MenuStyle.HEADER,
+    /** Show the site as on a computer: desktop user agent, wide page. */
+    val desktop: Boolean = false,
+    /** Unencrypted connections the pages may make: [PlainHttp]. */
+    val plainHttp: String = PlainHttp.OFF,
+    /** How the app presents itself to sites: `UserAgents.MODE_*`; [userAgentCustom] for custom. */
+    val userAgentMode: String = UserAgents.MODE_CHROME,
+    val userAgentCustom: String? = null,
+    /** Kinds of site permission sites in this app may not even ask for ("camera", "microphone", "location", "drm"). */
+    val blockedPermissions: Set<String> = emptySet(),
+    /** The app's look: "system", "light" or "dark". */
+    val theme: String = "system",
+    /** Darken sites that have no dark design (WebView algorithmic darkening). */
+    val darkenSites: Boolean = false,
+    /** Keep the page playing when the app is left. */
+    val backgroundPlay: Boolean = false,
+    /** A full-screen video goes on in a small floating window when the app is left. */
+    val pictureInPicture: Boolean = true,
+    /** Other kinds of links the app opens (`tg:`…) and the site address each goes to. */
+    val linkHandlers: List<LinkHandler> = emptyList(),
+    val versionCode: Int,
+    /** The manager could not read the site; the app sends its details on first open. */
+    val needsMetadata: Boolean,
+    val site: SiteSnapshot,
+    /** Which template (app shell) the installed app was built from; null = before this was tracked. */
+    val templateVersion: String? = null,
+    /** [Field]s the user set by hand. */
+    val overrides: Set<String> = emptySet(),
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/** The color behind the launcher icon. */
+val AppRecord.effectiveIconBackground: Int? get() = iconBackground ?: backgroundColor
+
+/** A change the app reported and the user has not applied or dismissed yet. */
+data class PendingUpdate(
+    val packageName: String,
+    val site: SiteSnapshot,
+    val iconMaskable: Boolean,
+)
+
+/**
+ * Generated apps, as JSON files under `files/apps/`. STAGE 2: replaced by a Room database in stage 3.
+ * Icons are stored next to the records as normalized PNGs.
+ */
+object AppStore {
+    private val _version = MutableStateFlow(0)
+    /** Bumped on every change, so the UI can reload. */
+    val version: StateFlow<Int> = _version
+
+    private fun dir(ctx: Context) = File(ctx.filesDir, "apps").apply { mkdirs() }
+    private fun pendingDir(ctx: Context) = File(ctx.filesDir, "pending").apply { mkdirs() }
+
+    @Synchronized fun all(ctx: Context): List<AppRecord> =
+        dir(ctx).listFiles { f -> f.extension == "json" }.orEmpty()
+            .mapNotNull { runCatching { fromJson(Json.parseObject(it.readText())) }.getOrNull() }
+            .sortedBy { it.label.lowercase() }
+
+    @Synchronized fun get(ctx: Context, pkg: String): AppRecord? =
+        File(dir(ctx), "$pkg.json").takeIf { it.exists() }?.let { runCatching { fromJson(Json.parseObject(it.readText())) }.getOrNull() }
+
+    /**
+     * @param iconPng the icon the app uses now.
+     * @param siteIconPng the site's own icon, kept to go back to after a custom one.
+     */
+    @Synchronized fun save(ctx: Context, r: AppRecord, iconPng: ByteArray? = null, siteIconPng: ByteArray? = null) {
+        iconPng?.let { writeAtomic(File(dir(ctx), "${r.packageName}.png"), it) }
+        siteIconPng?.let { writeAtomic(File(dir(ctx), "${r.packageName}.site.png"), it) }
+        writeAtomic(File(dir(ctx), "${r.packageName}.json"), Json.write(toJson(r)).toByteArray())
+        _version.value++
+    }
+
+    fun icon(ctx: Context, pkg: String): ByteArray? = File(dir(ctx), "$pkg.png").takeIf { it.exists() }?.readBytes()
+
+    fun siteIcon(ctx: Context, pkg: String): ByteArray? =
+        File(dir(ctx), "$pkg.site.png").takeIf { it.exists() }?.readBytes() ?: icon(ctx, pkg)
+
+    @Synchronized fun delete(ctx: Context, pkg: String) {
+        File(dir(ctx), "$pkg.json").delete()
+        File(dir(ctx), "$pkg.png").delete()
+        File(dir(ctx), "$pkg.site.png").delete()
+        deletePending(ctx, pkg)
+    }
+
+    @Synchronized fun savePending(ctx: Context, p: PendingUpdate, iconPng: ByteArray?) {
+        val d = pendingDir(ctx)
+        val iconFile = File(d, "${p.packageName}.png")
+        if (iconPng != null) writeAtomic(iconFile, iconPng) else iconFile.delete()
+        val json = mapOf("packageName" to p.packageName, "site" to snapshotJson(p.site), "iconMaskable" to p.iconMaskable)
+        writeAtomic(File(d, "${p.packageName}.json"), Json.write(json).toByteArray())
+        _version.value++
+    }
+
+    @Synchronized fun pending(ctx: Context): List<PendingUpdate> =
+        pendingDir(ctx).listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull { f ->
+            runCatching {
+                val m = Json.parseObject(f.readText())
+                PendingUpdate(m["packageName"] as String, snapshot(m["site"]), m["iconMaskable"] == true)
+            }.getOrNull()
+        }
+
+    fun pendingIcon(ctx: Context, pkg: String): ByteArray? =
+        File(pendingDir(ctx), "$pkg.png").takeIf { it.exists() }?.readBytes()
+
+    @Synchronized fun deletePending(ctx: Context, pkg: String) {
+        File(pendingDir(ctx), "$pkg.json").delete()
+        File(pendingDir(ctx), "$pkg.png").delete()
+        _version.value++
+    }
+
+    /** Every file kept about the apps (records and icons), by file name: what a backup holds. */
+    @Synchronized fun exportFiles(ctx: Context): Map<String, ByteArray> =
+        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png") }.orEmpty()
+            .associate { it.name to it.readBytes() }
+
+    /**
+     * Writes records and icons from a backup, replacing those of the same apps. Only files that
+     * belong to a valid record in [files] are taken.
+     * @return the records written.
+     */
+    @Synchronized fun importFiles(ctx: Context, files: Map<String, ByteArray>): List<AppRecord> {
+        val records = files.filterKeys { it.endsWith(".json") }.mapNotNull { (name, data) ->
+            runCatching { fromJson(Json.parseObject(data.decodeToString())) }.getOrNull()
+                ?.takeIf { name == "${it.packageName}.json" && it.packageName.startsWith(PackageNames.BASE + ".w.") }
+        }
+        for (r in records) {
+            for (suffix in listOf(".png", ".site.png")) {
+                val f = File(dir(ctx), r.packageName + suffix)
+                files[r.packageName + suffix]?.let { writeAtomic(f, it) } ?: f.delete()
+            }
+            writeAtomic(File(dir(ctx), "${r.packageName}.json"), Json.write(toJson(r)).toByteArray())
+            deletePending(ctx, r.packageName)
+        }
+        _version.value++
+        return records
+    }
+
+    private fun writeAtomic(f: File, data: ByteArray) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeBytes(data)
+        check(tmp.renameTo(f)) { "could not write ${f.name}" }
+    }
+
+    private fun color(v: Int?) = v?.let(CssColor::toHex)
+
+    private fun snapshotJson(s: SiteSnapshot) = mapOf(
+        "label" to s.label, "iconUrl" to s.iconUrl, "themeColor" to color(s.themeColor), "backgroundColor" to color(s.backgroundColor),
+    )
+
+    private fun snapshot(v: Any?): SiteSnapshot {
+        val m = v as? Map<*, *> ?: return SiteSnapshot(null, null, null, null)
+        return SiteSnapshot(
+            m["label"] as? String, m["iconUrl"] as? String,
+            CssColor.parse(m["themeColor"] as? String), CssColor.parse(m["backgroundColor"] as? String),
+        )
+    }
+
+    private fun toJson(r: AppRecord) = mapOf(
+        "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
+        "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
+        "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
+    )
+
+    private fun fromJson(m: Map<String, Any?>) = AppRecord(
+        packageName = m["packageName"] as String,
+        label = m["label"] as String,
+        startUrl = m["startUrl"] as String,
+        scope = m["scope"] as String,
+        display = m["display"] as? String ?: "standalone",
+        themeColor = CssColor.parse(m["themeColor"] as? String),
+        backgroundColor = CssColor.parse(m["backgroundColor"] as? String),
+        iconMaskable = m["iconMaskable"] == true,
+        iconBackground = CssColor.parse(m["iconBackground"] as? String),
+        iconShape = m["iconShape"] as? String ?: IconShape.FULL,
+        iconScale = (m["iconScale"] as? Number)?.toFloat() ?: 1f,
+        // "button" was a floating button, since removed: those apps get the header.
+        menuStyle = when {
+            m["menuStyle"] in listOf(MenuStyle.NONE, MenuStyle.TAB_TOP, MenuStyle.TAB_BOTTOM) -> m["menuStyle"] as String
+            m["showMenuButton"] == false -> MenuStyle.NONE
+            else -> MenuStyle.HEADER
+        },
+        desktop = m["desktop"] == true,
+        plainHttp = PlainHttp.fromJson(m),
+        userAgentMode = m["userAgentMode"] as? String ?: UserAgents.MODE_CHROME,
+        userAgentCustom = m["userAgentCustom"] as? String,
+        blockedPermissions = (m["blockedPermissions"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+        theme = m["theme"] as? String ?: "system",
+        darkenSites = m["darkenSites"] == true,
+        backgroundPlay = m["backgroundPlay"] == true,
+        pictureInPicture = m["pictureInPicture"] != false,
+        linkHandlers = LinkHandler.fromJson(m["linkHandlers"]),
+        versionCode = (m["versionCode"] as Double).toInt(),
+        needsMetadata = m["needsMetadata"] == true,
+        site = snapshot(m["site"]),
+        templateVersion = m["templateVersion"] as? String,
+        overrides = (m["overrides"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+        createdAt = (m["createdAt"] as Double).toLong(),
+        updatedAt = (m["updatedAt"] as Double).toLong(),
+    )
+}

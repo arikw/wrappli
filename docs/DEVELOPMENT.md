@@ -1,0 +1,87 @@
+# Developing Wrappli
+
+How the project is put together and how to build it. For what the app does, see the
+[README](../README.md); for releases, [RELEASING.md](RELEASING.md).
+
+## The idea
+
+Every website becomes its own APK with its own package name, and so its own Linux user ID. The
+APK is not compiled on the phone: a small prebuilt template app is copied, patched, signed and
+installed by the manager.
+
+## Modules
+
+| Module | What it is |
+|---|---|
+| `shell/` | The template app: one activity with a full-screen WebView, no Compose. The only AndroidX piece is SwipeRefreshLayout. |
+| `manager/` | Wrappli itself (Jetpack Compose). Embeds the built shell APK and creates, edits and updates the apps. |
+| `apkengine/` | Pure JVM library, no Android dependencies: patches the template, aligns the zip and signs it. |
+| `webmanifest/` | Pure JVM library: reads a site's HTML and Web App Manifest into the app's details. |
+
+The two JVM libraries hold the logic that needs the most tests, so they are tested fast on the
+JVM, without an emulator.
+
+The manager's build depends on `:shell:assembleRelease`; the unsigned release APK of the shell is
+copied into the manager's generated assets as `template.apk`. Nothing generated is committed.
+
+## How an app is made
+
+1. **Read the site** (`webmanifest`): the page, its `<link rel="manifest">`, the manifest's name,
+   colors, icons, start address, scope, shortcuts, share target and link handlers; the page's own
+   title, icons and theme color when there is no manifest. Sites that refuse a plain request are
+   read with a hidden WebView. Sites the manager cannot reach at all (a VPN, a login) are read
+   later by the app itself, which reports to the manager.
+2. **Patch the template** (`apkengine`, with [ARSCLib](https://github.com/REAndroid/ARSCLib)):
+   package name, label, version, link host and link schemes in the binary manifest; every
+   attribute that starts with the template's package name is renamed, so two apps never
+   conflict. Icons are replaced byte for byte; the app's settings go into `assets/wrapp.json`.
+3. **Align and sign**: `resources.arsc` stored and 4-byte aligned, then signed v2 + v3 with
+   [apksig](https://android.googlesource.com/platform/tools/apksig).
+4. **Install** with `PackageInstaller`. Updates use the same key and a higher version code, so
+   each app keeps its data; as the installer of record, the manager updates without a prompt.
+
+## The signing key
+
+One EC P-256 key signs every app. It must be exportable (for backups), so it cannot live in
+Android Keystore itself: it is kept as a PKCS#12 encrypted with AES-256-GCM under a Keystore key
+(StrongBox when available). Backups re-wrap it under the user's password (PBKDF2-HMAC-SHA256).
+
+## Manager and apps talking
+
+- **App → manager:** a `ContentProvider` in the manager. The provider checks the caller's signing
+  certificate; the app checks that the provider belongs to the manager whose certificate hash is
+  in its `wrapp.json`.
+- **Manager → app:** the manager finds its apps through an intent filter with a manager-specific
+  action (no `QUERY_ALL_PACKAGES`), and asks an app to read its site through an explicit broadcast.
+
+## Build
+
+Builds run in a container (`docker/builder.Containerfile`: a JDK and the Android command-line
+tools). Gradle caches and the debug keystore live in a volume, so the debug signature stays the
+same between builds.
+
+```
+# the image, once (or after changing the Containerfile)
+podman build -t localhost/wrapp-builder - < docker/builder.Containerfile
+
+scripts/gradle assembleDebug     # manager/build/outputs/apk/debug/manager-debug.apk
+scripts/gradle test              # unit tests: manifest parsing and the APK engine
+```
+
+Versions are pinned in `gradle/libs.versions.toml`; the Gradle wrapper is checked by checksum.
+
+## Tests
+
+- `webmanifest`: HTML and manifest fixtures (relative URLs, missing fields, maskable icons,
+  fallbacks, bad JSON).
+- `apkengine`: run against the real built template: package and label changed, no template
+  package name left, icons and settings replaced, alignment, `ApkVerifier` v2 + v3, deterministic
+  output, and `aapt2 dump badging` when the SDK is present.
+- On a phone: by hand.
+
+## Conventions
+
+- Class names in the shell manifest are fully qualified, never relative: the manifest's package
+  attribute is rewritten for every app.
+- The apps make no network requests of their own beyond the site, and the manager none beyond the
+  sites the user asks it to read. No Google Play Services, no analytics.

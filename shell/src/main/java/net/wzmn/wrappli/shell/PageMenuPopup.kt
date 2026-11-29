@@ -1,0 +1,117 @@
+package net.wzmn.wrappli.shell
+
+import android.app.Activity
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.os.Build
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AbsListView
+import android.widget.BaseAdapter
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ListPopupWindow
+import android.widget.TextView
+
+/**
+ * The page menu as a pop-up list, styled after Material 3: our own [ListPopupWindow], because
+ * the toolbar's built-in overflow menu ignores theme styling and looks dated. Used by the header
+ * bar's ⋮ and by the floating menu button.
+ */
+class PageMenuPopup(private val activity: Activity) {
+    private val density = activity.resources.displayMetrics.density
+
+    /**
+     * @param rows the items; null is a divider.
+     * @param isOn whether an on/off item is on (it then shows a check mark).
+     * @param alignEnd line the menu up with the anchor's end (the header's ⋮); else centered on it.
+     */
+    fun show(anchor: View, rows: List<PageMenu.Item?>, isOn: (PageMenu.Item) -> Boolean, alignEnd: Boolean, onPick: (PageMenu.Item) -> Unit) {
+        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val (container, text, iconTint) = menuColors(night)
+        val popup = ListPopupWindow(activity)
+        popup.setAdapter(object : BaseAdapter() {
+            override fun getCount() = rows.size
+            override fun getItem(position: Int) = rows[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getViewTypeCount() = 2
+            override fun getItemViewType(position: Int) = if (rows[position] == null) 1 else 0
+            override fun isEnabled(position: Int) = rows[position] != null
+            override fun areAllItemsEnabled() = false
+
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val item = rows[position] ?: return View(activity).apply {
+                    layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(17))
+                    background = InsetDrawable(ColorDrawable(text and 0x00ffffff or 0x1f000000), 0, dp(8), 0, dp(8))
+                }
+                return LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
+                    setPaddingRelative(dp(12), 0, dp(12), 0)
+                    addView(ImageView(activity).apply {
+                        setImageResource(item.icon)
+                        imageTintList = ColorStateList.valueOf(iconTint)
+                    }, LinearLayout.LayoutParams(dp(24), dp(24)))
+                    addView(TextView(activity).apply {
+                        this.text = activity.getString(item.label)
+                        setTextColor(text)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                        setPaddingRelative(dp(12), 0, dp(12), 0)
+                        setSingleLine()
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    if (isOn(item)) {
+                        addView(ImageView(activity).apply {
+                            setImageResource(R.drawable.ic_check)
+                            imageTintList = ColorStateList.valueOf(text)
+                        }, LinearLayout.LayoutParams(dp(24), dp(24)))
+                    }
+                }
+            }
+        })
+        // Padding on the background is what ListPopupWindow uses as the menu's inner margin.
+        popup.setBackgroundDrawable(GradientDrawable().apply {
+            setColor(container); cornerRadius = dp(16).toFloat(); setPadding(0, dp(8), 0, dp(8))
+        })
+        popup.anchorView = anchor
+        popup.width = dp(WIDTH)
+        popup.horizontalOffset = if (alignEnd) -dp(WIDTH) + anchor.width else (anchor.width - dp(WIDTH)) / 2
+        popup.isModal = true
+        popup.setOnItemClickListener { _, _, position, _ ->
+            val item = rows[position] ?: return@setOnItemClickListener
+            popup.dismiss()
+            onPick(item)
+        }
+        popup.show()
+        popup.listView?.divider = null
+    }
+
+    /**
+     * Material 3 "surface container", "on surface" and "on surface variant" (icons), from the
+     * wallpaper palette on Android 12+.
+     */
+    private fun menuColors(night: Boolean): Triple<Int, Int, Int> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val r = activity.resources
+            fun c(id: Int) = r.getColor(id, null)
+            return if (night) {
+                Triple(c(android.R.color.system_neutral1_900), c(android.R.color.system_neutral1_100), c(android.R.color.system_neutral2_200))
+            } else {
+                Triple(c(android.R.color.system_neutral1_50), c(android.R.color.system_neutral1_900), c(android.R.color.system_neutral2_700))
+            }
+        }
+        return if (night) Triple(0xff211f26.toInt(), 0xffe6e0e9.toInt(), 0xffcac4d0.toInt())
+        else Triple(0xfff3edf7.toInt(), 0xff1d1b20.toInt(), 0xff49454f.toInt())
+    }
+
+    private fun dp(v: Int) = (v * density).toInt()
+
+    private companion object {
+        const val WIDTH = 240
+    }
+}

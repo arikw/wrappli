@@ -1,0 +1,183 @@
+package net.wzmn.wrappli.apkengine
+
+import com.android.apksig.ApkSigner
+import com.android.apksig.KeyConfig
+import com.reandroid.arsc.chunk.TableBlock
+import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
+import com.reandroid.arsc.chunk.xml.ResXmlAttribute
+import com.reandroid.arsc.value.ValueType
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+
+/** What to put into one generated app. */
+class ShellSpec(
+    val packageName: String,
+    val label: String,
+    val versionCode: Int,
+    /** Content of `assets/wrapp.json`. The engine does not look inside it. */
+    val configJson: ByteArray,
+    /** Host whose https links the app offers to open (needs the user's OK in "Open by default"). */
+    val linkHost: String,
+    /** Adaptive launcher icon layers; null keeps the template's placeholder. */
+    val icon: LauncherIcon? = null,
+    /** Other link schemes the app opens (`tg`, `web+music`…), at most [ApkEngine.SCHEME_SLOTS]. */
+    val linkSchemes: List<String> = emptyList(),
+    /** Allow plain http at the Android level (`usesCleartextTraffic`); the app limits it further. */
+    val cleartext: Boolean = false,
+)
+
+/** The two layers of an adaptive icon, as PNG files of 432×432 pixels (108dp at xxxhdpi). */
+class LauncherIcon(val foregroundPng: ByteArray, val backgroundPng: ByteArray)
+
+/**
+ * Turns the template APK into a standalone app: new package name, label and config, aligned,
+ * signed with APK Signature Scheme v2 and v3. Pure JVM, so it runs on the phone and in unit tests.
+ */
+object ApkEngine {
+    /** The placeholder `applicationId` of the `:shell` module. */
+    const val TEMPLATE_PACKAGE = "net.wzmn.wrappli.template"
+    /** Placeholder `android:host` of the shell's link intent filter. */
+    const val TEMPLATE_HOST = "site.wrappli.invalid"
+    /** `android:usesCleartextTraffic`. */
+    const val USES_CLEARTEXT_TRAFFIC = 0x010104ec
+    const val SECURITY_CONFIG = "network_security"
+    const val SECURITY_CLEARTEXT = "network_security_cleartext"
+    /** Placeholder schemes `wrappli-scheme-0`… in the shell's second link intent filter. */
+    const val SCHEME_PLACEHOLDER = "wrappli-scheme-"
+    const val SCHEME_SLOTS = 8
+    const val CONFIG_ENTRY = "assets/wrapp.json"
+    private const val MANIFEST_ENTRY = "AndroidManifest.xml"
+    private const val TABLE_ENTRY = "resources.arsc"
+    const val ICON_FOREGROUND = "ic_launcher_foreground"
+    const val ICON_BACKGROUND = "ic_launcher_background"
+    const val MIN_SDK = 29
+
+    fun build(template: File, spec: ShellSpec, key: SigningKey, out: File) {
+        val unsigned = File(out.parentFile, out.name + ".unsigned")
+        try {
+            writeUnsigned(template, spec, unsigned)
+            sign(unsigned, key, out)
+        } finally {
+            unsigned.delete()
+        }
+    }
+
+    /** Copies the template with the manifest patched and files replaced; no signature yet. */
+    fun writeUnsigned(template: File, spec: ShellSpec, out: File) {
+        ZipFile(template).use { zip ->
+            val replacements = LinkedHashMap<String, ByteArray>()
+            replacements[CONFIG_ENTRY] = spec.configJson
+            val table by lazy { zip.getInputStream(zip.getEntry(TABLE_ENTRY)).use { TableBlock.load(it) } }
+            spec.icon?.let { icon ->
+                for (path in drawablePaths(table, ICON_FOREGROUND)) replacements[path] = icon.foregroundPng
+                for (path in drawablePaths(table, ICON_BACKGROUND)) replacements[path] = icon.backgroundPng
+            }
+            // Plain http: with a network security config the manifest's usesCleartextTraffic no
+            // longer counts, so the config file itself is swapped for its cleartext twin.
+            if (spec.cleartext) {
+                val open = resourcePaths(table, "xml", SECURITY_CLEARTEXT).single()
+                val bytes = zip.getInputStream(zip.getEntry(open)).readBytes()
+                for (path in resourcePaths(table, "xml", SECURITY_CONFIG)) replacements[path] = bytes
+            }
+            out.outputStream().buffered().use { os ->
+                AlignedZipWriter(os).use { writer ->
+                    for (entry in zip.entries().asSequence().sortedBy { it.name }) {
+                        if (entry.isDirectory || isSignatureFile(entry.name)) continue
+                        val data = when (entry.name) {
+                            MANIFEST_ENTRY -> patchManifest(zip.getInputStream(entry).readBytes(), spec)
+                            in replacements -> replacements.remove(entry.name)!!
+                            else -> zip.getInputStream(entry).readBytes()
+                        }
+                        write(writer, entry.name, data, stored = entry.method == ZipEntry.STORED)
+                    }
+                    for ((name, data) in replacements.toSortedMap()) {
+                        write(writer, name, data, stored = false)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Files behind a drawable resource. The release build shortens resource paths (`res/0w.png`),
+     * so they are looked up in the resource table rather than assumed.
+     */
+    fun drawablePaths(table: TableBlock, name: String): List<String> = resourcePaths(table, "drawable", name)
+
+    fun resourcePaths(table: TableBlock, type: String, name: String): List<String> {
+        val entry = table.getLocalResource(type, name) ?: error("template has no $type/$name")
+        val paths = entry.stringValues.asSequence().filter { it.startsWith("res/") }.toList()
+        check(paths.isNotEmpty()) { "$type/$name has no file" }
+        return paths
+    }
+
+    private fun write(writer: AlignedZipWriter, name: String, data: ByteArray, stored: Boolean) {
+        // resources.arsc must be stored uncompressed (targetSdk >= 30); keep the template's choice otherwise.
+        if (stored || name == "resources.arsc") writer.addStored(name, data) else writer.addDeflated(name, data)
+    }
+
+    fun patchManifest(bytes: ByteArray, spec: ShellSpec): ByteArray {
+        val manifest = AndroidManifestBlock.load(ByteArrayInputStream(bytes))
+        val oldPackage = manifest.packageName
+        check(oldPackage == TEMPLATE_PACKAGE) { "template package is $oldPackage, expected $TEMPLATE_PACKAGE" }
+
+        // Every value derived from the package (provider authorities, permissions, affinities)
+        // must move with it, or two generated apps would conflict on install.
+        val toRename = mutableListOf<ResXmlAttribute>()
+        val hosts = mutableListOf<ResXmlAttribute>()
+        val schemeSlots = mutableListOf<ResXmlAttribute>()
+        for (element in manifest.recursiveElements().asSequence()) {
+            for (attr in element.attributes.asSequence()) {
+                if (attr.valueType != ValueType.STRING) continue
+                val v = attr.valueAsString ?: continue
+                if (v == oldPackage || v.startsWith("$oldPackage.")) toRename += attr
+                if (v == TEMPLATE_HOST) hosts += attr
+                if (v.startsWith(SCHEME_PLACEHOLDER)) schemeSlots += attr
+            }
+        }
+        for (attr in toRename) {
+            attr.setValueAsString(spec.packageName + attr.valueAsString.removePrefix(oldPackage))
+        }
+        check(hosts.isNotEmpty()) { "template has no link host placeholder" }
+        for (attr in hosts) attr.setValueAsString(spec.linkHost.lowercase())
+        check(schemeSlots.size == SCHEME_SLOTS) { "template has ${schemeSlots.size} scheme places, expected $SCHEME_SLOTS" }
+        require(spec.linkSchemes.size <= SCHEME_SLOTS) { "too many link schemes" }
+        spec.linkSchemes.forEachIndexed { i, scheme -> schemeSlots[i].setValueAsString(scheme.lowercase()) }
+        if (spec.cleartext) {
+            val attr = manifest.applicationElement.searchAttributeByResourceId(USES_CLEARTEXT_TRAFFIC)
+                ?: error("template has no usesCleartextTraffic")
+            attr.setValueAsBoolean(true)
+        }
+        manifest.packageName = spec.packageName
+        manifest.setApplicationLabel(spec.label)
+        manifest.setVersionCode(spec.versionCode)
+        manifest.setVersionName(spec.versionCode.toString())
+        manifest.refreshFull()
+        return manifest.bytes
+    }
+
+    private fun sign(input: File, key: SigningKey, out: File) {
+        val signer = ApkSigner.SignerConfig.Builder("wrappli", KeyConfig.Jca(key.privateKey), listOf(key.certificate)).build()
+        ApkSigner.Builder(listOf(signer))
+            .setInputApk(input)
+            .setOutputApk(out)
+            .setMinSdkVersion(MIN_SDK)
+            .setV1SigningEnabled(false) // not needed from Android 7 on
+            .setV2SigningEnabled(true)
+            .setV3SigningEnabled(true)
+            .setV4SigningEnabled(false)
+            .setOtherSignersSignaturesPreserved(false)
+            .build()
+            .sign()
+    }
+
+    private fun isSignatureFile(name: String): Boolean {
+        if (!name.startsWith("META-INF/")) return false
+        val base = name.removePrefix("META-INF/")
+        if (base.contains('/')) return false
+        return base == "MANIFEST.MF" || base.endsWith(".SF") || base.endsWith(".RSA") ||
+            base.endsWith(".DSA") || base.endsWith(".EC") || base.startsWith("SIG-")
+    }
+}

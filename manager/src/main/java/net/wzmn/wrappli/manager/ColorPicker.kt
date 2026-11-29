@@ -1,0 +1,262 @@
+package net.wzmn.wrappli.manager
+
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import net.wzmn.wrappli.webmanifest.CssColor
+
+private val PALETTE = listOf(
+    0xffffffff, 0xff000000, 0xff212121, 0xff607d8b, 0xfff44336, 0xffe91e63, 0xff9c27b0, 0xff673ab7,
+    0xff3f51b5, 0xff2196f3, 0xff03a9f4, 0xff00bcd4, 0xff009688, 0xff4caf50, 0xff8bc34a, 0xffcddc39,
+    0xffffeb3b, 0xffffc107, 0xffff9800, 0xffff5722, 0xff795548,
+).map { it.toInt() }
+
+/**
+ * A color setting row: its name and a swatch; tapping opens the picker.
+ * @param suggestions colors worth offering first (e.g. the site's own).
+ * @param allowNone shows a "None" choice, which sets an empty value.
+ * @param logoColors the icon's main colors; offered with their opposites.
+ * @param onReset shown as a small "back to the site's color" button when not null.
+ */
+@Composable
+fun ColorField(label: String, hex: String, onChange: (String) -> Unit, suggestions: List<Int> = emptyList(), allowNone: Boolean = false, logoColors: List<Int> = emptyList(), onReset: (() -> Unit)? = null, allowTransparent: Boolean = false, icon: IconOnColor? = null) {
+    var open by remember { mutableStateOf(false) }
+    val color = CssColor.parse(hex)
+    Row(
+        // Same height with or without the reset button, so the form does not jump.
+        Modifier.fillMaxWidth().clickable { open = true }.heightIn(min = 56.dp).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (color == null || CssColor.isTransparent(color)) {
+            Text(if (color == null) "Automatic" else "Transparent", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+        }
+        if (onReset != null) {
+            IconButton(onClick = onReset) { Icon(UiIcons.Undo, contentDescription = "Back to the site's color", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Swatch(color, 28)
+        Spacer(Modifier.width(12.dp))
+    }
+    if (open) {
+        ColorPickerDialog(
+            title = label, initial = color, suggestions = suggestions, allowNone = allowNone, logoColors = logoColors, allowTransparent = allowTransparent, icon = icon,
+            onDismiss = { open = false },
+            onPick = { picked -> onChange(picked?.let(CssColor::toHex).orEmpty()); open = false },
+        )
+    }
+}
+
+@Composable
+private fun Swatch(color: Int?, size: Int, selected: Boolean = false, onClick: (() -> Unit)? = null) {
+    var m = Modifier.size(size.dp).clip(CircleShape)
+        .background(color?.takeUnless(CssColor::isTransparent)?.let { Color(it or 0xff000000.toInt()) } ?: Color.Transparent)
+        .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+    if (onClick != null) m = m.clickable(onClick = onClick)
+    Box(m)
+}
+
+/** A swatch for "transparent": a grey and white checkerboard. */
+@Composable
+private fun TransparentSwatch(size: Int, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape)
+            .drawBehind {
+                val n = 4
+                val cell = this.size.width / n
+                for (i in 0 until n) for (j in 0 until n) {
+                    drawRect(if ((i + j) % 2 == 0) Color.White else Color(0xffbdbdbd), Offset(i * cell, j * cell), Size(cell, cell))
+                }
+            }
+            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+            .semantics { contentDescription = "Transparent" }
+            .clickable(onClick = onClick),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorPickerDialog(
+    title: String,
+    initial: Int?,
+    suggestions: List<Int>,
+    allowNone: Boolean,
+    logoColors: List<Int>,
+    allowTransparent: Boolean = false,
+    icon: IconOnColor? = null,
+    onDismiss: () -> Unit,
+    onPick: (Int?) -> Unit,
+) {
+    val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(initial ?: 0xff2196f3.toInt(), it) } }
+    var h by remember { mutableFloatStateOf(hsv[0]) }
+    var s by remember { mutableFloatStateOf(hsv[1]) }
+    var v by remember { mutableFloatStateOf(hsv[2]) }
+    // Opened without a color: nothing is chosen until the user picks one, and OK keeps it that
+    // way (no color, or the automatic one), instead of saving the sliders' starting blue.
+    var none by remember { mutableStateOf(initial == null) }
+    // "Transparent" chosen: no color drawn at all (only where [allowTransparent]).
+    var clear by remember { mutableStateOf(initial != null && CssColor.isTransparent(initial)) }
+    val current = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))
+    var hexText by remember { mutableStateOf(initial?.let(CssColor::toHex).orEmpty()) }
+    fun picked() { none = false; clear = false }
+
+    fun set(c: Int) {
+        val a = FloatArray(3)
+        android.graphics.Color.colorToHSV(c, a)
+        h = a[0]; s = a[1]; v = a[2]
+        picked()
+        hexText = CssColor.toHex(c)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        // Nearly the whole screen width (the platform default leaves wide margins on phones).
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        title = { Text(title) },
+        confirmButton = { TextButton(onClick = { onPick(if (clear) CssColor.TRANSPARENT else if (none) null else current) }) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The icon itself on the color, before and now, so the choice is made by eye.
+                if (icon != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    @Composable fun Shown(c: Int?, caption: String, onClick: (() -> Unit)?) {
+                        Column(
+                            Modifier.clip(RoundedCornerShape(8.dp)).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val shown = Color((c ?: icon.automatic) or 0xff000000.toInt())
+                            Box(Modifier.size(80.dp)) {
+                                Box(Modifier.size(72.dp)) {
+                                    androidx.compose.foundation.Image(icon.plate, null, Modifier.matchParentSize(),
+                                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(shown))
+                                    androidx.compose.foundation.Image(icon.image, null, Modifier.matchParentSize())
+                                }
+                                // The color itself, as a badge: always visible, even where the
+                                // picture covers the whole icon.
+                                Box(
+                                    Modifier.align(Alignment.BottomEnd).size(26.dp).clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp)
+                                        .clip(CircleShape).background(shown)
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                                )
+                            }
+                            Text(caption, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    Shown(initial, "Before") { initial?.let(::set) }
+                    Shown(if (none) null else current, "New", null)
+                }
+                // Before / after. Tapping "Before" goes back to the color the dialog opened with.
+                else Row(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))) {
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .background(initial?.takeUnless(CssColor::isTransparent)?.let { Color(it or 0xff000000.toInt()) } ?: Color.Transparent)
+                            .clickable { if (initial == null) none = true else if (CssColor.isTransparent(initial)) { clear = true; hexText = "transparent" } else set(initial) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Before", color = labelColor(initial?.takeUnless(CssColor::isTransparent)), style = MaterialTheme.typography.labelMedium) }
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().background(if (none || clear) Color.Transparent else Color(current)),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(if (clear) "Transparent" else if (!none) "New" else if (allowNone) "None" else "Automatic", color = labelColor(if (none || clear) null else current), style = MaterialTheme.typography.labelMedium) }
+                }
+
+                Text("Hue", style = MaterialTheme.typography.labelMedium)
+                Box(
+                    Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(
+                        Brush.horizontalGradient((0..6).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it * 60f, 1f, 1f))) }),
+                    ),
+                )
+                Slider(value = h, onValueChange = { h = it; picked(); hexText = CssColor.toHex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..360f)
+                Text("Saturation", style = MaterialTheme.typography.labelMedium)
+                Slider(value = s, onValueChange = { s = it; picked(); hexText = CssColor.toHex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))) })
+                Text("Brightness", style = MaterialTheme.typography.labelMedium)
+                Slider(value = v, onValueChange = { v = it; picked(); hexText = CssColor.toHex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))) })
+
+                @Composable
+                fun Swatches(label: String?, colors: List<Int>, withTransparent: Boolean = false) {
+                    if (colors.isEmpty()) return
+                    if (label != null) Text(label, style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // "No color at all" comes first among the plain colors, as a checkerboard.
+                        if (withTransparent) TransparentSwatch(28, selected = clear) { none = false; clear = true; hexText = "transparent" }
+                        for (c in colors) Swatch(c, 28, selected = !none && !clear && (c and 0xffffff) == (current and 0xffffff)) { set(c) }
+                    }
+                }
+                val opaque = { l: List<Int> -> l.map { it or 0xff000000.toInt() }.distinct() }
+                val fromLogo = opaque(logoColors)
+                val fromSite = opaque(suggestions)
+                Swatches("From the site", fromSite)
+                Swatches("From the icon", fromLogo)
+                Swatches("Opposite colors", opaque(fromLogo.map(Icons::inverse)) - fromLogo.toSet())
+                Swatches(if (fromLogo.isEmpty() && fromSite.isEmpty()) null else "More colors", opaque(listOfNotNull(initial?.takeUnless(CssColor::isTransparent)) + PALETTE) - fromSite.toSet(), withTransparent = allowTransparent)
+                OutlinedTextField(
+                    value = hexText,
+                    onValueChange = { t -> hexText = t; CssColor.parse(t)?.let { c ->
+                        if (CssColor.isTransparent(c)) { if (allowTransparent) { none = false; clear = true } }
+                        else { val a = FloatArray(3); android.graphics.Color.colorToHSV(c, a); h = a[0]; s = a[1]; v = a[2]; picked() }
+                    } },
+                    label = { Text("Code, e.g. #1a73e8") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (allowNone) TextButton(onClick = { none = true }) { Text("No color") }
+            }
+        },
+    )
+}
+
+/** The icon drawn over a color in the picker ([Icons.pickerLayers]); [automatic] = with no color chosen. */
+class IconOnColor(val plate: androidx.compose.ui.graphics.ImageBitmap, val image: androidx.compose.ui.graphics.ImageBitmap, val automatic: Int)
+
+@Composable
+private fun labelColor(background: Int?): Color {
+    if (background == null) return MaterialTheme.colorScheme.onSurface
+    val r = (background shr 16) and 0xff; val g = (background shr 8) and 0xff; val b = background and 0xff
+    return if (0.299 * r + 0.587 * g + 0.114 * b > 160) Color.Black else Color.White
+}

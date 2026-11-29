@@ -1,0 +1,38 @@
+# Draft of the F-Droid build recipe, for a merge request to https://gitlab.com/fdroid/fdroiddata
+# (metadata/net.wzmn.wrappli.yml). Fill the TODO once the release key exists.
+Categories:
+  - Internet
+  - System
+License: GPL-3.0-or-later
+AuthorName: Arik W.
+AuthorWebSite: https://wzmn.net
+SourceCode: https://github.com/arikw/wrappli
+IssueTracker: https://github.com/arikw/wrappli/issues
+Changelog: https://github.com/arikw/wrappli/releases
+
+AutoName: Wrappli
+
+RepoType: git
+Repo: https://github.com/arikw/wrappli.git
+# Reproducible builds: F-Droid builds from source, checks the result matches our signed APK
+# byte for byte (apart from the signature), and then publishes our APK. Users can then switch
+# between F-Droid and GitHub builds, and keep their apps' signing key.
+Binaries: https://github.com/arikw/wrappli/releases/download/v%v/wrappli-%v.apk
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0
+    subdir: manager
+    sudo:
+      - sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
+    gradle:
+      - yes
+
+# SHA-256 of the release signing certificate (apksigner verify --print-certs).
+AllowedAPKSigningKeys: TODO(owner)
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

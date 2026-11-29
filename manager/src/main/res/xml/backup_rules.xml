@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Same content as data_extraction_rules.xml; see the comment there. -->
+<full-backup-content>
+    <include domain="file" path="apps/" requireFlags="clientSideEncryption" />
+    <include domain="file" path="signing-backup.p12" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="wrappli-manager.xml" requireFlags="clientSideEncryption" />
+</full-backup-content>

@@ -1,0 +1,255 @@
+package net.wzmn.wrappli.shell
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.webkit.CookieManager
+import android.webkit.WebSettings
+import android.webkit.WebView
+import net.wzmn.wrappli.webmanifest.IconRasterScript
+import net.wzmn.wrappli.webmanifest.Json
+import net.wzmn.wrappli.webmanifest.PageInfo
+import net.wzmn.wrappli.webmanifest.PageMarks
+import net.wzmn.wrappli.webmanifest.SiteMetadataResolver
+import net.wzmn.wrappli.webmanifest.WebManifestParser
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/**
+ * Reads the site's name, colors and icon from inside the app and sends them to the manager.
+ *
+ * The app, unlike the manager, goes through the right VPN and holds the site's login, so it can
+ * see sites the manager cannot. Runs once each time the app is opened (on the first page in
+ * scope), and on request from the manager in the background ([BackgroundRead]). The manager
+ * decides whether anything changed and offers the user an update.
+ *
+ * The page is read with [WebView.evaluateJavascript]; no JavaScript interface is exposed to the site.
+ */
+class MetadataReporter(
+    private val context: Context,
+    private val config: ShellConfig,
+    private val actions: SiteActions,
+    private val link: ManagerLink,
+    /** The manager has something new to offer; called on the main thread. */
+    private val onChanged: () -> Unit,
+) {
+    private val prefs = context.getSharedPreferences("wrappli", Context.MODE_PRIVATE)
+    private var doneThisRun = false
+
+    fun maybeReport(web: WebView, pageUrl: String) {
+        if (doneThisRun) return
+        if (!config.inScope(Uri.parse(pageUrl))) return
+        val last = prefs.getLong(KEY_LAST, 0)
+        if (!config.needsMetadata && actions.upToDate && System.currentTimeMillis() - last < INTERVAL_MS) return
+        doneThisRun = true
+        // A bot check in front of the site: read the next page instead, once it has passed.
+        read(web) { reported -> if (!reported) doneThisRun = false }
+    }
+
+    /**
+     * Reads the page now loaded in [web] and reports it; [done] on the main thread afterwards,
+     * with false when there was nothing to report (a bot-check page, or the page could not be read).
+     */
+    fun read(web: WebView, done: (Boolean) -> Unit) {
+        val main = Handler(Looper.getMainLooper())
+        web.evaluateJavascript(READ_PAGE_JS) { result ->
+            val page = try {
+                PageInfo.fromJson(Json.parseObject(Json.parse(result) as String))
+            } catch (_: Exception) {
+                done(false)
+                return@evaluateJavascript
+            }
+            // A page that failed to load is the engine's own error page (its address is
+            // chrome-error://chromewebdata/, its title "chromewebdata"): an app reported that
+            // as its site when its server was out of reach, and lost its icon.
+            if (!page.url.startsWith("https://") && !page.url.startsWith("http://")) {
+                Log.i(TAG, "page ${page.url}: not the site (error page), not read")
+                done(false)
+                return@evaluateJavascript
+            }
+            if (page.blocked) {
+                Log.i(TAG, "page ${page.url}: a bot check, not read")
+                done(false)
+                return@evaluateJavascript
+            }
+            val userAgent = web.settings.userAgentString ?: WebSettings.getDefaultUserAgent(context)
+            thread(name = "wrappli-metadata") {
+                try { collectAndSend(web, page, userAgent) } finally { main.post { done(true) } }
+            }
+        }
+    }
+
+    private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String) {
+        Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")
+        val manifest = page.manifestUrl?.let { url ->
+            fetch(url, userAgent, MAX_MANIFEST_BYTES, manifest = true)?.let { bytes ->
+                try {
+                    WebManifestParser.parse(bytes.decodeToString(), url, page.url)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+        Log.i(TAG, if (manifest != null) "manifest read: ${manifest.icons.size} icons, ${manifest.shortcuts.size} shortcuts, share=${manifest.shareTarget != null}" else "no manifest")
+        // Only apply "no actions" when the manifest is really missing, not when it failed to load.
+        if (manifest != null || page.manifestUrl == null) {
+            actions.apply(manifest) { url -> fetch(url, userAgent, MAX_ICON_BYTES) }
+        }
+        val meta = SiteMetadataResolver.resolve(page, manifest)
+
+        var iconPng: ByteArray? = null
+        var iconUrl: String? = null
+        var maskable = false
+        for (icon in meta.icons.take(MAX_ICON_TRIES)) {
+            // Android cannot decode SVG, and some icons need the page's own session: then let the
+            // WebView draw the icon into a canvas inside the page.
+            val native = if (icon.decodable) fetch(icon.url, userAgent, MAX_ICON_BYTES)?.let(::normalizeIcon) else null
+            val png = native ?: rasterizeInPage(web, icon.url)?.let(::normalizeIcon)
+            Log.i(TAG, "icon ${icon.url} (${icon.source}, ${icon.size}px, maskable=${icon.maskable}): " +
+                when { native != null -> "ok"; png != null -> "ok, drawn in page"; else -> "failed" })
+            if (png == null) continue
+            iconPng = png; iconUrl = icon.url; maskable = icon.maskable
+            break
+        }
+
+        val extras = Bundle().apply {
+            putString("metadata", Json.write(meta.toJson()))
+            putByteArray("icon", iconPng)
+            putString("iconUrl", iconUrl)
+            putBoolean("iconMaskable", maskable)
+        }
+        if (config.managerPackage == null || config.managerCertSha256 == null) return
+        val reply = link.call("report", extras)
+        Log.i(TAG, "sent to manager: label=${meta.label}, icon=${iconUrl ?: "none"}, reply=${reply?.getBoolean("changed")}")
+        if (reply == null) return
+        prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).apply()
+        if (reply.getBoolean("changed")) Handler(context.mainLooper).post(onChanged)
+    }
+
+    /**
+     * Loads [url] as an image in the page and exports it from a canvas as PNG, polling for the
+     * result (evaluateJavascript cannot wait for a promise). Fails for cross-origin images without
+     * CORS, which the native fetch covers instead. Runs on a worker thread; blocks up to ~10 s.
+     */
+    private fun rasterizeInPage(web: WebView, url: String): ByteArray? {
+        val main = Handler(Looper.getMainLooper())
+        val done = CountDownLatch(1)
+        var png: ByteArray? = null
+        var tries = 0
+        fun poll() {
+            try {
+                web.evaluateJavascript(IconRasterScript.POLL) { v ->
+                    when (val r = IconRasterScript.result(v)) {
+                        is IconRasterScript.Result.Png -> { png = r.bytes; done.countDown() }
+                        IconRasterScript.Result.Failed -> done.countDown()
+                        IconRasterScript.Result.Pending -> if (++tries >= 30) done.countDown() else main.postDelayed(::poll, 300)
+                    }
+                }
+            } catch (_: Exception) {
+                done.countDown()
+            }
+        }
+        main.post {
+            try {
+                web.evaluateJavascript(IconRasterScript.start(url), null)
+                main.postDelayed(::poll, 300)
+            } catch (_: Exception) {
+                done.countDown()
+            }
+        }
+        done.await(12, TimeUnit.SECONDS)
+        return png
+    }
+
+    /** GET over https with the app's own cookies for that URL, so pages behind a login work. */
+    private fun fetch(url: String, userAgent: String, maxBytes: Int, manifest: Boolean = false): ByteArray? {
+        if (!url.startsWith("https://", ignoreCase = true)) return null
+        return try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 15_000
+            conn.setRequestProperty("User-Agent", userAgent)
+            CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
+            // As the browser asks for a manifest; some sites (Facebook) refuse requests without it.
+            if (manifest) {
+                conn.setRequestProperty("Sec-Fetch-Mode", "cors")
+                conn.setRequestProperty("Sec-Fetch-Dest", "manifest")
+                conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
+            }
+            try {
+                if (conn.responseCode !in 200..299) return null
+                if (!conn.url.protocol.equals("https", true)) return null
+                conn.inputStream.use { readLimited(it, maxBytes) }
+            } finally {
+                conn.disconnect()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun readLimited(input: java.io.InputStream, max: Int): ByteArray? {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) return out.toByteArray()
+            if (out.size() + n > max) return null
+            out.write(buf, 0, n)
+        }
+    }
+
+    /** Decodes any image Android can read and re-encodes it as a PNG of at most 512 px. */
+    private fun normalizeIcon(bytes: ByteArray): ByteArray? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= ICON_PX) sample *= 2
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return null
+        val scale = minOf(1f, ICON_PX.toFloat() / maxOf(bmp.width, bmp.height))
+        val scaled = if (scale < 1f) {
+            Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true)
+        } else bmp
+        return ByteArrayOutputStream().also { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    companion object {
+        private const val TAG = "Wrappli"
+        private const val KEY_LAST = "lastMetadataReport"
+        /** Not again within this time, even if the app is opened again (it is cheap, not free). */
+        private const val INTERVAL_MS = 10L * 60 * 1000
+        private const val MAX_MANIFEST_BYTES = 256 * 1024
+        private const val MAX_ICON_BYTES = 2 * 1024 * 1024
+        private const val MAX_ICON_TRIES = 4
+        private const val ICON_PX = 512
+
+        /** Collects the same fields HtmlPageReader reads in the manager, from the live DOM. */
+        private val READ_PAGE_JS = """
+            (function(){
+              var links=[].slice.call(document.querySelectorAll('link[rel][href]')).map(function(l){
+                return {href:l.href, rel:l.rel||'', sizes:l.getAttribute('sizes')||'', type:l.getAttribute('type')||''};
+              });
+              var m=links.filter(function(l){return (' '+l.rel.toLowerCase()+' ').indexOf(' manifest ')>=0;})[0];
+              var t=document.querySelector('meta[name="theme-color"][content]');
+              function q(s){try{return document.querySelector(s);}catch(e){return null;}}
+              var name=null;
+              ${Json.write(PageMarks.SITE_NAME_SELECTORS)}.some(function(s){var e=q(s);if(e&&e.content&&e.content.trim()){name=e.content.trim();return true;}return false;});
+              var blocked=${Json.write(PageMarks.BOT_CHECK_SELECTORS)}.some(function(s){return !!q(s);});
+              return JSON.stringify({url:location.href, title:document.title||null, siteName:name, blocked:blocked,
+                themeColor:t?t.getAttribute('content'):null, manifest:m?m.href:null,
+                links:links.filter(function(l){return l!==m;})});
+            })()
+        """.trimIndent()
+    }
+}

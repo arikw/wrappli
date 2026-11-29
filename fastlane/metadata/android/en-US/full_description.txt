@@ -1,0 +1,34 @@
+Wrappli turns websites into standalone Android apps, built right on your phone.
+
+Share a link to Wrappli or type an address. Wrappli reads the site's name, colors and icon, lets you adjust them, and creates a real, separate app for it.
+
+<b>Why separate apps?</b>
+Each app has its own package name and therefore its own Linux user ID. That means:
+<ul>
+<li>Per-app network routing: firewalls and VPN apps that work per app (RethinkDNS, for example) can send each site through a different tunnel.</li>
+<li>Separate storage: cookies and logins of one site are invisible to the others and to your browser, which can stay in permanent incognito.</li>
+<li>Copies of an app for a second account on the same site.</li>
+</ul>
+
+<b>Features</b>
+<ul>
+<li>Reads the Web App Manifest: name, colors, icons (maskable and SVG too), start address, scope, shortcuts, share target and link handlers.</li>
+<li>Sites Wrappli cannot read itself (behind a VPN or a login): the app reads its own site after you open it, and offers the real name and icon.</li>
+<li>Edit name, address, colors, icon (or pick one from the gallery), icon background, size and shape; your choices are never overwritten.</li>
+<li>Header bar or a floating menu button: reload, copy link, share, open in browser, site permissions, and the app's settings in Wrappli.</li>
+<li>Pull to refresh, links that open new windows inside the app, other sites in a pop-up, sign-in through other sites inside the app.</li>
+<li>File uploads and downloads, full-screen video, floating video window, background play with media controls.</li>
+<li>Camera, microphone, location and protected content only when the site asks and you allow it, per site.</li>
+<li>Theme per app, darkening of sites without a dark design, desktop site.</li>
+<li>Plain http blocked or upgraded unless you allow it; a clear choice for sites with untrusted certificates; your own certificate authorities are trusted.</li>
+<li>Links to the site from other apps open in its app.</li>
+<li>Update all apps at once when Wrappli's app template changes, or each app from its own menu; data and logins are kept.</li>
+<li>Password-protected backup and restore of all apps and the signing key.</li>
+</ul>
+
+<b>Limitations</b>
+These are WebView apps, not full Progressive Web Apps: notifications and Web Push do not work. HTTP authentication is not supported yet.
+
+No Google Play Services, no analytics, no telemetry.
+
+<b>Important:</b> all apps are signed with one key created on your phone. If it is lost, the apps can no longer be updated: keep a backup.

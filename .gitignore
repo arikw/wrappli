@@ -1,0 +1,16 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+CLAUDE.local.md
+/captures/
+*.apk
+*.keystore
+*.jks
+.build-tmp/
+local/
+keystore.properties
+docs/memory/
+CLAUDE.md

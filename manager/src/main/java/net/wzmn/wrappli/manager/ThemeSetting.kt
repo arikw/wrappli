@@ -1,0 +1,51 @@
+package net.wzmn.wrappli.manager
+
+import android.app.UiModeManager
+import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/**
+ * Wrappli's own light or dark look: like the phone, or always light / dark. On Android 12+ it is
+ * also handed to the system (per-app night mode), so the status bar icons and system dialogs follow.
+ */
+object ThemeSetting {
+    const val SYSTEM = "system"
+    const val LIGHT = "light"
+    const val DARK = "dark"
+    private const val KEY = "theme"
+
+    var value by mutableStateOf(SYSTEM)
+        private set
+
+    fun load(context: Context) {
+        value = prefs(context).getString(KEY, SYSTEM) ?: SYSTEM
+    }
+
+    fun set(context: Context, v: String) {
+        value = v
+        prefs(context).edit().putString(KEY, v).apply()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
+                when (v) {
+                    LIGHT -> UiModeManager.MODE_NIGHT_NO
+                    DARK -> UiModeManager.MODE_NIGHT_YES
+                    else -> UiModeManager.MODE_NIGHT_AUTO
+                },
+            )
+        }
+    }
+
+    @Composable
+    fun isDark(): Boolean = when (value) {
+        LIGHT -> false
+        DARK -> true
+        else -> isSystemInDarkTheme()
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+}

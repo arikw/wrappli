@@ -1,0 +1,251 @@
+package net.wzmn.wrappli.manager
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import net.wzmn.wrappli.apkengine.LauncherIcon
+import net.wzmn.wrappli.webmanifest.CssColor
+import java.io.ByteArrayOutputStream
+
+object Icons {
+    /** Background behind an icon when neither the user nor the site gave one. */
+    const val DEFAULT_BACKGROUND = 0xffffffff.toInt()
+
+    /** Adaptive icon layer size: 108dp at xxxhdpi. */
+    private const val LAYER = 432
+    /**
+     * Share of the layer a non-maskable icon takes. Launchers show the middle 72dp of the 108dp
+     * layer, often cut to a circle: a square fits that circle up to 72/√2 ≈ 51dp (47%). A bit
+     * less leaves a margin, so logos that reach their corners are not cut.
+     */
+    private const val PLAIN_ICON_SHARE = 0.42f
+    private const val MAX_SOURCE_PX = 512
+    const val MIN_SCALE = 0.5f
+    const val MAX_SCALE = 2.5f
+    /** The part of the layer launchers show: 72dp of 108dp. */
+    private const val VISIBLE = LAYER * 72 / 108
+    /**
+     * Rounded square that still fits a round mask (72dp across): 60dp with 18dp corners reaches
+     * 12·√2 + 18 ≈ 35dp from the center, just inside the 36dp radius.
+     */
+    private const val ROUNDED_SIDE = LAYER * 60 / 108
+    private const val ROUNDED_CORNER = 0.3f
+
+    /** Any image Android can decode, as a PNG of at most 512 px. Same steps as in the shell app. */
+    fun normalize(bytes: ByteArray): ByteArray? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SOURCE_PX) sample *= 2
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return null
+        val scale = minOf(1f, MAX_SOURCE_PX.toFloat() / maxOf(bmp.width, bmp.height))
+        val scaled = if (scale < 1f) {
+            Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true)
+        } else bmp
+        return png(scaled)
+    }
+
+    /**
+     * Builds the two adaptive-icon layers.
+     *
+     * The launcher shows only the middle 72dp of the 108dp layers ([VISIBLE] px here), cut to its
+     * own shape. [shape] decides what is drawn there:
+     * - [IconShape.FULL]: the background color fills everything; the launcher's shape is the outline.
+     * - [IconShape.CIRCLE] / [IconShape.ROUNDED]: a plate of that shape on a transparent layer.
+     *   A rounded square must fit inside a round mask, so it is smaller ([ROUNDED_SIDE]).
+     *
+     * A "fill" (maskable) image covers the whole plate; any other image sits in its middle.
+     */
+    /**
+     * @param userBackground [backgroundColor] was chosen by the user. Otherwise a "maskable" image
+     * whose edge, where launchers cut the icon, is one solid color (a round logo that almost fills
+     * it, like Facebook's) gets that color behind it: another color would show as a thin ring.
+     * A fully transparent [backgroundColor] ([CssColor.TRANSPARENT], from earlier versions) draws
+     * none, but Android paints black behind every adaptive icon, so it is no longer offered.
+     * @param scale size of the image, 1 = the usual size. Some "maskable" images keep the logo
+     * small inside a wide margin of their own; a larger scale makes it bigger.
+     */
+    fun launcherIcon(iconPng: ByteArray, maskable: Boolean, backgroundColor: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f): LauncherIcon? {
+        val decoded = BitmapFactory.decodeByteArray(iconPng, 0, iconPng.size) ?: return null
+        // A background the user chose replaces the one drawn inside the image itself (a solid
+        // frame around the logo, like a dark square), so the chosen color shows.
+        val src = if (userBackground && backgroundColor != null) removeBackground(decoded) else decoded
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        val fg = Bitmap.createBitmap(LAYER, LAYER, Bitmap.Config.ARGB_8888)
+        val bg = Bitmap.createBitmap(LAYER, LAYER, Bitmap.Config.ARGB_8888)
+        val edge = if (maskable && !userBackground) edgeColor(src) else null
+        val color = edge ?: backgroundColor?.let { if (CssColor.isTransparent(it)) it else it or 0xff000000.toInt() } ?: DEFAULT_BACKGROUND
+        val k = scale.coerceIn(MIN_SCALE, MAX_SCALE)
+        val c = LAYER / 2f
+
+        // The plate: where the icon lives, and its outline.
+        val plateSide = when (shape) { IconShape.ROUNDED -> ROUNDED_SIDE; else -> VISIBLE }.toFloat()
+        val plate = RectF(c - plateSide / 2, c - plateSide / 2, c + plateSide / 2, c + plateSide / 2)
+        val outline = Path().apply {
+            when (shape) {
+                IconShape.CIRCLE -> addCircle(c, c, plateSide / 2, Path.Direction.CW)
+                IconShape.ROUNDED -> addRoundRect(plate, plateSide * ROUNDED_CORNER, plateSide * ROUNDED_CORNER, Path.Direction.CW)
+                else -> addRect(0f, 0f, LAYER.toFloat(), LAYER.toFloat(), Path.Direction.CW)
+            }
+        }
+        val bgCanvas = Canvas(bg)
+        bgCanvas.clipPath(outline)
+        if (!CssColor.isTransparent(color)) bgCanvas.drawColor(color)
+        if (maskable) {
+            val half = plateSide * k / 2
+            bgCanvas.drawBitmap(src, null, RectF(c - half, c - half, c + half, c + half), paint)
+        } else {
+            val box = (if (shape == IconShape.ROUNDED) plateSide * 0.7f else LAYER * PLAIN_ICON_SHARE) * k
+            val s = box / maxOf(src.width, src.height)
+            val w = src.width * s
+            val h = src.height * s
+            Canvas(fg).drawBitmap(src, null, RectF(c - w / 2, c - h / 2, c + w / 2, c + h / 2), paint)
+        }
+        return LauncherIcon(png(fg), png(bg))
+    }
+
+    /**
+     * For the color picker: the plate (where the background color shows, white, to be tinted)
+     * and the image over it, both as [preview] draws them. The image is prepared as for a
+     * background the user picks (its own solid frame removed), so any tint is what the launcher
+     * will show.
+     */
+    fun pickerLayers(iconPng: ByteArray, maskable: Boolean, shape: String, scale: Float, px: Int = 192): PickerLayers? {
+        val image = launcherIcon(iconPng, maskable, CssColor.TRANSPARENT, shape, userBackground = true, scale = scale) ?: return null
+        val blank = png(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+        val plate = launcherIcon(blank, false, 0xffffffff.toInt(), shape, userBackground = false) ?: return null
+        return PickerLayers(preview(plate, px), preview(image, px))
+    }
+
+    /** See [pickerLayers]. */
+    class PickerLayers(val plate: Bitmap, val image: Bitmap)
+
+    /** Roughly what a round launcher will show, for the preview screen. */
+    fun preview(icon: LauncherIcon, px: Int = 192): Bitmap {
+        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val clip = Path().apply { addCircle(px / 2f, px / 2f, px / 2f, Path.Direction.CW) }
+        c.clipPath(clip)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        // The launcher shows the middle 72dp of the 108dp layers.
+        val inset = px * (18f / 72f)
+        val dst = RectF(-inset, -inset, px + inset, px + inset)
+        for (layer in listOf(icon.backgroundPng, icon.foregroundPng)) {
+            BitmapFactory.decodeByteArray(layer, 0, layer.size)?.let { c.drawBitmap(it, null, dst, paint) }
+        }
+        return out
+    }
+
+    /**
+     * The main colors of a logo, most used first. Pixels are counted in small color bins
+     * (16 levels per channel); the biggest bins win, skipping ones too close to a color already
+     * taken (shades of the same color, edge blends). Bins under 3% of the logo are left out.
+     */
+    fun logoColors(png: ByteArray, max: Int = 4): List<Int> {
+        val src = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return emptyList()
+        // Nearest-neighbour sampling: no new in-between colors from scaling.
+        val b = Bitmap.createScaledBitmap(src, 64, 64, false)
+        class Bin { var n = 0; var r = 0; var g = 0; var bl = 0 }
+        val bins = HashMap<Int, Bin>()
+        for (y in 0 until b.height) for (x in 0 until b.width) {
+            val c = b.getPixel(x, y)
+            if ((c ushr 24) < 200) continue
+            val r = (c shr 16) and 0xff; val g = (c shr 8) and 0xff; val bl = c and 0xff
+            val bin = bins.getOrPut(((r shr 4) shl 8) or ((g shr 4) shl 4) or (bl shr 4)) { Bin() }
+            bin.n++; bin.r += r; bin.g += g; bin.bl += bl
+        }
+        val total = bins.values.sumOf { it.n }.coerceAtLeast(1)
+        val picked = ArrayList<IntArray>()
+        for (bin in bins.values.sortedByDescending { it.n }) {
+            if (bin.n * 33 < total || picked.size == max) break
+            val c = intArrayOf(bin.r / bin.n, bin.g / bin.n, bin.bl / bin.n)
+            if (picked.none { p -> (0..2).sumOf { (p[it] - c[it]) * (p[it] - c[it]) } < 60 * 60 }) picked += c
+        }
+        return picked.map { android.graphics.Color.rgb(it[0], it[1], it[2]) }
+    }
+
+    /**
+     * The color of a maskable image just inside the circle launchers cut it to (72 of 108dp, so a
+     * radius of a third of the image), when it is solid and the same all around; else null.
+     */
+    fun edgeColor(src: Bitmap): Int? {
+        val n = 48
+        val cx = src.width / 2f; val cy = src.height / 2f
+        val r = minOf(src.width, src.height) * 0.31f
+        var sr = 0; var sg = 0; var sb = 0
+        val px = IntArray(n) { i ->
+            val a = 2 * Math.PI * i / n
+            src.getPixel((cx + r * Math.cos(a)).toInt().coerceIn(0, src.width - 1), (cy + r * Math.sin(a)).toInt().coerceIn(0, src.height - 1))
+        }
+        for (c in px) {
+            if ((c ushr 24) < 230) return null
+            sr += (c shr 16) and 0xff; sg += (c shr 8) and 0xff; sb += c and 0xff
+        }
+        val avg = intArrayOf(sr / n, sg / n, sb / n)
+        val same = px.all { c -> ((c shr 16 and 0xff) - avg[0]).let { it * it } + ((c shr 8 and 0xff) - avg[1]).let { it * it } + ((c and 0xff) - avg[2]).let { it * it } < 30 * 30 }
+        return if (same) android.graphics.Color.rgb(avg[0], avg[1], avg[2]) else null
+    }
+
+    /**
+     * Makes the image's own background transparent: the solid color around its border, and every
+     * pixel of about that color reachable from the border (so the same color inside the logo
+     * stays). Pixels on the logo's edge, half background, get part of the transparency and lose
+     * the background's tint. Returns [src] unchanged when the border is not one solid color.
+     */
+    fun removeBackground(src: Bitmap): Bitmap {
+        val w = src.width; val h = src.height
+        if (w < 3 || h < 3) return src
+        val px = IntArray(w * h).also { src.getPixels(it, 0, w, 0, 0, w, h) }
+        val border = ArrayList<Int>()
+        for (x in 0 until w) { border += x; border += (h - 1) * w + x }
+        for (y in 1 until h - 1) { border += y * w; border += y * w + w - 1 }
+        val opaque = border.filter { (px[it] ushr 24) >= 230 }
+        if (opaque.size < border.size * 0.9) return src
+        val bg = intArrayOf(
+            opaque.sumOf { (px[it] shr 16) and 0xff } / opaque.size,
+            opaque.sumOf { (px[it] shr 8) and 0xff } / opaque.size,
+            opaque.sumOf { px[it] and 0xff } / opaque.size,
+        )
+        fun dist(c: Int): Int {
+            val dr = ((c shr 16) and 0xff) - bg[0]; val dg = ((c shr 8) and 0xff) - bg[1]; val db = (c and 0xff) - bg[2]
+            return Math.sqrt((dr * dr + dg * dg + db * db).toDouble()).toInt()
+        }
+        if (opaque.count { dist(px[it]) < SOLID } < border.size * 0.9) return src
+
+        val seen = BooleanArray(w * h)
+        val queue = IntArray(w * h)
+        var head = 0; var tail = 0
+        for (i in border) if (!seen[i] && dist(px[i]) < EDGE) { seen[i] = true; queue[tail++] = i }
+        while (head < tail) {
+            val i = queue[head++]
+            val c = px[i]
+            val d = dist(c)
+            if (d < SOLID) {
+                px[i] = 0
+            } else {
+                // Partly background: keep the share that is logo, with the background taken out.
+                val a = ((d - SOLID).toFloat() / (EDGE - SOLID)).coerceIn(0f, 1f)
+                fun ch(v: Int, b: Int) = ((v - (1 - a) * b) / a).toInt().coerceIn(0, 255)
+                px[i] = (Math.round(a * 255) shl 24) or (ch((c shr 16) and 0xff, bg[0]) shl 16) or (ch((c shr 8) and 0xff, bg[1]) shl 8) or ch(c and 0xff, bg[2])
+                continue // the logo starts here: do not spread past it
+            }
+            val x = i % w; val y = i / w
+            for (n in intArrayOf(if (x > 0) i - 1 else -1, if (x < w - 1) i + 1 else -1, if (y > 0) i - w else -1, if (y < h - 1) i + w else -1)) {
+                if (n >= 0 && !seen[n] && dist(px[n]) < EDGE) { seen[n] = true; queue[tail++] = n }
+            }
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+    private const val SOLID = 28
+    private const val EDGE = 90
+
+    /** The opposite color: each channel inverted (white ↔ black, blue ↔ orange). */
+    fun inverse(c: Int): Int = (c xor 0x00ffffff) or 0xff000000.toInt()
+
+    private fun png(b: Bitmap) = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+}

@@ -1,0 +1,854 @@
+package net.wzmn.wrappli.manager
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.graphics.Bitmap
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import net.wzmn.wrappli.webmanifest.UserAgents
+import net.wzmn.wrappli.webmanifest.PlainHttp
+import net.wzmn.wrappli.webmanifest.CssColor
+import net.wzmn.wrappli.webmanifest.LinkHandler
+
+class MainActivity : ComponentActivity() {
+    companion object {
+        /** From an app's "Manage in Wrappli": open its edit screen. */
+        const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
+        const val EXTRA_PACKAGE = "net.wzmn.wrappli.extra.PACKAGE"
+        const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
+    }
+
+    private lateinit var controller: ManagerController
+
+    /** Notices apps installed or removed outside the manager while it is on screen. */
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = controller.refresh()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        ThemeSetting.load(applicationContext)
+        controller = ManagerController(applicationContext, lifecycleScope)
+        handleShare(intent)
+        setContent {
+            val context = LocalContext.current
+            val dark = ThemeSetting.isDark()
+            MaterialTheme(colorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)) {
+                Surface(Modifier.fillMaxSize()) {
+                    LaunchedEffect(Unit) { Installer.events.collect(controller::onInstallEvent) }
+                    val draft = controller.draft
+                    val edit = controller.edit
+                    if (draft != null) {
+                        BackHandler { controller.cancelDraft() }
+                        DraftScreen(controller, draft)
+                    } else if (edit != null) {
+                        val leave = {
+                            val fromApp = controller.returnTo != null
+                            controller.cancelEdit()
+                            // Opened from the app's menu: back to the app.
+                            if (fromApp) moveTaskToBack(true)
+                        }
+                        BackHandler(onBack = leave)
+                        EditScreen(controller, edit, leave)
+                    } else {
+                        HomeScreen(controller)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    private fun handleShare(intent: Intent?) {
+        if (intent?.action == ACTION_MANAGE) {
+            intent.getStringExtra(EXTRA_PACKAGE)?.let { controller.startEditFromApp(it, intent.getStringExtra(EXTRA_URL)) }
+            return
+        }
+        if (intent?.action != Intent.ACTION_SEND) return
+        val url = UrlInput.extractFromShare(intent.getStringExtra(Intent.EXTRA_TEXT)) ?: return
+        // What the sharing app says about the page: a title, and sometimes a preview picture
+        // (Chrome's share sheet: the site's icon). Used only where the manager reads nothing better.
+        val name = (intent.getStringExtra(Intent.EXTRA_TITLE) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT))
+            ?.trim()?.takeIf { it.isNotEmpty() && UrlInput.extractFromShare(it) != it }
+        val picture = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            ?: @Suppress("DEPRECATION") intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) // the typed form is Android 13+
+        controller.startDraft(url, Shared(name, picture))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addDataScheme("package")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(packageReceiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(packageReceiver, filter)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        controller.refresh()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(packageReceiver)
+        super.onStop()
+    }
+}
+
+@Composable
+private fun HomeScreen(c: ManagerController) {
+    var url by remember { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
+    // With no apps yet, the address field is the whole point of the screen.
+    val showInput = adding || c.apps.isEmpty()
+    if (adding && c.apps.isNotEmpty()) BackHandler { adding = false }
+
+    // Backup: pick where to save, then a password. Restore: pick the file, then its password.
+    var passwordFor by remember { mutableStateOf<Pair<Boolean, android.net.Uri>?>(null) }
+    val saveTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) passwordFor = true to uri
+    }
+    val openFrom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) passwordFor = false to uri
+    }
+    val startBackup = { saveTo.launch("wrappli-backup-${java.time.LocalDate.now()}.wrappli") }
+    passwordFor?.let { (isBackup, uri) ->
+        PasswordDialog(
+            isBackup,
+            onDismiss = { passwordFor = null },
+            onDone = { pw -> passwordFor = null; if (isBackup) c.backup(uri, pw) else c.restore(uri, pw) },
+        )
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Wrappli", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                        var menu by remember { mutableStateOf(false) }
+                        var themeDialog by remember { mutableStateOf(false) }
+                        if (themeDialog) ThemeDialog { themeDialog = false }
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = "More options") }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(text = { Text("Backup…") }, leadingIcon = { Icon(UiIcons.Save, null) },
+                                    enabled = !c.busy, onClick = { menu = false; startBackup() })
+                                DropdownMenuItem(text = { Text("Restore…") }, leadingIcon = { Icon(UiIcons.Restore, null) },
+                                    enabled = !c.busy, onClick = { menu = false; openFrom.launch(arrayOf("*/*")) })
+                                DropdownMenuItem(text = { Text("Theme…") }, leadingIcon = { Icon(UiIcons.Theme, null) },
+                                    onClick = { menu = false; themeDialog = true })
+                            }
+                        }
+                    }
+                    if (showInput) {
+                        Text("Turn a website into its own app. You can also share a link to Wrappli.", style = MaterialTheme.typography.bodyMedium)
+                        OutlinedTextField(
+                            value = url, onValueChange = { url = it }, label = { Text("Website address") },
+                            singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !c.busy && url.isNotBlank(), onClick = { c.startDraft(url); url = ""; adding = false }) {
+                                Text("Continue")
+                            }
+                            if (c.apps.isNotEmpty()) TextButton(onClick = { adding = false; url = "" }) { Text("Cancel") }
+                        }
+                    }
+                    StatusLine(c)
+                }
+            }
+
+            if (c.missing.isNotEmpty()) {
+                item(key = "missing") {
+                    ActionCard(
+                        if (c.missing.size == 1) "1 app in the list is not installed on this phone."
+                        else "${c.missing.size} apps in the list are not installed on this phone.",
+                        "Install all", enabled = !c.busy, onClick = c::installMissing,
+                        secondary = "Not now", onSecondary = c::hideMissing,
+                    )
+                }
+            }
+
+            if (c.outdated.isNotEmpty()) {
+                item(key = "outdated") {
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (c.outdated.size == 1) "1 app can be updated to the new version of Wrappli."
+                                else "${c.outdated.size} apps can be updated to the new version of Wrappli.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Button(enabled = !c.busy, onClick = { c.updateAll() }) { Text("Update all") }
+                        }
+                    }
+                }
+            }
+
+            if (c.pending.isNotEmpty()) {
+                item { Text("Updates from your apps", style = MaterialTheme.typography.titleMedium) }
+                items(c.pending, key = { "p:" + it.update.packageName }) { row -> PendingCard(c, row) }
+            }
+
+            if (c.apps.isNotEmpty()) {
+                item { Text("Your apps", style = MaterialTheme.typography.titleMedium) }
+                items(c.apps, key = { it.record.packageName }) { row -> AppCard(c, row) }
+                // Room so the last card is not hidden behind the add button.
+                item { Box(Modifier.size(72.dp)) }
+            }
+        }
+        if (!showInput) {
+            ExtendedFloatingActionButton(
+                onClick = { adding = true },
+                modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
+            ) { Text("+  Add app") }
+        }
+    }
+}
+
+/** A card with a sentence and one button. */
+@Composable
+private fun ActionCard(
+    text: String, button: String, enabled: Boolean, onClick: () -> Unit,
+    secondary: String? = null, onSecondary: () -> Unit = {},
+) {
+    Card(Modifier.fillMaxWidth()) {
+        if (secondary == null) {
+            Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                Button(enabled = enabled, onClick = onClick) { Text(button) }
+            }
+        } else {
+            Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onSecondary) { Text(secondary) }
+                    Button(enabled = enabled, onClick = onClick) { Text(button) }
+                }
+            }
+        }
+    }
+}
+
+/** Password for a new backup (typed twice) or for restoring one. */
+@Composable
+private fun PasswordDialog(isBackup: Boolean, onDismiss: () -> Unit, onDone: (CharArray) -> Unit) {
+    var pw by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    val ok = if (isBackup) pw.length >= 8 && pw == again else pw.isNotEmpty()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isBackup) "Backup" else "Restore") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (isBackup) "The backup holds the key that signs your apps. Choose a password of at least 8 characters, " +
+                        "and keep it: without it the backup cannot be opened. Sign-ins and site data are not in the backup."
+                    else "The password chosen when the backup was made.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                PasswordField("Password", pw) { pw = it }
+                if (isBackup) {
+                    PasswordField("Password again", again) { again = it }
+                    if (again.isNotEmpty() && again != pw) Text("The passwords differ.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = ok, onClick = { onDone(pw.toCharArray()) }) { Text(if (isBackup) "Save backup" else "Restore") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun PasswordField(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
+    value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
+    modifier = Modifier.fillMaxWidth(),
+    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+)
+
+@Composable
+private fun StatusLine(c: ManagerController) {
+    if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+    if (c.awaitingConfirmation) {
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.showConfirmation() }) { Text("Confirm install") }
+    }
+    c.justInstalled?.let { pkg ->
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.open(pkg) }) { Text("Open app") }
+    }
+}
+
+@Composable
+private fun AppIcon(bitmap: android.graphics.Bitmap?, size: Int = 48) {
+    if (bitmap != null) {
+        Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(size.dp))
+    } else {
+        Box(Modifier.size(size.dp).clip(CircleShape).background(Color(0xFF37474F)))
+    }
+}
+
+/** Tapping the card opens the app; everything else is in its ⋮ menu. */
+@Composable
+private fun AppCard(c: ManagerController, row: AppRow) {
+    val r = row.record
+    var menu by remember { mutableStateOf(false) }
+    Card(
+        Modifier.fillMaxWidth().clip(CardDefaults.shape)
+            .clickable(enabled = row.installed || !c.busy) { if (row.installed) c.open(r.packageName) else c.reinstall(r) },
+    ) {
+        Row(
+            Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AppIcon(row.icon)
+            Column(Modifier.weight(1f)) {
+                Text(r.label, style = MaterialTheme.typography.titleMedium)
+                if (row.installed) {
+                    Text(android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else if (c.installing == r.packageName) {
+                    Text("Installing…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text("Not installed · tap to install", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = "More options") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (row.installed) {
+                        DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(UiIcons.Edit, null) },
+                            enabled = !c.busy, onClick = { menu = false; c.startEdit(r) })
+                        DropdownMenuItem(text = { Text("Make a copy") }, leadingIcon = { Icon(UiIcons.Copy, null) },
+                            enabled = !c.busy, onClick = { menu = false; c.startCopy(r) })
+                        if (c.homeScreenSupported) {
+                            DropdownMenuItem(text = { Text("Add to home screen") }, leadingIcon = { Icon(UiIcons.Home, null) },
+                                onClick = { menu = false; c.addToHomeScreen(r) })
+                        }
+                        DropdownMenuItem(text = { Text("Open links in this app") }, leadingIcon = { Icon(UiIcons.Link, null) },
+                            onClick = { menu = false; c.openLinkSettings(r.packageName) })
+                        DropdownMenuItem(text = { Text("Remove") }, leadingIcon = { Icon(UiIcons.Delete, null) },
+                            enabled = !c.busy, onClick = { menu = false; c.remove(r.packageName) })
+                    } else {
+                        DropdownMenuItem(text = { Text("Install") }, leadingIcon = { Icon(UiIcons.Download, null) },
+                            enabled = !c.busy, onClick = { menu = false; c.reinstall(r) })
+                        DropdownMenuItem(text = { Text("Forget") }, leadingIcon = { Icon(UiIcons.Delete, null) },
+                            onClick = { menu = false; c.forget(r.packageName) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PendingCard(c: ManagerController, row: PendingRow) {
+    val s = row.update.site
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppIcon(row.icon)
+                Column(Modifier.weight(1f)) {
+                    Text(row.record.label, style = MaterialTheme.typography.titleSmall)
+                    val o = row.record.overrides
+                    val changes = buildList {
+                        if (s.label != null && s.label != row.record.label && Field.LABEL !in o) add("name: ${s.label}")
+                        if (s.iconUrl != row.record.site.iconUrl && Field.ICON !in o) add("new icon")
+                        if (s.themeColor != null && s.themeColor != row.record.themeColor && Field.COLOR !in o) add("color ${CssColor.toHex(s.themeColor)}")
+                    }
+                    Text(
+                        if (changes.isEmpty()) "The site sent its details." else "The site suggests " + changes.joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = !c.busy, onClick = { c.applyPending(row) }) { Text("Update app") }
+                TextButton(onClick = { c.dismissPending(row) }) { Text("Ignore") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DraftScreen(c: ManagerController, d: Draft) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TopBar("New app", onBack = { c.cancelDraft() })
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (d.fetching) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                    Text("Reading ${d.inputUrl}…")
+                }
+                return@Column
+            }
+            if (d.redirectedAway && d.fetchError == null) {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        "The site showed Wrappli a sign-in or browser-check page, so the name and icon may be that page's. " +
+                            "The app will send the real ones once it gets past it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+            d.fetchError?.let {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        "Wrappli could not reach the site, maybe it needs a VPN or a sign-in. " +
+                            "The app will send its real name and icon the first time you open it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+            IconAndName(d.preview, d.label, { d.label = it }, onIconClick = null)
+            OutlinedTextField(
+                value = d.startUrl, onValueChange = { d.startUrl = it }, label = { Text("Address") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+            SectionLabel("Appearance")
+            val siteColors = listOfNotNull(d.siteTheme, d.backgroundColor)
+            val logo = remember(d.iconPng) { d.iconPng?.let(Icons::logoColors).orEmpty() }
+            // Without its own color the app shows the background color there; show what the user sees.
+            ColorField("App color", d.themeHex.ifEmpty { d.backgroundColor?.let(CssColor::toHex).orEmpty() }, { d.themeHex = it }, siteColors, logoColors = logo)
+            if (d.iconPng != null) {
+                ColorField("Icon background", d.iconBgHex.ifEmpty { CssColor.toHex(d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
+                    { d.iconBgHex = it; c.updateDraftPreview(d) }, siteColors, logoColors = logo,
+                    icon = iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, d.backgroundColor))
+                IconSizeSlider(d.iconScale, { d.iconScale = it }) { c.updateDraftPreview(d) }
+                IconShapeChoice(d.iconShape) { d.iconShape = it; c.updateDraftPreview(d) }
+            }
+            DesktopSwitch(d.desktop) { d.desktop = it }
+        }
+        if (!d.fetching) {
+            Button(
+                enabled = !c.busy && d.label.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                onClick = { c.createFromDraft() },
+            ) { Text("Create app") }
+        }
+    }
+}
+
+@Composable
+private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) c.setCustomIcon(e, uri)
+    }
+    val pickIcon = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TopBar(if (e.isNewCopy) "New copy" else "Edit app", onBack = onBack) { close ->
+            DropdownMenuItem(text = { Text("Choose icon…") }, onClick = { close(); pickIcon() })
+            DropdownMenuItem(text = { Text("Reset to site") }, onClick = { close(); c.useSiteDetails(e) })
+            DropdownMenuItem(text = { Text("Read the site again") }, onClick = { close(); c.readSiteAgain(e) })
+        }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+            IconAndName(
+                e.preview, e.label, { e.label = it; e.reset -= Field.LABEL }, onIconClick = pickIcon,
+                onLabelReset = if (e.labelIsOwn) ({ c.resetLabel(e) }) else null,
+                onIconReset = if (e.iconIsOwn) ({ c.resetIcon(e) }) else null,
+            )
+            OutlinedTextField(
+                value = e.startUrl, onValueChange = { e.startUrl = it }, label = { Text("Address") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                supportingText = if (android.net.Uri.parse(e.startUrl).host?.let { it != android.net.Uri.parse(e.record.startUrl).host } == true) {
+                    { Text("Another site. The app keeps its data and sign-ins.") }
+                } else null,
+            )
+            SectionLabel("Appearance")
+            val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
+            val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
+            ColorField("App color", e.themeHex.ifEmpty { e.siteBackground?.let(CssColor::toHex).orEmpty() }, { e.themeHex = it; e.reset -= Field.COLOR }, siteColors, logoColors = logo,
+                onReset = if (e.colorIsOwn) ({ c.resetColor(e) }) else null)
+            // Show the color actually drawn behind the icon, default included.
+            ColorField("Icon background", e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
+                { e.iconBgHex = it; c.updateEditPreview(e) }, siteColors, logoColors = logo,
+                onReset = if (e.iconBgIsOwn) ({ c.resetIconBackground(e) }) else null,
+                icon = iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, e.siteBackground))
+            IconSizeSlider(e.iconScale, { e.iconScale = it }) { c.updateEditPreview(e) }
+            IconShapeChoice(e.iconShape) { e.iconShape = it; c.updateEditPreview(e) }
+            DesktopSwitch(e.desktop) { e.desktop = it }
+            PlainHttpChoice(e.plainHttp) { e.plainHttp = it }
+            LinkTypes(e.linkHandlers, android.net.Uri.parse(e.startUrl).host) { e.linkHandlers = it }
+            AppThemeChoice(e.theme) { e.theme = it }
+            SwitchRow("Darken sites without a dark design", "When the app is dark, sites with no dark look of their own are darkened", e.darkenSites) { e.darkenSites = it }
+            SwitchRow("Keep playing in the background", "Audio and video go on when you leave the app", e.backgroundPlay) { e.backgroundPlay = it }
+            SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", e.pictureInPicture) { e.pictureInPicture = it }
+            SectionLabel("Site permissions")
+            Text(
+                "Each site asks the first time, and you decide for that site only. Turn a kind off here and no site in this app can even ask.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            for ((kind, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "drm" to "Protected content (DRM)")) {
+                SwitchRow(label, null, kind !in e.blockedPermissions) { on ->
+                    e.blockedPermissions = if (on) e.blockedPermissions - kind else e.blockedPermissions + kind
+                }
+            }
+            SectionLabel("Advanced")
+            UserAgentChoice(e.userAgentMode, e.userAgentCustom, { e.userAgentMode = it }, { e.userAgentCustom = it })
+            if (!e.isNewCopy && c.apps.any { it.record.packageName == e.record.packageName && it.installed }) {
+                SectionLabel("System integration")
+                if (c.homeScreenSupported) {
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(e.record) }) { Text("Add to home screen") }
+                }
+                OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(e.record.packageName) }) { Text("Open links in this app") }
+            }
+        }
+        Button(
+            enabled = !c.busy && e.label.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            onClick = { c.saveEdit() },
+        ) { Text(if (e.isNewCopy) "Create copy" else "Save") }
+    }
+}
+
+/** Back arrow, title, and an optional ⋮ menu whose items get a function that closes it. */
+@Composable
+private fun TopBar(title: String, onBack: () -> Unit, menu: (@Composable (close: () -> Unit) -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(UiIcons.Back, contentDescription = "Back") }
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        if (menu != null) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { open = true }) { Icon(UiIcons.More, contentDescription = "More options") }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) { menu { open = false } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconAndName(
+    preview: android.graphics.Bitmap?, label: String, onLabel: (String) -> Unit, onIconClick: (() -> Unit)?,
+    onLabelReset: (() -> Unit)? = null, onIconReset: (() -> Unit)? = null,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box {
+            Box(if (onIconClick != null) Modifier.clip(CircleShape).clickable(onClick = onIconClick) else Modifier) {
+                AppIcon(preview, 64)
+            }
+            // A small badge on the icon's corner: back to the site's icon.
+            if (onIconReset != null) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp).size(28.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onIconReset),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(UiIcons.Undo, contentDescription = "Back to the site's icon", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+            }
+        }
+        OutlinedTextField(
+            value = label, onValueChange = onLabel, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f),
+            trailingIcon = onLabelReset?.let { reset -> { IconButton(onClick = reset) { Icon(UiIcons.Undo, contentDescription = "Back to the site's name") } } },
+        )
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+}
+
+@Composable
+private fun SwitchRow(label: String, supporting: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/**
+ * Size of the picture inside the launcher icon, 50% to 250%. For logos drawn small inside a wide
+ * margin of their own. The preview follows the slider; ↺ goes back to 100%.
+ */
+/** The icon prepared for the color picker; follows the form's icon, shape and size. */
+@Composable
+private fun iconOnColor(png: ByteArray?, maskable: Boolean, shape: String, scale: Float, automatic: Int?): IconOnColor? {
+    val layers by produceState<Icons.PickerLayers?>(null, png, maskable, shape, scale) {
+        value = png?.let { withContext(Dispatchers.Default) { Icons.pickerLayers(it, maskable, shape, scale) } }
+    }
+    val l = layers ?: return null
+    return remember(l, automatic) { IconOnColor(l.plate.asImageBitmap(), l.image.asImageBitmap(), automatic ?: Icons.DEFAULT_BACKGROUND) }
+}
+
+@Composable
+private fun IconSizeSlider(value: Float, onChange: (Float) -> Unit, onPreview: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Icon size", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text("${Math.round(value * 100)}%", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (Math.round(value * 100) != 100) {
+                IconButton(onClick = { onChange(1f); onPreview() }) { Icon(UiIcons.Undo, contentDescription = "Back to 100%", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+        Slider(
+            value = value, valueRange = Icons.MIN_SCALE..Icons.MAX_SCALE, steps = 39,
+            onValueChange = { onChange(it); onPreview() }, onValueChangeFinished = onPreview,
+        )
+    }
+}
+
+/** Wrappli's look: like the phone, light or dark. */
+@Composable
+private fun ThemeDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Theme") },
+        text = {
+            Column {
+                for ((v, label) in listOf(ThemeSetting.SYSTEM to "Like the phone", ThemeSetting.LIGHT to "Light", ThemeSetting.DARK to "Dark")) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { ThemeSetting.set(context, v); onDismiss() }.heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = ThemeSetting.value == v, onClick = { ThemeSetting.set(context, v); onDismiss() })
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+}
+
+/**
+ * Other kinds of links the app opens (`tg:`, `web+music:`…): each goes to an address on the site,
+ * with `%s` where the link goes. Filled from the site's manifest; the user can add and remove.
+ */
+@Composable
+private fun LinkTypes(list: List<LinkHandler>, host: String?, onChange: (List<LinkHandler>) -> Unit) {
+    var adding by remember { mutableStateOf(false) }
+    SectionLabel("App links (tg:, …)")
+    Text(
+        "Some sites have their own kind of link, like tg:… for Telegram. When you tap one anywhere on the phone, it opens in this app.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    for (h in list) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("${h.scheme}:", style = MaterialTheme.typography.bodyLarge)
+                Text(h.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = { onChange(list - h) }) { Icon(UiIcons.Delete, contentDescription = "Remove ${h.scheme}:") }
+        }
+    }
+    if (list.size < LinkHandler.MAX) {
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { adding = true }) {
+            Icon(UiIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Add an app link")
+        }
+    }
+    if (adding) {
+        var scheme by remember { mutableStateOf("") }
+        var url by remember { mutableStateOf(host?.let { "https://$it/?link=%s" }.orEmpty()) }
+        val s = scheme.trim().lowercase().removeSuffix(":").removeSuffix("//").removeSuffix(":")
+        val origin = host?.let { "https://${it.lowercase()}" }
+        val ok = LinkHandler.validScheme(s) && list.none { it.scheme == s } && LinkHandler.validUrl(url.trim(), origin)
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text("Add an app link") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(scheme, { scheme = it }, label = { Text("Links that start with, e.g. tg") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(url, { url = it }, label = { Text("Open them at this address") }, modifier = Modifier.fillMaxWidth(),
+                        supportingText = { Text("%s stands for the link that was tapped.") })
+                }
+            },
+            confirmButton = { TextButton(enabled = ok, onClick = { onChange(list + LinkHandler(s, url.trim())); adding = false }) { Text("Add") } },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** The site sees a computer: for sites that hide features from phones. */
+@Composable
+private fun DesktopSwitch(value: Boolean, onChange: (Boolean) -> Unit) =
+    SwitchRow("Desktop site", "The site sees a computer, not a phone", value, onChange)
+
+/** The app's own light or dark look; sites with a dark design follow it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppThemeChoice(value: String, onChange: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Theme", style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((v, label) in listOf("system" to "Like the phone", "light" to "Light", "dark" to "Dark")) {
+                FilterChip(selected = value == v, onClick = { onChange(v) }, label = { Text(label) })
+            }
+        }
+    }
+}
+
+/**
+ * How the app presents itself to sites (its user agent): as Chrome (the default), as Android's
+ * WebView does by itself, or a string of the user's own.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UserAgentChoice(mode: String, custom: String, onMode: (String) -> Unit, onCustom: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("User agent", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            when (mode) {
+                UserAgents.MODE_WEBVIEW -> "Android WebView's own, unchanged. Some sites then give a simpler version, or send links to their Android app."
+                UserAgents.MODE_CUSTOM -> "Sent exactly as you write it."
+                else -> "Chrome on Android, with the phone's WebView version. Recommended."
+            },
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((v, label) in listOf(UserAgents.MODE_CHROME to "Chrome", UserAgents.MODE_WEBVIEW to "Android WebView", UserAgents.MODE_CUSTOM to "Custom")) {
+                FilterChip(selected = mode == v, onClick = { onMode(v) }, label = { Text(label) })
+            }
+        }
+        if (mode == UserAgents.MODE_CUSTOM) {
+            OutlinedTextField(custom, onCustom, label = { Text("User agent") }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
+        }
+    }
+}
+
+/**
+ * Unencrypted (plain http) connections from the app's pages: blocked, to the local network only
+ * (a media server at home), or anywhere.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlainHttpChoice(value: String, onChange: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Unencrypted connections (http)", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            when (value) {
+                PlainHttp.LOCAL -> "Allowed to addresses on the local network, like a media server at home. Blocked elsewhere."
+                PlainHttp.ALL -> "Allowed everywhere. Anyone on the way can read or change them."
+                else -> "Blocked."
+            },
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((v, label) in listOf(PlainHttp.OFF to "Blocked", PlainHttp.LOCAL to "Local network only", PlainHttp.ALL to "Allowed")) {
+                FilterChip(selected = value == v, onClick = { onChange(v) }, label = { Text(label) })
+            }
+        }
+    }
+}
+
+/** Background shape of the launcher icon: the launcher's own, a circle, or a rounded square. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IconShapeChoice(value: String, onChange: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Icon shape", style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((shape, label) in listOf(IconShape.FULL to "Launcher's", IconShape.CIRCLE to "Circle", IconShape.ROUNDED to "Rounded square")) {
+                FilterChip(selected = value == shape, onClick = { onChange(shape) }, label = { Text(label) })
+            }
+        }
+    }
+}

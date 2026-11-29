@@ -1,0 +1,789 @@
+package net.wzmn.wrappli.manager
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import net.wzmn.wrappli.webmanifest.UserAgents
+import net.wzmn.wrappli.webmanifest.SiteMetadata
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.withContext
+import net.wzmn.wrappli.apkengine.PackageNames
+import net.wzmn.wrappli.webmanifest.CssColor
+import net.wzmn.wrappli.webmanifest.LinkHandler
+
+class AppRow(val record: AppRecord, val installed: Boolean, val icon: Bitmap?)
+class PendingRow(val update: PendingUpdate, val record: AppRecord, val icon: Bitmap?)
+
+/** The new-app form, filled from the site when it could be read. */
+/** What the app that shared a link sent with it. */
+class Shared(val name: String?, val picture: Uri?)
+
+class Draft(val inputUrl: String) {
+    var fetching by mutableStateOf(true)
+    /** Set when the manager could not read the site. */
+    var fetchError by mutableStateOf<String?>(null)
+    /** The site sent the manager to another host (a sign-in page); the app reads it itself. */
+    var redirectedAway by mutableStateOf(false)
+    var label by mutableStateOf("")
+    var startUrl by mutableStateOf(inputUrl)
+    var scope by mutableStateOf("")
+    var display by mutableStateOf("standalone")
+    var themeHex by mutableStateOf("")
+    var backgroundColor by mutableStateOf<Int?>(null)
+    var iconPng by mutableStateOf<ByteArray?>(null)
+    var iconUrl by mutableStateOf<String?>(null)
+    var iconMaskable by mutableStateOf(false)
+    var preview by mutableStateOf<Bitmap?>(null)
+    var siteLabel by mutableStateOf<String?>(null)
+    var siteTheme by mutableStateOf<Int?>(null)
+    var siteStart by mutableStateOf<String?>(null)
+    /** Empty = the site's background color. */
+    var iconBgHex by mutableStateOf("")
+    var iconShape by mutableStateOf(IconShape.FULL)
+    var iconScale by mutableFloatStateOf(1f)
+    var menuStyle by mutableStateOf(MenuStyle.HEADER)
+    var desktop by mutableStateOf(false)
+    var linkHandlers by mutableStateOf<List<LinkHandler>>(emptyList())
+}
+
+/** The edit form of an existing app. */
+class EditState(val record: AppRecord, icon: ByteArray?, val copiedFrom: String? = null) {
+    val isNewCopy: Boolean get() = copiedFrom != null
+    var label by mutableStateOf(record.label)
+    var startUrl by mutableStateOf(record.startUrl)
+    var themeHex by mutableStateOf(record.themeColor?.let(CssColor::toHex).orEmpty())
+    var iconPng by mutableStateOf(icon)
+    var iconMaskable by mutableStateOf(record.iconMaskable)
+    var iconChanged by mutableStateOf(false)
+    var iconBgHex by mutableStateOf(record.iconBackground?.let(CssColor::toHex).orEmpty())
+    var iconShape by mutableStateOf(record.iconShape)
+    var iconScale by mutableFloatStateOf(record.iconScale)
+    var menuStyle by mutableStateOf(record.menuStyle)
+    var desktop by mutableStateOf(record.desktop)
+    var plainHttp by mutableStateOf(record.plainHttp)
+    var userAgentMode by mutableStateOf(record.userAgentMode)
+    var userAgentCustom by mutableStateOf(record.userAgentCustom.orEmpty())
+    var blockedPermissions by mutableStateOf(record.blockedPermissions)
+    var theme by mutableStateOf(record.theme)
+    var darkenSites by mutableStateOf(record.darkenSites)
+    var backgroundPlay by mutableStateOf(record.backgroundPlay)
+    var pictureInPicture by mutableStateOf(record.pictureInPicture)
+    var linkHandlers by mutableStateOf(record.linkHandlers)
+    var preview by mutableStateOf<Bitmap?>(null)
+    /** Fields to stop treating as the user's own, after "use the site's details". */
+    var reset by mutableStateOf(emptySet<String>())
+    var fetching by mutableStateOf(false)
+    /** The site's own icon, to go back to; null if Wrappli never got one. */
+    var siteIcon: ByteArray? = null
+    /** What the site says; replaced by "Read the site again". */
+    var site by mutableStateOf(record.site)
+    var siteBackground by mutableStateOf(record.backgroundColor)
+    /** The site's icon as just read again, to keep for "back to the site's icon". */
+    var newSiteIcon: ByteArray? = null
+    /** "Read the site again" met a sign-in page: ask the app to read its site itself. */
+    var askApp = false
+
+    // What differs from the site: each such field gets a "back to the site's" button.
+    val labelIsOwn get() = site.label != null && label.trim() != site.label
+    val colorIsOwn get() = CssColor.parse(themeHex) != site.themeColor && !(themeHex.isEmpty() && site.themeColor == null)
+    val iconBgIsOwn get() = iconBgHex.isNotEmpty()
+    val iconIsOwn get() = siteIcon != null && iconPng?.contentEquals(siteIcon) != true
+}
+
+/** Holds the manager's screen state and runs its actions. One per activity. */
+class ManagerController(private val ctx: Context, private val scope: CoroutineScope) {
+    var apps by mutableStateOf<List<AppRow>>(emptyList())
+        private set
+    /** Installed apps built from an older template. */
+    var outdated by mutableStateOf<List<AppRecord>>(emptyList())
+        private set
+    /** Apps still waiting in "Update all", and how many it started with. */
+    private val updateQueue = ArrayDeque<AppRecord>()
+    private var updateTotal = 0
+    var pending by mutableStateOf<List<PendingRow>>(emptyList())
+        private set
+    var draft by mutableStateOf<Draft?>(null)
+        private set
+    var edit by mutableStateOf<EditState?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var message by mutableStateOf("")
+    /** Package to offer "Open" for, after an install. */
+    var justInstalled by mutableStateOf<String?>(null)
+    /** Last failure, for windows that show only the outcome (UpdateActivity). */
+    var lastError by mutableStateOf<String?>(null)
+        private set
+    /**
+     * Apps in the list that are not installed: after a restore (from a backup file or Android's
+     * own backup, which brings back the manager's data but not the apps), or removed by hand.
+     * Offered as "Install all", unless the user hid the notice for them.
+     */
+    var missing by mutableStateOf<List<AppRecord>>(emptyList())
+        private set
+    /** The app being built and installed now: not "missing" while its first install runs. */
+    var installing by mutableStateOf<String?>(null)
+        private set
+
+    fun refresh() {
+        scope.launch {
+            val (a, p) = withContext(Dispatchers.IO) {
+                val records = AppStore.all(ctx)
+                val rows = records.map { r -> AppRow(r, isInstalled(r.packageName), iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale)) }
+                val byPkg = records.associateBy { it.packageName }
+                val pend = AppStore.pending(ctx).mapNotNull { u ->
+                    val r = byPkg[u.packageName] ?: return@mapNotNull null
+                    PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale))
+                }
+                val current = AppFactory.templateVersion(ctx)
+                Triple(rows, pend, rows.filter { it.installed && it.record.templateVersion != current }.map { it.record })
+            }.let { (rows, pend, old) -> outdated = old; rows to pend }
+            apps = a
+            pending = p
+            val hidden = Backups.hiddenMissing(ctx)
+            // Installed again: a later removal should be noticed again.
+            a.filter { it.installed && it.record.packageName in hidden }.forEach { Backups.setMissingHidden(ctx, it.record.packageName, false) }
+            missing = a.filter { !it.installed && it.record.packageName !in hidden && it.record.packageName != installing }.map { it.record }
+        }
+    }
+
+    private fun isInstalled(pkg: String) = try {
+        ctx.packageManager.getPackageInfo(pkg, 0); true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    private fun iconPreview(png: ByteArray?, maskable: Boolean, bg: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f): Bitmap? =
+        png?.let { Icons.launcherIcon(it, maskable, bg, shape, userBackground, scale) }?.let { Icons.preview(it) }
+
+    // ---- new app ----
+
+    fun startDraft(input: String, shared: Shared? = null) {
+        val uri = UrlInput.normalize(input)
+        if (uri == null) { message = "Enter an https address."; return }
+        val d = Draft(uri.toString())
+        draft = d
+        message = ""
+        scope.launch {
+            try {
+                val site = SiteFetcher.fetch(ctx, uri.toString())
+                val m = site.metadata
+                d.label = m.label
+                d.siteLabel = m.label
+                d.siteTheme = m.themeColor
+                d.siteStart = m.startUrl
+                d.startUrl = m.startUrl
+                d.scope = m.scope
+                d.display = m.display
+                d.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty()
+                d.backgroundColor = m.backgroundColor
+                d.iconPng = site.iconPng
+                d.iconUrl = site.iconUrl
+                d.iconMaskable = site.iconMaskable
+                d.redirectedAway = site.redirectedAway
+                // The address the sign-in page returns to is the site itself.
+                site.realStart?.let { d.startUrl = it; d.scope = "https://${Uri.parse(it).host}/"; d.siteStart = it }
+                d.linkHandlers = m.linkHandlers
+                // A browser-check page's title is not the site's name.
+                if (site.redirectedAway) shared?.name?.let { d.label = it }
+                if (d.iconPng == null) sharedIcon(shared)?.let { d.iconPng = it; d.iconMaskable = false }
+                updateDraftPreview(d)
+            } catch (e: Exception) {
+                d.fetchError = e.message ?: e.javaClass.simpleName
+                d.label = shared?.name ?: uri.host!!.removePrefix("www.")
+                d.scope = "https://${uri.host}/"
+                sharedIcon(shared)?.let { d.iconPng = it; d.iconMaskable = false; updateDraftPreview(d) }
+            } finally {
+                d.fetching = false
+            }
+        }
+    }
+
+    /** The sharing app's preview picture as an icon, when it is an image we may read. */
+    private suspend fun sharedIcon(shared: Shared?): ByteArray? {
+        val uri = shared?.picture ?: return null
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val type = ctx.contentResolver.getType(uri)
+                if (type?.startsWith("image/") != true) return@runCatching null
+                ctx.contentResolver.openInputStream(uri)?.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        if (out.size() + n > 2 * 1024 * 1024) return@runCatching null
+                        out.write(buf, 0, n)
+                    }
+                    Icons.normalize(out.toByteArray())
+                }
+            }.getOrNull()
+        }
+    }
+
+    fun cancelDraft() { draft = null }
+
+    fun updateDraftPreview(d: Draft) {
+        val png = d.iconPng
+        val maskable = d.iconMaskable
+        val bg = CssColor.parse(d.iconBgHex) ?: d.backgroundColor
+        val shape = d.iconShape
+        val k = d.iconScale
+        scope.launch { d.preview = withContext(Dispatchers.Default) { iconPreview(png, maskable, bg, shape, d.iconBgHex.isNotEmpty(), k) } }
+    }
+
+    fun createFromDraft() {
+        val d = draft ?: return
+        val start = UrlInput.normalize(d.startUrl) ?: run { message = "The start address must be https."; return }
+        if (!ensureInstallPermission()) return
+        val pkg = PackageNames.forHost(start.host!!)
+        val existing = AppStore.get(ctx, pkg)
+        val now = System.currentTimeMillis()
+        val theme = CssColor.parse(d.themeHex)
+        val scopeUrl = d.scope.ifEmpty { "https://${start.host}/" }.let { s ->
+            // A start URL outside the edited scope would open the app straight into the browser.
+            if (start.toString().startsWith(s)) s else "https://${start.host}/"
+        }
+        val label = d.label.trim().ifEmpty { start.host!!.removePrefix("www.") }
+        val overrides = buildSet {
+            if (label != (d.siteLabel ?: start.host!!.removePrefix("www."))) add(Field.LABEL)
+            if (d.siteStart != null && start.toString() != d.siteStart) add(Field.START)
+            if (d.fetchError == null && theme != d.siteTheme) add(Field.COLOR)
+        }
+        val record = AppRecord(
+            packageName = pkg,
+            label = label,
+            startUrl = start.toString(),
+            scope = scopeUrl,
+            display = d.display,
+            themeColor = theme,
+            backgroundColor = d.backgroundColor,
+            iconMaskable = d.iconMaskable,
+            iconBackground = CssColor.parse(d.iconBgHex),
+            iconShape = d.iconShape,
+            iconScale = d.iconScale,
+            menuStyle = d.menuStyle,
+            desktop = d.desktop,
+            linkHandlers = d.linkHandlers,
+            versionCode = (existing?.versionCode ?: 0) + 1,
+            // Ask the app to send what the manager could not see: a site behind a VPN or login.
+            needsMetadata = d.fetchError != null || d.iconPng == null || d.redirectedAway,
+            site = SiteSnapshot(d.siteLabel, d.iconUrl, theme, d.backgroundColor).takeIf { d.fetchError == null && !d.redirectedAway }
+                ?: SiteSnapshot(null, null, null, null),
+            overrides = overrides,
+            createdAt = existing?.createdAt ?: now,
+            updatedAt = now,
+        )
+        draft = null
+        buildAndInstall(record, d.iconPng, siteIconPng = d.iconPng)
+    }
+
+    // ---- updates reported by apps ----
+
+    fun applyPending(row: PendingRow) {
+        if (!ensureInstallPermission()) return
+        val u = row.update
+        val r = row.record
+        val o = r.overrides
+        val siteIcon = AppStore.pendingIcon(ctx, u.packageName)
+        val newIcon = siteIcon.takeIf { Field.ICON !in o }
+        val record = r.copy(
+            label = if (Field.LABEL in o) r.label else u.site.label ?: r.label,
+            themeColor = if (Field.COLOR in o) r.themeColor else u.site.themeColor ?: r.themeColor,
+            backgroundColor = u.site.backgroundColor ?: r.backgroundColor,
+            iconMaskable = if (newIcon != null) u.iconMaskable else r.iconMaskable,
+            versionCode = r.versionCode + 1,
+            needsMetadata = false,
+            site = u.site,
+            updatedAt = System.currentTimeMillis(),
+        )
+        AppStore.deletePending(ctx, u.packageName)
+        buildAndInstall(record, newIcon ?: AppStore.icon(ctx, r.packageName), siteIconPng = siteIcon)
+    }
+
+    fun dismissPending(row: PendingRow) {
+        scope.launch(Dispatchers.IO) {
+            AppStore.save(ctx, row.record.copy(site = row.update.site))
+            AppStore.deletePending(ctx, row.update.packageName)
+            withContext(Dispatchers.Main) { refresh() }
+        }
+    }
+
+    // ---- editing an existing app ----
+
+    fun startEdit(r: AppRecord) {
+        val e = EditState(r, AppStore.icon(ctx, r.packageName))
+        e.siteIcon = AppStore.siteIcon(ctx, r.packageName)
+        edit = e
+        message = ""
+        updateEditPreview(e)
+    }
+
+    /** The edit was opened from the app's own menu: after saving, go back to it (package, page). */
+    var returnTo by mutableStateOf<Pair<String, String?>?>(null)
+        private set
+
+    /** "Manage in Wrappli" in an app's menu. @return false if the app is not known here. */
+    fun startEditFromApp(pkg: String, url: String?): Boolean {
+        val r = AppStore.get(ctx, pkg) ?: run { message = "That app is not in Wrappli's list."; return false }
+        draft = null
+        startEdit(r)
+        returnTo = pkg to url
+        return true
+    }
+
+    fun cancelEdit() { edit = null; returnTo = null }
+
+    /**
+     * Starts a copy of [r]: a separate app (own package, so own data, sign-ins and VPN route),
+     * opened in the edit form before it is created. Package: same base, next free `.c<n>`.
+     */
+    fun startCopy(r: AppRecord) {
+        val base = r.packageName.replace(Regex("""\.c\d+$"""), "")
+        val taken = AppStore.all(ctx).map { it.packageName }.toSet()
+        val n = (2..99).first { n -> "$base.c$n" !in taken && !isInstalled("$base.c$n") }
+        val now = System.currentTimeMillis()
+        val copy = r.copy(
+            packageName = "$base.c$n",
+            label = "${r.label.replace(Regex(""" \d+$"""), "")} $n",
+            versionCode = 0,
+            overrides = r.overrides + Field.LABEL,
+            templateVersion = null,
+            createdAt = now,
+            updatedAt = now,
+        )
+        val e = EditState(copy, AppStore.icon(ctx, r.packageName), copiedFrom = r.packageName)
+        e.siteIcon = AppStore.siteIcon(ctx, r.packageName)
+        e.iconChanged = true
+        edit = e
+        message = ""
+        updateEditPreview(e)
+    }
+
+    fun updateEditPreview(e: EditState) {
+        val png = e.iconPng
+        val bg = CssColor.parse(e.iconBgHex) ?: e.siteBackground
+        val maskable = e.iconMaskable
+        val shape = e.iconShape
+        val k = e.iconScale
+        scope.launch { e.preview = withContext(Dispatchers.Default) { iconPreview(png, maskable, bg, shape, e.iconBgHex.isNotEmpty(), k) } }
+    }
+
+    /** An image the user picked; any format Android decodes. */
+    fun setCustomIcon(e: EditState, uri: Uri) {
+        scope.launch {
+            val png = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()?.let(Icons::normalize)
+            }
+            if (png == null) { message = "That image could not be read."; return@launch }
+            e.iconPng = png
+            e.iconChanged = true
+            e.reset = e.reset - Field.ICON
+            updateEditPreview(e)
+        }
+    }
+
+    // One field back to what the site says. Changing it again later makes it the user's again.
+    fun resetLabel(e: EditState) { e.site.label?.let { e.label = it }; e.reset += Field.LABEL }
+    fun resetColor(e: EditState) { e.themeHex = e.site.themeColor?.let(CssColor::toHex).orEmpty(); e.reset += Field.COLOR }
+
+    /**
+     * Reads the site again from the manager (its name, colors and icon may have changed, or the
+     * first read failed). Fields the user set are left alone; the ↺ buttons offer the new values.
+     */
+    fun readSiteAgain(e: EditState) {
+        if (e.fetching) return
+        e.fetching = true
+        scope.launch {
+            try {
+                // First the app itself: it is signed in and goes through its own network. The
+                // manager reads the site only when the app does not answer.
+                // Only when the address is still the app's: a new address is not what it would read.
+                if (isInstalled(e.record.packageName) && e.startUrl.trim() == e.record.startUrl) {
+                    message = "Asking the app to read its site…"
+                    val r = askAppToRead(e.record.packageName)
+                    if (r != null) {
+                        applySiteRead(e, r.metadata, r.iconPng, r.iconUrl, r.iconMaskable)
+                        message = "The app read its site. Save to use it."
+                        return@launch
+                    }
+                }
+                message = "Reading the site…"
+                // The address in the form: it may have just been changed.
+                val address = UrlInput.normalize(e.startUrl)?.toString() ?: e.record.startUrl
+                val s = SiteFetcher.fetch(ctx, address)
+                if (s.redirectedAway) {
+                    // A sign-in page, not the site: the app reads it after you sign in there.
+                    e.askApp = true
+                    message = "The site showed a sign-in or browser-check page. The app will read its name and icon itself, next time you open it. Save to ask it."
+                    return@launch
+                }
+                applySiteRead(e, s.metadata, s.iconPng, s.iconUrl, s.iconMaskable)
+                message = "Read the site. Save to use it."
+            } catch (ex: Exception) {
+                message = "Wrappli could not reach the site."
+            } finally {
+                e.fetching = false
+            }
+        }
+    }
+
+    /**
+     * Asks the app to read its site in the background and waits for its report (at most
+     * 25 s); null when it does not answer (an older app, or no network).
+     */
+    private suspend fun askAppToRead(pkg: String): SiteReports.Report? = coroutineScope {
+        val answer = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(25_000L) { SiteReports.reports.first { it.packageName == pkg } }
+        }
+        ctx.sendBroadcast(
+            Intent(SiteReports.ACTION_READ_SITE)
+                .setClassName(pkg, SiteReports.READ_SITE_RECEIVER)
+                .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES),
+        )
+        answer.await()
+    }
+
+    /** Puts what was read into the form; fields the user set are left alone. */
+    private fun applySiteRead(e: EditState, m: SiteMetadata, iconPng: ByteArray?, iconUrl: String?, iconMaskable: Boolean) {
+        e.site = SiteSnapshot(m.label, iconUrl ?: e.site.iconUrl, m.themeColor, m.backgroundColor)
+        e.siteBackground = m.backgroundColor ?: e.siteBackground
+        // New kinds of links from the site; the user's own stay as they are.
+        val have = e.linkHandlers.map { it.scheme }.toSet()
+        e.linkHandlers = (e.linkHandlers + m.linkHandlers.filter { it.scheme !in have }).take(LinkHandler.MAX)
+        val own = e.record.overrides - e.reset
+        if (Field.LABEL !in own) { e.label = m.label; e.reset += Field.LABEL }
+        if (Field.COLOR !in own) { e.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty(); e.reset += Field.COLOR }
+        iconPng?.let { png ->
+            e.siteIcon = png; e.newSiteIcon = png
+            if (Field.ICON !in own) { e.iconPng = png; e.iconMaskable = iconMaskable; e.iconChanged = true; e.reset += Field.ICON }
+        }
+        updateEditPreview(e)
+    }
+    fun resetIconBackground(e: EditState) { e.iconBgHex = ""; updateEditPreview(e) }
+    fun resetIcon(e: EditState) {
+        e.iconPng = e.siteIcon ?: return
+        e.iconChanged = true
+        e.reset += Field.ICON
+        updateEditPreview(e)
+    }
+
+    /** Back to what the site says for name, color and icon. */
+    fun useSiteDetails(e: EditState) {
+        val site = e.site
+        site.label?.let { e.label = it }
+        e.themeHex = site.themeColor?.let(CssColor::toHex).orEmpty()
+        e.siteIcon?.let { e.iconPng = it; e.iconChanged = true }
+        e.iconBgHex = ""
+        e.iconScale = 1f
+        e.reset = setOf(Field.LABEL, Field.COLOR, Field.ICON)
+        updateEditPreview(e)
+    }
+
+    fun saveEdit() {
+        val e = edit ?: return
+        val r = e.record
+        val start = UrlInput.normalize(e.startUrl) ?: run { message = "The address must be https."; return }
+        if (!ensureInstallPermission()) return
+        val theme = CssColor.parse(e.themeHex)
+        val oldStart = Uri.parse(r.startUrl)
+        // Keep the scope while the new address stays inside it; otherwise the whole new site.
+        val scopeUrl = if (start.host == oldStart.host && start.toString().startsWith(r.scope)) r.scope else "https://${start.host}/"
+        val overrides = (r.overrides - e.reset).toMutableSet().apply {
+            if (e.label.trim() != r.label && Field.LABEL !in e.reset) add(Field.LABEL)
+            if (start.toString() != r.startUrl) add(Field.START)
+            if (theme != r.themeColor && Field.COLOR !in e.reset) add(Field.COLOR)
+            if (e.iconChanged && Field.ICON !in e.reset) add(Field.ICON)
+            if (e.iconMaskable != r.iconMaskable) add(Field.ICON)
+        }
+        val record = r.copy(
+            label = e.label.trim().ifEmpty { r.label },
+            startUrl = start.toString(),
+            scope = scopeUrl,
+            themeColor = theme,
+            iconMaskable = e.iconMaskable,
+            iconBackground = CssColor.parse(e.iconBgHex),
+            iconShape = e.iconShape,
+            iconScale = e.iconScale,
+            menuStyle = e.menuStyle,
+            desktop = e.desktop,
+            plainHttp = e.plainHttp,
+            userAgentMode = if (e.userAgentMode == UserAgents.MODE_CUSTOM && e.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else e.userAgentMode,
+            blockedPermissions = e.blockedPermissions,
+            theme = e.theme,
+            darkenSites = e.darkenSites,
+            backgroundPlay = e.backgroundPlay,
+            pictureInPicture = e.pictureInPicture,
+            userAgentCustom = e.userAgentCustom.trim().takeIf { e.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
+            linkHandlers = e.linkHandlers,
+            versionCode = r.versionCode + 1,
+            overrides = overrides,
+            site = e.site,
+            backgroundColor = e.siteBackground,
+            needsMetadata = e.askApp || (e.record.needsMetadata && e.newSiteIcon == null),
+            updatedAt = System.currentTimeMillis(),
+        )
+        edit = null
+        // A copy keeps the original's site icon too, for "Reset to site".
+        buildAndInstall(record, e.iconPng, siteIconPng = e.newSiteIcon ?: e.copiedFrom?.let { AppStore.siteIcon(ctx, it) })
+    }
+
+    /** Android's "Open by default" page of the app, where the user lets it open the site's links. */
+    fun addToHomeScreen(r: AppRecord) {
+        message = if (HomeScreen.request(ctx, r)) {
+            "This adds a shortcut, with a small Wrappli mark. For the app's own icon, drag it from the app list."
+        } else {
+            "This launcher does not let apps add icons to the home screen."
+        }
+    }
+
+    val homeScreenSupported: Boolean get() = HomeScreen.supported(ctx)
+
+    fun openLinkSettings(pkg: String) {
+        val uri = Uri.parse("package:$pkg")
+        val intent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, uri)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
+        }
+        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    // ---- existing apps ----
+
+    fun open(pkg: String) {
+        ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            ?: run { message = "Cannot open $pkg" }
+    }
+
+    fun remove(pkg: String) {
+        message = "Removing…"
+        Installer.uninstall(ctx, pkg)
+    }
+
+    fun forget(pkg: String) {
+        scope.launch(Dispatchers.IO) {
+            AppStore.delete(ctx, pkg)
+            withContext(Dispatchers.Main) { refresh() }
+        }
+    }
+
+    fun reinstall(r: AppRecord) {
+        if (!ensureInstallPermission()) return
+        buildAndInstall(r.copy(versionCode = r.versionCode + 1, updatedAt = System.currentTimeMillis()), AppStore.icon(ctx, r.packageName))
+    }
+
+    /**
+     * The update an app asked for from its own menu or pop-up: the site's new details if any are
+     * waiting, else a rebuild with the current template. @return false if it could not start.
+     */
+    fun updateFromApp(pkg: String): Boolean {
+        val r = AppStore.get(ctx, pkg) ?: run { lastError = "This app is not in Wrappli."; return false }
+        if (!ctx.packageManager.canRequestPackageInstalls()) { ensureInstallPermission(); return false }
+        val p = AppStore.pending(ctx).firstOrNull { it.packageName == pkg }
+        if (p != null) applyPending(PendingRow(p, r, null)) else reinstall(r)
+        return true
+    }
+
+    /** Rebuilds every outdated app with the current template, one after another. */
+    fun updateAll() = rebuildAll(outdated)
+
+    /** Installs the apps of a restored backup that are not on the phone. */
+    fun installMissing() = rebuildAll(missing)
+
+    /** "Not now" on the notice: keep the apps listed (each can still be installed from its menu). */
+    fun hideMissing() {
+        missing.forEach { Backups.setMissingHidden(ctx, it.packageName, true) }
+        missing = emptyList()
+    }
+
+    private fun rebuildAll(list: List<AppRecord>) {
+        if (busy || list.isEmpty() || !ensureInstallPermission()) return
+        updateQueue.clear()
+        updateQueue.addAll(list)
+        updateTotal = updateQueue.size
+        updateNext()
+    }
+
+    private fun updateNext() {
+        val r = updateQueue.removeFirstOrNull() ?: return
+        val n = updateTotal - updateQueue.size
+        buildAndInstall(
+            r.copy(versionCode = r.versionCode + 1, updatedAt = System.currentTimeMillis()),
+            AppStore.icon(ctx, r.packageName),
+            progress = "($n of $updateTotal)",
+        )
+    }
+
+    /**
+     * Android's "Install?" screen of the install in progress. It can end up behind other windows
+     * (another share to Wrappli, the home button), and Recents does not list it: without it the
+     * install would wait for ever. The home screen offers a button to bring it back.
+     */
+    private var confirmation by mutableStateOf<Intent?>(null)
+    val awaitingConfirmation get() = confirmation != null
+
+    fun showConfirmation() {
+        confirmation?.let { runCatching { ctx.startActivity(it) } }
+    }
+
+    fun onInstallEvent(e: InstallEvent) {
+        if (e !is InstallEvent.NeedsConfirmation) confirmation = null
+        when (e) {
+            is InstallEvent.NeedsConfirmation -> {
+                confirmation = e.confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(confirmation)
+            }
+            is InstallEvent.Success -> {
+                busy = false
+                installing = null
+                val pkg = e.packageName
+                if (pkg != null && !e.uninstalled) AppStore.get(ctx, pkg)?.let { r ->
+                    HomeScreen.update(ctx, r)
+                }
+                if (pkg != null && e.uninstalled) HomeScreen.disable(ctx, pkg)
+                if (e.uninstalled) {
+                    message = "Removed."
+                } else if (updateTotal > 0) {
+                    message = if (updateQueue.isEmpty()) "All done." else message
+                } else {
+                    message = "Installed."
+                    justInstalled = e.packageName
+                    returnTo?.takeIf { it.first == e.packageName }?.let { (pkg, url) ->
+                        returnTo = null
+                        AppStore.get(ctx, pkg)?.let { AppLauncher.reopen(ctx, pkg, it.startUrl, url) }
+                    }
+                }
+                refresh()
+                continueUpdates()
+            }
+            is InstallEvent.Failure -> {
+                busy = false; installing = null; message = "Failed: ${e.message}"; lastError = message; refresh(); continueUpdates()
+            }
+        }
+    }
+
+    private fun continueUpdates() {
+        if (updateQueue.isNotEmpty()) updateNext() else updateTotal = 0
+    }
+
+    private fun buildAndInstall(record0: AppRecord, iconPng: ByteArray?, siteIconPng: ByteArray? = null, progress: String = "") {
+        // Android refuses an older version over a newer one; a record from a backup can be behind.
+        val installed = installedVersionCode(record0.packageName)
+        val record = record0.copy(
+            templateVersion = AppFactory.templateVersion(ctx),
+            versionCode = if (record0.versionCode <= installed) installed.toInt() + 1 else record0.versionCode,
+        )
+        lastError = null
+        busy = true
+        installing = record.packageName
+        justInstalled = null
+        message = "Building ${record.label}… $progress".trim()
+        scope.launch {
+            try {
+                val apk = withContext(Dispatchers.IO) {
+                    AppStore.save(ctx, record, iconPng, siteIconPng)
+                    AppFactory.build(ctx, record, iconPng)
+                }
+                message = "Installing ${record.label}… $progress".trim()
+                withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
+            } catch (e: Exception) {
+                busy = false
+                installing = null
+                message = "Failed: ${e.javaClass.simpleName}: ${e.message}"
+                lastError = message
+                continueUpdates()
+            }
+            refresh()
+        }
+    }
+
+    private fun installedVersionCode(pkg: String): Long = try {
+        ctx.packageManager.getPackageInfo(pkg, 0).longVersionCode
+    } catch (_: PackageManager.NameNotFoundException) {
+        0
+    }
+
+    // ---- backup ----
+
+    /** Writes a backup to [uri] (a file the user picked). */
+    fun backup(uri: Uri, password: CharArray) {
+        busy = true
+        message = "Saving backup…"
+        scope.launch {
+            message = try {
+                withContext(Dispatchers.IO) {
+                    val bytes = Backups.create(ctx, password)
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+                    Backups.markDone(ctx)
+                }
+                "Backup saved. Keep the file and its password somewhere safe, off this phone too."
+            } catch (e: Exception) {
+                "Backup failed: ${e.message ?: e.javaClass.simpleName}"
+            } finally {
+                password.fill(' ')
+                busy = false
+            }
+            refresh()
+        }
+    }
+
+    fun restore(uri: Uri, password: CharArray) {
+        busy = true
+        message = "Restoring…"
+        scope.launch {
+            message = try {
+                val result = withContext(Dispatchers.IO) {
+                    val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                    Backups.restore(ctx, bytes, password)
+                }
+                when (result) {
+                    is Backups.RestoreResult.Restored -> {
+                        result.missing.forEach { Backups.setMissingHidden(ctx, it.packageName, false) }
+                        Backups.markDone(ctx)
+                        "Restored ${result.count} apps." +
+                            if (result.missing.isNotEmpty()) " ${result.missing.size} of them are not on this phone." else ""
+                    }
+                    is Backups.RestoreResult.KeyConflict ->
+                        "Not restored: these apps were made on this phone with another key and could no longer be " +
+                            "updated: ${result.apps.joinToString()}. Remove them first, then restore."
+                }
+            } catch (_: net.wzmn.wrappli.apkengine.BackupFile.WrongPassword) {
+                "Wrong password, or the file is damaged."
+            } catch (e: net.wzmn.wrappli.apkengine.BackupFile.NotABackup) {
+                "This is not a Wrappli backup."
+            } catch (e: Exception) {
+                "Restore failed: ${e.message ?: e.javaClass.simpleName}"
+            } finally {
+                password.fill(' ')
+                busy = false
+            }
+            refresh()
+        }
+    }
+
+    private fun ensureInstallPermission(): Boolean {
+        if (ctx.packageManager.canRequestPackageInstalls()) return true
+        message = "Allow Wrappli to install apps, then try again."
+        lastError = message
+        ctx.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        return false
+    }
+}

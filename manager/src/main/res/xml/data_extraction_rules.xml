@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android's own backup (Seedvault, Google's or others) and phone-to-phone transfer.
+  Taken: the app list and icons (files/apps/), the signing key, the manager's settings. Left out:
+  build files, pending site updates (the apps send them again).
+  The signing key goes only into end-to-end encrypted backups (disableIfNoEncryptionCapabilities).
+  On the phone it is signing.key, encrypted under a Keystore key that does not travel; the backup
+  takes signing-backup.p12 instead, a copy ManagerBackupAgent writes for the moment of the backup.
+-->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="apps/" />
+        <include domain="file" path="signing-backup.p12" />
+        <include domain="sharedpref" path="wrappli-manager.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="apps/" />
+        <include domain="file" path="signing-backup.p12" />
+        <include domain="sharedpref" path="wrappli-manager.xml" />
+    </device-transfer>
+</data-extraction-rules>

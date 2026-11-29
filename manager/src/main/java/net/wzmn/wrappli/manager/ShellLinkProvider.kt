@@ -1,0 +1,139 @@
+package net.wzmn.wrappli.manager
+
+import android.content.ContentProvider
+import android.app.PendingIntent
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.database.Cursor
+import android.net.Uri
+import android.os.Binder
+import android.os.Bundle
+import net.wzmn.wrappli.apkengine.PackageNames
+import net.wzmn.wrappli.webmanifest.Json
+import net.wzmn.wrappli.webmanifest.SiteMetadata
+import java.security.MessageDigest
+
+/**
+ * The channel through which generated apps talk to the manager.
+ *
+ * Exported without a permission on purpose: a `signature` permission would require the manager and
+ * the apps to share a signing key, and they do not. Instead every call is checked here: the caller
+ * must be one of our apps (package name and record) and be signed with the on-device key.
+ */
+class ShellLinkProvider : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        val ctx = context ?: return null
+        val caller = verifiedCaller() ?: return null
+        val record = AppStore.get(ctx, caller) ?: return null
+        return when (method) {
+            "report" -> extras?.let { report(ctx, caller, record, it) }
+            "status" -> status(ctx, record)
+            "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
+            "ignore" -> ignore(ctx, record)
+            else -> null
+        }
+    }
+
+    /**
+     * What the manager can update in the calling app: the site's new details (waiting for the
+     * user's OK), else a newer template. Empty bundle = nothing.
+     */
+    private fun status(ctx: Context, record: AppRecord): Bundle {
+        val out = Bundle()
+        val p = AppStore.pending(ctx).firstOrNull { it.packageName == record.packageName }
+        if (p != null) {
+            val o = record.overrides
+            out.putString("kind", "site")
+            out.putString("id", "site")
+            p.site.label?.takeIf { it != record.label && Field.LABEL !in o }?.let { out.putString("newLabel", it) }
+            out.putBoolean("newIcon", p.site.iconUrl != record.site.iconUrl && Field.ICON !in o)
+        } else {
+            val current = AppFactory.templateVersion(ctx)
+            if (record.templateVersion != current) {
+                out.putString("kind", "template")
+                out.putString("id", current)
+            }
+        }
+        return out
+    }
+
+    /**
+     * A one-time key to the manager's update window for this app only. The window is not exported;
+     * this intent, handed to the verified app, is the only way in.
+     */
+    private fun prepareUpdate(ctx: Context, record: AppRecord, url: String?): Bundle {
+        val intent = Intent(ctx, UpdateActivity::class.java)
+            .putExtra(UpdateActivity.EXTRA_PKG, record.packageName)
+            .putExtra(UpdateActivity.EXTRA_URL, url?.takeIf { it.startsWith("https://") && it.length < 8192 })
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pi = PendingIntent.getActivity(
+            ctx, record.packageName.hashCode(), intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
+        )
+        return Bundle().apply { putParcelable("intent", pi) }
+    }
+
+    /** The user said no to the site's new details: remember them, so they are not offered again. */
+    private fun ignore(ctx: Context, record: AppRecord): Bundle {
+        AppStore.pending(ctx).firstOrNull { it.packageName == record.packageName }?.let { p ->
+            AppStore.save(ctx, record.copy(site = p.site))
+            AppStore.deletePending(ctx, p.packageName)
+        }
+        return Bundle()
+    }
+
+    private fun report(ctx: Context, caller: String, record: AppRecord, extras: Bundle): Bundle? {
+
+        val json = extras.getString("metadata")?.takeIf { it.length <= 64 * 1024 } ?: return null
+        val meta = runCatching { SiteMetadata.fromJson(Json.parseObject(json)) }.getOrNull() ?: return null
+        val icon = extras.getByteArray("icon")?.takeIf { it.size <= 1024 * 1024 }?.let(Icons::normalize)
+        val iconUrl = extras.getString("iconUrl")?.takeIf { icon != null }
+        SiteReports.publish(SiteReports.Report(caller, meta, icon, iconUrl, extras.getBoolean("iconMaskable")))
+
+        val reported = SiteSnapshot(meta.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
+        if (reported == record.site) return Bundle().apply { putBoolean("changed", false) }
+
+        // Only what the user did not set by hand is worth asking about.
+        val o = record.overrides
+        val worthAsking = (reported.label != record.site.label && Field.LABEL !in o) ||
+            (iconUrl != null && iconUrl != record.site.iconUrl && Field.ICON !in o) ||
+            (reported.themeColor != record.site.themeColor && Field.COLOR !in o) ||
+            reported.backgroundColor != record.site.backgroundColor
+        if (worthAsking) {
+            AppStore.savePending(ctx, PendingUpdate(caller, reported, extras.getBoolean("iconMaskable")), icon.takeIf { iconUrl != null })
+        } else {
+            // Remember what the site says now, quietly, so it is not reported again.
+            AppStore.save(ctx, record.copy(site = reported), siteIconPng = icon.takeIf { iconUrl != null })
+        }
+        return Bundle().apply { putBoolean("changed", worthAsking) }
+    }
+
+    /** The calling package, if it is a generated app signed with our key; otherwise null. */
+    private fun verifiedCaller(): String? {
+        val ctx = context ?: return null
+        val pkg = callingPackage ?: return null
+        if (!pkg.startsWith(PackageNames.BASE + ".w.")) return null
+        val uid = Binder.getCallingUid()
+        val pm = ctx.packageManager
+        val token = Binder.clearCallingIdentity()
+        try {
+            if (pm.getPackagesForUid(uid)?.contains(pkg) != true) return null
+            val key = KeyRepository.existing(ctx) ?: return null
+            val sha = MessageDigest.getInstance("SHA-256").digest(key.certificate.encoded)
+            if (!pm.hasSigningCertificate(pkg, sha, PackageManager.CERT_INPUT_SHA256)) return null
+        } finally {
+            Binder.restoreCallingIdentity(token)
+        }
+        return pkg
+    }
+
+    override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
+    override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
+}

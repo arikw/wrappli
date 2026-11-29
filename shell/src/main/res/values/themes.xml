@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Shell" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <!-- Two lines in a 64dp bar, like Chrome's custom tabs: title 17sp, address or page title 13sp,
+         with room above and below. -->
+    <style name="ShellToolbarTitle" parent="android:TextAppearance.Material.Widget.Toolbar.Title">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="ShellToolbarSubtitle" parent="android:TextAppearance.Material.Widget.Toolbar.Subtitle">
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+</resources>

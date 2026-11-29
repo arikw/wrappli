@@ -1,0 +1,102 @@
+package net.wzmn.wrappli.shell
+
+import android.content.Context
+import android.net.Uri
+import net.wzmn.wrappli.webmanifest.PlainHttp
+import net.wzmn.wrappli.webmanifest.CssColor
+import net.wzmn.wrappli.webmanifest.Json
+import net.wzmn.wrappli.webmanifest.LinkHandler
+
+/** Per-app settings. Read from the APK's own `assets/wrapp.json`, written by the manager. */
+data class ShellConfig(
+    val name: String,
+    val startUrl: Uri,
+    val scope: Uri,
+    val themeColor: Int?,
+    val backgroundColor: Int?,
+    /** The manager that built this app, and the SHA-256 of its signing certificate (hex). */
+    val managerPackage: String?,
+    val managerCertSha256: String?,
+    /** The manager could not read the site when it built this app (e.g. behind a VPN or a login). */
+    val needsMetadata: Boolean,
+    /** Where the page menu lives: [MENU_HEADER], [MENU_TAB_TOP], [MENU_TAB_BOTTOM] or [MENU_NONE]. */
+    val menuStyle: String,
+    /** Present the app as a desktop browser: user agent and a wide page. */
+    val desktop: Boolean = false,
+    /** Unencrypted connections the pages may make: [PlainHttp] (local only: [LocalNetwork]). */
+    val plainHttp: String = PlainHttp.OFF,
+    /** [net.wzmn.wrappli.webmanifest.UserAgents] mode, and the custom string for MODE_CUSTOM. */
+    val userAgentMode: String = net.wzmn.wrappli.webmanifest.UserAgents.MODE_CHROME,
+    val userAgentCustom: String? = null,
+    /** Kinds of site permission turned off for this app in Wrappli ("camera", "microphone", "location", "drm"). */
+    val blockedPermissions: Set<String> = emptySet(),
+    /** "system", "light" or "dark": the app's look, and what sites see as the preferred color scheme. */
+    val theme: String = "system",
+    /** Let the WebView darken sites that have no dark design of their own (when the theme is dark). */
+    val darkenSites: Boolean = false,
+    /** Keep the page running when the app is left: audio and video go on. */
+    val backgroundPlay: Boolean = false,
+    /** A full-screen video goes on in a floating window (picture-in-picture) when the app is left. */
+    val pictureInPicture: Boolean = true,
+    /** Other kinds of links the app opens, and the site address each one goes to. */
+    val linkHandlers: List<LinkHandler> = emptyList(),
+) {
+    /** Whether sites in this app may ask for this kind at all. */
+    fun permissionAllowed(kind: String) = kind !in blockedPermissions
+
+    /**
+     * A URL is in scope when it has the same origin as [scope] and its path starts with the
+     * scope's path, like the Web App Manifest's "navigation scope".
+     */
+    fun inScope(url: Uri): Boolean {
+        if (!url.scheme.equals("https", ignoreCase = true)) return false
+        if (!url.host.equals(scope.host, ignoreCase = true)) return false
+        if (url.effectivePort() != scope.effectivePort()) return false
+        val scopePath = scope.path.orEmpty().ifEmpty { "/" }
+        return url.path.orEmpty().ifEmpty { "/" }.startsWith(scopePath)
+    }
+
+    companion object {
+        private const val ASSET = "wrapp.json"
+        const val MENU_HEADER = "header"
+        const val MENU_NONE = "none"
+        /** A floating half-circle button on the top / bottom edge of the page ([MenuTab]). */
+        const val MENU_TAB_TOP = "tabTop"
+        const val MENU_TAB_BOTTOM = "tabBottom"
+
+        fun load(context: Context): ShellConfig {
+            val json = context.assets.open(ASSET).use { Json.parseObject(it.readBytes().decodeToString()) }
+            val start = Uri.parse(json["startUrl"] as String)
+            val scope = (json["scope"] as? String)?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
+                ?: start.buildUpon().path("/").clearQuery().fragment(null).build()
+            return ShellConfig(
+                name = json["name"] as? String ?: "",
+                startUrl = start,
+                scope = scope,
+                themeColor = CssColor.parse(json["themeColor"] as? String),
+                backgroundColor = CssColor.parse(json["backgroundColor"] as? String),
+                managerPackage = json["managerPackage"] as? String,
+                managerCertSha256 = json["managerCertSha256"] as? String,
+                needsMetadata = json["needsMetadata"] == true,
+                // "button" (a floating button, removed) and older configs get the header.
+                menuStyle = when {
+                    json["menuStyle"] in listOf(MENU_NONE, MENU_TAB_TOP, MENU_TAB_BOTTOM) -> json["menuStyle"] as String
+                    json["menuButton"] == false -> MENU_NONE
+                    else -> MENU_HEADER
+                },
+                desktop = json["desktop"] == true,
+                plainHttp = PlainHttp.fromJson(json),
+                theme = (json["theme"] as? String)?.takeIf { it in listOf("system", "light", "dark") } ?: "system",
+                darkenSites = json["darkenSites"] == true,
+                backgroundPlay = json["backgroundPlay"] == true,
+                pictureInPicture = json["pictureInPicture"] != false,
+                blockedPermissions = (json["blockedPermissions"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+                userAgentMode = json["userAgentMode"] as? String ?: net.wzmn.wrappli.webmanifest.UserAgents.MODE_CHROME,
+                userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } },
+                linkHandlers = LinkHandler.fromJson(json["linkHandlers"]),
+            )
+        }
+
+        private fun Uri.effectivePort(): Int = if (port != -1) port else 443
+    }
+}

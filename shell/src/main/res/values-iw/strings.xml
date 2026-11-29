@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_in_browser">פתיחה בדפדפן</string>
+    <string name="close">סגירה</string>
+    <string name="copy_link">העתקת קישור</string>
+    <string name="share_page">שיתוף הדף</string>
+    <string name="link_copied">הקישור הועתק</string>
+    <string name="no_page">עוד לא נפתח דף</string>
+    <string name="page_menu">תפריט הדף</string>
+    <string name="reload">רענון</string>
+    <string name="home">דף הבית</string>
+    <string name="show_address">הצגת הכתובת</string>
+    <string name="pull_to_refresh">משיכה לרענון</string>
+    <string name="update_app">עדכון האפליקציה</string>
+    <string name="page_menu_update">תפריט הדף, יש עדכון</string>
+    <string name="update_title">לעדכן את %1$s?</string>
+    <string name="update_available_title">יש עדכון</string>
+    <string name="update_template">גרסה חדשה של האפליקציה מוכנה ב-Wrappli.</string>
+    <string name="update_site_name_icon">לאתר יש שם חדש, \"%1$s\", ואייקון חדש.</string>
+    <string name="update_site_name">לאתר יש שם חדש: \"%1$s\".</string>
+    <string name="update_site_icon">לאתר יש אייקון חדש.</string>
+    <string name="update_site_other">האתר עדכן את הפרטים שלו.</string>
+    <string name="update_restart">האפליקציה תיסגר לרגע ואז תיפתח שוב באותו דף.</string>
+    <string name="update">עדכון</string>
+    <string name="ignore">התעלמות</string>
+    <string name="cancel">ביטול</string>
+    <string name="update_failed">אין חיבור ל-Wrappli. אפשר לעדכן את האפליקציה מתוך Wrappli.</string>
+    <string name="manage">ניהול ב-Wrappli</string>
+    <string name="manager_missing">Wrappli לא מותקנת.</string>
+</resources>

@@ -1,0 +1,1 @@
+First release: create, edit, copy, update and remove web apps; manifest, shortcuts, share target and link handlers; header bar or floating menu; pop-ups for other sites; uploads, downloads, full-screen video, background play; per-site permissions; certificate and http choices; backup and restore.

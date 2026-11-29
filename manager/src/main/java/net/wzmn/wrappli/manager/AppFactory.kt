@@ -1,0 +1,79 @@
+package net.wzmn.wrappli.manager
+
+import net.wzmn.wrappli.webmanifest.PlainHttp
+import net.wzmn.wrappli.webmanifest.LinkHandler
+import android.content.Context
+import android.content.pm.PackageManager
+import net.wzmn.wrappli.apkengine.ApkEngine
+import net.wzmn.wrappli.apkengine.ShellSpec
+import net.wzmn.wrappli.webmanifest.CssColor
+import net.wzmn.wrappli.webmanifest.Json
+import java.io.File
+import java.security.MessageDigest
+
+/** Builds the APK for one app on the device, from the template embedded in the manager. */
+object AppFactory {
+    private const val TEMPLATE_ASSET = "template.apk"
+
+    @Volatile private var version: String? = null
+
+    /**
+     * Identifies the embedded template: a hash of its bytes, so any change to the shell counts as
+     * a new version without anyone bumping a number.
+     */
+    fun templateVersion(context: Context): String = version ?: context.assets.open(TEMPLATE_ASSET).use { input ->
+        val md = MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(64 * 1024)
+        while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+        md.digest().take(8).joinToString("") { "%02x".format(it) }
+    }.also { version = it }
+
+    fun build(context: Context, record: AppRecord, iconPng: ByteArray?): File {
+        val dir = File(context.cacheDir, "build").apply { mkdirs() }
+        val template = File(dir, TEMPLATE_ASSET)
+        context.assets.open(TEMPLATE_ASSET).use { input -> template.outputStream().use { input.copyTo(it) } }
+
+        val config = mapOf(
+            "name" to record.label,
+            "startUrl" to record.startUrl,
+            "scope" to record.scope,
+            "display" to record.display,
+            "themeColor" to record.themeColor?.let(CssColor::toHex),
+            "backgroundColor" to record.backgroundColor?.let(CssColor::toHex),
+            "managerPackage" to context.packageName,
+            "managerCertSha256" to ownCertSha256(context),
+            "needsMetadata" to record.needsMetadata,
+            "menuStyle" to record.menuStyle,
+            "desktop" to record.desktop,
+            "plainHttp" to record.plainHttp,
+            "userAgentMode" to record.userAgentMode,
+            "userAgentCustom" to record.userAgentCustom,
+            "blockedPermissions" to record.blockedPermissions.sorted(),
+            "theme" to record.theme,
+            "darkenSites" to record.darkenSites,
+            "backgroundPlay" to record.backgroundPlay,
+            "pictureInPicture" to record.pictureInPicture,
+            "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
+        )
+        val spec = ShellSpec(
+            packageName = record.packageName,
+            label = record.label,
+            versionCode = record.versionCode,
+            configJson = Json.write(config).toByteArray(),
+            linkHost = android.net.Uri.parse(record.startUrl).host!!,
+            linkSchemes = record.linkHandlers.map { it.scheme },
+            cleartext = record.plainHttp != PlainHttp.OFF,
+            icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale) },
+        )
+        val out = File(dir, "${record.packageName}.apk")
+        ApkEngine.build(template, spec, KeyRepository.getOrCreate(context), out)
+        return out
+    }
+
+    /** The certificate the manager itself is signed with, so the apps can check who they talk to. */
+    private fun ownCertSha256(context: Context): String {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        val signer = info.signingInfo!!.apkContentsSigners.first()
+        return MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+}

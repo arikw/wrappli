@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only for sites the user allows, one site at a time (SitePermissions); Android asks too. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- "Now playing" card while the page plays (MediaService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+
+    <!-- To find the manager and check its signature before sending it the site's details. -->
+    <queries>
+        <package android:name="net.wzmn.wrappli" />
+        <package android:name="net.wzmn.wrappli.smoke" />
+    </queries>
+
+    <!-- android:label is a literal on purpose: the engine patches it in the binary manifest. -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Wrappli Shell"
+        android:supportsRtl="true"
+        android:theme="@style/Shell"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security">
+
+        <service
+            android:name="net.wzmn.wrappli.shell.MediaService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- "Read the site again" from the manager: read in the background, report back. -->
+        <receiver
+            android:name="net.wzmn.wrappli.shell.ReadSiteReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="net.wzmn.wrappli.shell.action.READ_SITE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- A new window of the site (a link opened in a new window, on the same site): another
+             screen over the main one, same settings. Back past its first page returns. -->
+        <activity
+            android:name="net.wzmn.wrappli.shell.WindowActivity"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false" />
+
+        <!-- Fully qualified class name: the manifest package attribute is rewritten per app. -->
+        <activity
+            android:name="net.wzmn.wrappli.shell.MainActivity"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Links to the site. The engine replaces the placeholder host with the site's host.
+                 Not autoVerify: the site does not know this app, so the user turns it on in
+                 "Open by default" (the manager has a button for it). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="site.wrappli.invalid" />
+            </intent-filter>
+            <!-- Other kinds of links the site takes (tg:, web+music:…). The engine puts the app's
+                 schemes in these places; places left over keep a placeholder nobody uses. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wrappli-scheme-0" />
+                <data android:scheme="wrappli-scheme-1" />
+                <data android:scheme="wrappli-scheme-2" />
+                <data android:scheme="wrappli-scheme-3" />
+                <data android:scheme="wrappli-scheme-4" />
+                <data android:scheme="wrappli-scheme-5" />
+                <data android:scheme="wrappli-scheme-6" />
+                <data android:scheme="wrappli-scheme-7" />
+            </intent-filter>
+            <!-- Lets the manager find its apps through <queries> without QUERY_ALL_PACKAGES. -->
+            <intent-filter>
+                <action android:name="net.wzmn.wrappli.action.SHELL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- In Android's Share menu only when the site's manifest has a share_target: the app
+             turns this alias on or off itself (SiteActions). Opens MainActivity. -->
+        <activity-alias
+            android:name="net.wzmn.wrappli.shell.ShareTarget"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity="net.wzmn.wrappli.shell.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>
