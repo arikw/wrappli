@@ -43,7 +43,8 @@ object SiteFetcher {
         val file: suspend (url: String, max: Int, manifest: Boolean) -> ByteArray?,
     )
 
-    private class Read(val meta: SiteMetadata, val away: Boolean, val blocked: Boolean, val real: String?)
+    /** [manifestMissed]: the page names a manifest that could not be read (refused, like a browser check). */
+    private class Read(val meta: SiteMetadata, val away: Boolean, val blocked: Boolean, val real: String?, val manifestMissed: Boolean = false)
 
     /** @throws IOException when the page cannot be loaded at all. */
     suspend fun fetch(context: Context, url: String): FetchedSite {
@@ -53,9 +54,10 @@ object SiteFetcher {
             file = { u, max, manifest -> withContext(Dispatchers.IO) { get(u, ua, max, manifest = manifest)?.second } },
         )
         val first = runCatching { readSite(url, plain) }
-        first.getOrNull()?.takeIf { !it.blocked }?.let { return withIcon(context, it, plain) }
+        first.getOrNull()?.takeIf { !it.blocked && !it.manifestMissed }?.let { return withIcon(context, it, plain) }
         // Refused or a browser check (Cloudflare's "Just a moment..."): a real browser engine
-        // usually gets through where the manager's plain request does not.
+        // usually gets through where the manager's plain request does not. Also when only the
+        // manifest was refused: the app would read it later and offer its icon as "new".
         Log.i("Wrappli", "$url: reading it with a hidden WebView")
         val reader = WebPageReader.open(context, url, ua)
             ?: return first.getOrThrow().let { withIcon(context, it, plain) }
@@ -65,6 +67,8 @@ object SiteFetcher {
                 file = { u, max, _ -> reader.get(u, max) },
             )
             val read = readSite(url, web)
+            // The WebView got no further: keep the plain reading when it had more.
+            if (read.manifestMissed) first.getOrNull()?.let { return withIcon(context, it, plain) }
             return withIcon(context, read, web)
         } finally {
             reader.close()
@@ -100,14 +104,16 @@ object SiteFetcher {
                 runCatching { WebManifestParser.parse(bytes.decodeToString(), mUrl, page.url) }.getOrNull()
             }
         }
+        val missed = page.manifestUrl != null && manifest == null
+        if (missed) Log.i("Wrappli", "$url: its manifest could not be read")
         val meta = SiteMetadataResolver.resolve(page, manifest)
         // Without a start_url the page's own address is used; after a redirect that is often a
         // one-time URL (Facebook's login hand-off with tracking codes). Keep what the user gave.
         if (manifest?.startUrl == null && finalUrl != url) {
             val host = android.net.Uri.parse(url).host
-            return Read(meta.copy(startUrl = url, scope = "https://$host/"), away, page.blocked, real)
+            return Read(meta.copy(startUrl = url, scope = "https://$host/"), away, page.blocked, real, missed)
         }
-        return Read(meta, away, page.blocked, real)
+        return Read(meta, away, page.blocked, real, missed)
     }
 
     /**
