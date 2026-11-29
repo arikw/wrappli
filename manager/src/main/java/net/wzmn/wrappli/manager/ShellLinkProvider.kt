@@ -50,15 +50,35 @@ class ShellLinkProvider : ContentProvider() {
             out.putString("kind", "site")
             out.putString("id", "site")
             p.site.label?.takeIf { it != record.label && Field.LABEL !in o }?.let { out.putString("newLabel", it) }
-            out.putBoolean("newIcon", p.site.iconUrl != record.site.iconUrl && Field.ICON !in o)
+            val newIcon = p.site.iconUrl != record.site.iconUrl && Field.ICON !in o
+            out.putBoolean("newIcon", newIcon)
+            // Before and after, to show (launcher previews as drawn now).
+            if (newIcon) {
+                val bg = record.iconBackground ?: p.site.backgroundColor
+                preview(AppStore.icon(ctx, record.packageName), record.iconMaskable, record.effectiveIconBackground, record)?.let { out.putByteArray("iconBefore", it) }
+                preview(AppStore.pendingIcon(ctx, record.packageName), p.iconMaskable, bg, record)?.let { out.putByteArray("iconAfter", it) }
+            }
+            p.site.themeColor?.takeIf { it != record.themeColor && Field.COLOR !in o }?.let {
+                out.putInt("colorAfter", it)
+                record.themeColor?.let { c -> out.putInt("colorBefore", c) }
+            }
         } else {
             val current = AppFactory.templateVersion(ctx)
             if (record.templateVersion != current) {
                 out.putString("kind", "template")
                 out.putString("id", current)
+                out.putStringArrayList("notes", ArrayList(TemplateNotes.since(record.notesSeen)))
             }
         }
         return out
+    }
+
+    private fun preview(png: ByteArray?, maskable: Boolean, bg: Int?, r: AppRecord): ByteArray? = try {
+        png?.let { Icons.launcherIcon(it, maskable, bg, r.iconShape, r.iconBackground != null, r.iconScale) }
+            ?.let { Icons.preview(it, 144) }
+            ?.let { b -> java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }
+    } catch (_: Exception) {
+        null
     }
 
     /**

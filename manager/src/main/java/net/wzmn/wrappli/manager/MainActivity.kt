@@ -271,6 +271,12 @@ private fun HomeScreen(c: ManagerController) {
                             )
                             Button(enabled = !c.busy, onClick = { c.updateAll() }) { Text("Update all") }
                         }
+                        // What the update brings: the notes the oldest of these apps has not got.
+                        val notes = remember(c.outdated) { TemplateNotes.since(c.outdated.minOf { it.notesSeen }) }
+                        if (notes.isNotEmpty()) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("What's new", style = MaterialTheme.typography.labelLarge)
+                            for (n in notes) Text("• $n", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }

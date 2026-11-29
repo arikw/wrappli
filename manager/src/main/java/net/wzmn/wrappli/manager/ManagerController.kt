@@ -686,6 +686,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val installed = installedVersionCode(record0.packageName)
         val record = record0.copy(
             templateVersion = AppFactory.templateVersion(ctx),
+            notesSeen = TemplateNotes.latest,
             versionCode = if (record0.versionCode <= installed) installed.toInt() + 1 else record0.versionCode,
         )
         lastError = null

@@ -28,7 +28,14 @@ class AppUpdates(
     private val showInHeader: ((Boolean) -> Unit)?,
     private val currentUrl: () -> String?,
 ) {
-    class Info(val kind: String, val newLabel: String?, val newIcon: Boolean, val id: String)
+    class Info(
+        val kind: String, val newLabel: String?, val newIcon: Boolean, val id: String,
+        /** Template updates: what changed, in words. */
+        val notes: List<String> = emptyList(),
+        /** Site updates: the launcher icon now and after, as PNG; the app color now and after. */
+        val iconBefore: ByteArray? = null, val iconAfter: ByteArray? = null,
+        val colorBefore: Int? = null, val colorAfter: Int? = null,
+    )
 
     private val prefs = activity.getSharedPreferences("wrappli", Activity.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
@@ -42,7 +49,13 @@ class AppUpdates(
         thread(name = "wrappli-update-check") {
             val b = link.call("status")
             val info = b?.getString("kind")?.let { kind ->
-                Info(kind, b.getString("newLabel"), b.getBoolean("newIcon"), b.getString("id").orEmpty())
+                Info(
+                    kind, b.getString("newLabel"), b.getBoolean("newIcon"), b.getString("id").orEmpty(),
+                    b.getStringArrayList("notes").orEmpty(),
+                    b.getByteArray("iconBefore"), b.getByteArray("iconAfter"),
+                    if (b.containsKey("colorBefore")) b.getInt("colorBefore") else null,
+                    if (b.containsKey("colorAfter")) b.getInt("colorAfter") else null,
+                )
             }
             main.post { onStatus(info) }
         }
@@ -58,7 +71,7 @@ class AppUpdates(
         askedThisRun = true
         dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.update_available_title)
-            .setMessage(describe(info))
+            .setView(describe(info))
             .setPositiveButton(R.string.update) { _, _ -> start() }
             .setNegativeButton(R.string.ignore) { _, _ -> ignore(info) }
             .show()
@@ -69,22 +82,76 @@ class AppUpdates(
         val info = current ?: return
         val b = AlertDialog.Builder(activity)
             .setTitle(activity.getString(R.string.update_title, config.name))
-            .setMessage(describe(info))
+            .setView(describe(info))
             .setPositiveButton(R.string.update) { _, _ -> start() }
             .setNegativeButton(R.string.cancel, null)
         if (info.kind == KIND_SITE) b.setNeutralButton(R.string.ignore) { _, _ -> ignore(info) }
         dialog = b.show()
     }
 
-    private fun describe(info: Info): String {
-        val what = when {
+    /** The update in words, with the icon and color before and after, and what is new. */
+    private fun describe(info: Info): android.view.View {
+        val d = activity.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        fun text(s: CharSequence, small: Boolean = false) = android.widget.TextView(activity).apply {
+            this.text = s
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, if (small) 14f else 16f)
+        }
+        val box = android.widget.LinearLayout(activity).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(24), dp(16), dp(24), 0)
+        }
+        box.addView(text(summary(info)))
+        fun beforeAfter(before: android.view.View, after: android.view.View) {
+            box.addView(android.widget.LinearLayout(activity).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, dp(12), 0, 0)
+                addView(before)
+                addView(text("  →  "))
+                addView(after)
+            })
+        }
+        val icons = info.iconBefore?.let { b -> android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) } to
+            info.iconAfter?.let { b -> android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size) }
+        if (icons.first != null && icons.second != null) {
+            fun image(b: android.graphics.Bitmap) = android.widget.ImageView(activity).apply {
+                setImageBitmap(b)
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(56), dp(56))
+            }
+            beforeAfter(image(icons.first!!), image(icons.second!!))
+        }
+        info.colorAfter?.let { after ->
+            fun dot(c: Int?) = android.view.View(activity).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor((c ?: 0) or 0xff000000.toInt())
+                    setStroke(dp(1), 0x66808080)
+                }
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(28), dp(28))
+                if (c == null) visibility = android.view.View.INVISIBLE
+            }
+            beforeAfter(dot(info.colorBefore), dot(after))
+        }
+        if (info.notes.isNotEmpty()) {
+            box.addView(text(activity.getString(R.string.update_whats_new)).apply {
+                setPadding(0, dp(12), 0, dp(4))
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            })
+            for (n in info.notes) box.addView(text("• $n", small = true).apply { setPadding(0, 0, 0, dp(4)) })
+        }
+        box.addView(text(activity.getString(R.string.update_restart), small = true).apply { setPadding(0, dp(12), 0, 0) })
+        return android.widget.ScrollView(activity).apply { addView(box) }
+    }
+
+    private fun summary(info: Info): String {
+        return when {
             info.kind == KIND_TEMPLATE -> activity.getString(R.string.update_template)
             info.newLabel != null && info.newIcon -> activity.getString(R.string.update_site_name_icon, info.newLabel)
             info.newLabel != null -> activity.getString(R.string.update_site_name, info.newLabel)
             info.newIcon -> activity.getString(R.string.update_site_icon)
+            info.colorAfter != null -> activity.getString(R.string.update_site_color)
             else -> activity.getString(R.string.update_site_other)
         }
-        return what + "\n\n" + activity.getString(R.string.update_restart)
     }
 
     private fun ignore(info: Info) {

@@ -84,6 +84,8 @@ data class AppRecord(
     val site: SiteSnapshot,
     /** Which template (app shell) the installed app was built from; null = before this was tracked. */
     val templateVersion: String? = null,
+    /** The last [TemplateNotes] note the installed app was built with; 0 = before notes existed. */
+    val notesSeen: Int = 0,
     /** [Field]s the user set by hand. */
     val overrides: Set<String> = emptySet(),
     val createdAt: Long,
@@ -221,7 +223,7 @@ object AppStore {
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale,
         "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
-        "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
+        "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
     private fun fromJson(m: Map<String, Any?>) = AppRecord(
@@ -256,6 +258,7 @@ object AppStore {
         needsMetadata = m["needsMetadata"] == true,
         site = snapshot(m["site"]),
         templateVersion = m["templateVersion"] as? String,
+        notesSeen = (m["notesSeen"] as? Number)?.toInt() ?: 0,
         overrides = (m["overrides"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
         createdAt = (m["createdAt"] as Double).toLong(),
         updatedAt = (m["updatedAt"] as Double).toLong(),

@@ -61,6 +61,8 @@
     <string name="update_site_name_icon">The site has a new name, \"%1$s\", and a new icon.</string>
     <string name="update_site_name">The site has a new name: \"%1$s\".</string>
     <string name="update_site_icon">The site has a new icon.</string>
+    <string name="update_site_color">The site has a new color.</string>
+    <string name="update_whats_new">What\'s new</string>
     <string name="update_site_other">The site changed its details.</string>
     <string name="update_restart">The app will close for a moment, then open again on the same page.</string>
     <string name="update">Update</string>
