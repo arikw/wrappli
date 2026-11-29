@@ -1,5 +1,5 @@
-# Draft of the F-Droid build recipe, for a merge request to https://gitlab.com/fdroid/fdroiddata
-# (metadata/net.wzmn.wrappli.yml). Fill the TODO once the release key exists.
+# The F-Droid build recipe, as submitted to https://gitlab.com/fdroid/fdroiddata
+# (metadata/net.wzmn.wrappli.yml).
 Categories:
   - Internet
   - System
@@ -25,9 +25,12 @@ Builds:
     commit: v0.1.0
     subdir: manager
     sudo:
-      - sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
+      - apt-get update
+      - apt-get install -y -t trixie openjdk-21-jdk-headless
+      - update-alternatives --auto java
     gradle:
       - yes
+    prebuild: sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
 
 # SHA-256 of the release signing certificate (apksigner verify --print-certs).
 AllowedAPKSigningKeys: f4c08c38cd4a335394b6b7b88f37b0ac5346bac218fb2ad068406cb446cb7fee
