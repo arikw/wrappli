@@ -201,7 +201,7 @@ object AppStore {
     @Synchronized fun importFiles(ctx: Context, files: Map<String, ByteArray>): List<AppRecord> {
         val records = files.filterKeys { it.endsWith(".json") }.mapNotNull { (name, data) ->
             runCatching { fromJson(Json.parseObject(data.decodeToString())) }.getOrNull()
-                ?.takeIf { name == "${it.packageName}.json" && it.packageName.startsWith(PackageNames.BASE + ".w.") }
+                ?.takeIf { name == "${it.packageName}.json" && PackageNames.isApp(it.packageName) }
         }
         for (r in records) {
             for (suffix in listOf(".png", ".site.png")) {

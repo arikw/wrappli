@@ -199,20 +199,37 @@ private fun HomeScreen(c: ManagerController) {
         }
     }
 
-    // Backup: pick where to save, then a password. Restore: pick the file, then its password.
-    var passwordFor by remember { mutableStateOf<Pair<Boolean, android.net.Uri>?>(null) }
+    // Backup: a password first, then where to save (picking a place creates the file, so a
+    // cancelled password must not come after it: it left an empty file). Restore: pick the file,
+    // then its password.
+    var askBackupPassword by remember { mutableStateOf(false) }
+    var backupPassword by remember { mutableStateOf<CharArray?>(null) }
+    var restoreFrom by remember { mutableStateOf<android.net.Uri?>(null) }
     val saveTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) passwordFor = true to uri
+        val pw = backupPassword
+        backupPassword = null
+        if (uri != null && pw != null) c.backup(uri, pw) else pw?.fill(' ')
     }
     val openFrom = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) passwordFor = false to uri
+        if (uri != null) restoreFrom = uri
     }
-    val startBackup = { saveTo.launch("wrappli-backup-${java.time.LocalDate.now()}.wrappli") }
-    passwordFor?.let { (isBackup, uri) ->
+    val startBackup = { askBackupPassword = true }
+    if (askBackupPassword) {
         PasswordDialog(
-            isBackup,
-            onDismiss = { passwordFor = null },
-            onDone = { pw -> passwordFor = null; if (isBackup) c.backup(uri, pw) else c.restore(uri, pw) },
+            true,
+            onDismiss = { askBackupPassword = false },
+            onDone = { pw ->
+                askBackupPassword = false
+                backupPassword = pw
+                saveTo.launch("wrappli-backup-${java.time.LocalDate.now()}.wrappli")
+            },
+        )
+    }
+    restoreFrom?.let { uri ->
+        PasswordDialog(
+            false,
+            onDismiss = { restoreFrom = null },
+            onDone = { pw -> restoreFrom = null; c.restore(uri, pw) },
         )
     }
 
@@ -368,13 +385,23 @@ private fun PasswordDialog(isBackup: Boolean, onDismiss: () -> Unit, onDone: (Ch
     )
 }
 
+/** A password field with an eye button that shows what was typed. */
 @Composable
-private fun PasswordField(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
-    value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
-    modifier = Modifier.fillMaxWidth(),
-    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-)
+private fun PasswordField(label: String, value: String, onChange: (String) -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        visualTransformation = if (shown) androidx.compose.ui.text.input.VisualTransformation.None
+            else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            IconButton(onClick = { shown = !shown }) {
+                Icon(if (shown) UiIcons.Hide else UiIcons.Show, contentDescription = if (shown) "Hide password" else "Show password")
+            }
+        },
+    )
+}
 
 @Composable
 private fun StatusLine(c: ManagerController) {
@@ -599,6 +626,7 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
             }
             SectionLabel("Advanced")
             UserAgentChoice(e.userAgentMode, e.userAgentCustom, { e.userAgentMode = it }, { e.userAgentCustom = it })
+            if (!e.isNewCopy) AppIdRow(e.record.packageName)
             if (!e.isNewCopy && c.apps.any { it.record.packageName == e.record.packageName && it.installed }) {
                 SectionLabel("System integration")
                 if (c.homeScreenSupported) {
@@ -612,6 +640,24 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             onClick = { c.saveEdit() },
         ) { Text(if (e.isNewCopy) "Create copy" else "Save") }
+    }
+}
+
+/** The app's Android ID (package name), with a copy button: password managers match apps by it. */
+@Composable
+private fun AppIdRow(id: String) {
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("App ID", style = MaterialTheme.typography.bodyLarge)
+            Text(id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = {
+            val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("App ID", id))
+            // Android 13 and later show their own note when something is copied.
+            if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
+        }) { Text("Copy") }
     }
 }
 

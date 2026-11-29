@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import net.wzmn.wrappli.webmanifest.PlainHttp
 import net.wzmn.wrappli.webmanifest.UserAgents
 import net.wzmn.wrappli.webmanifest.SiteMetadata
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,7 @@ class Draft(val inputUrl: String) {
     var menuStyle by mutableStateOf(MenuStyle.HEADER)
     var desktop by mutableStateOf(false)
     var linkHandlers by mutableStateOf<List<LinkHandler>>(emptyList())
+    var plainHttp by mutableStateOf(PlainHttp.OFF)
 }
 
 /** The edit form of an existing app. */
@@ -182,8 +184,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     // ---- new app ----
 
     fun startDraft(input: String, shared: Shared? = null) {
+        // Always tried as https first, even when typed as http.
         val uri = UrlInput.normalize(input)
-        if (uri == null) { message = "Enter an https address."; return }
+        if (uri == null) { message = "Enter a web address."; return }
+        val typedHttp = input.trim().startsWith("http://", ignoreCase = true)
         val d = Draft(uri.toString())
         draft = d
         message = ""
@@ -205,7 +209,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 d.iconMaskable = site.iconMaskable
                 d.redirectedAway = site.redirectedAway
                 // The address the sign-in page returns to is the site itself.
-                site.realStart?.let { d.startUrl = it; d.scope = "https://${Uri.parse(it).host}/"; d.siteStart = it }
+                site.realStart?.let { d.startUrl = it; d.scope = UrlInput.siteRoot(Uri.parse(it)); d.siteStart = it }
                 d.linkHandlers = m.linkHandlers
                 // A browser-check page's title is not the site's name.
                 if (site.redirectedAway) shared?.name?.let { d.label = it }
@@ -214,7 +218,16 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             } catch (e: Exception) {
                 d.fetchError = e.message ?: e.javaClass.simpleName
                 d.label = shared?.name ?: uri.host!!.removePrefix("www.")
-                d.scope = "https://${uri.host}/"
+                d.scope = UrlInput.siteRoot(uri)
+                // Typed as http and https did not work: if the site answers over http, it is http
+                // only (often a device at home). Keep the address as typed and let the app use
+                // http there. If http does not answer either, stay with https.
+                val http = uri.buildUpon().scheme("http").build()
+                if (typedHttp && UrlInput.answersHttp(http)) {
+                    d.plainHttp = if (PlainHttp.isLocal(http.host)) PlainHttp.LOCAL else PlainHttp.ALL
+                    d.startUrl = http.toString()
+                    d.scope = UrlInput.siteRoot(http)
+                }
                 sharedIcon(shared)?.let { d.iconPng = it; d.iconMaskable = false; updateDraftPreview(d) }
             } finally {
                 d.fetching = false
@@ -257,15 +270,15 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     fun createFromDraft() {
         val d = draft ?: return
-        val start = UrlInput.normalize(d.startUrl) ?: run { message = "The start address must be https."; return }
+        val start = UrlInput.normalize(d.startUrl, d.plainHttp) ?: run { message = "Enter a web address."; return }
         if (!ensureInstallPermission()) return
         val pkg = PackageNames.forHost(start.host!!)
         val existing = AppStore.get(ctx, pkg)
         val now = System.currentTimeMillis()
         val theme = CssColor.parse(d.themeHex)
-        val scopeUrl = d.scope.ifEmpty { "https://${start.host}/" }.let { s ->
+        val scopeUrl = d.scope.ifEmpty { UrlInput.siteRoot(start) }.let { s ->
             // A start URL outside the edited scope would open the app straight into the browser.
-            if (start.toString().startsWith(s)) s else "https://${start.host}/"
+            if (start.toString().startsWith(s)) s else UrlInput.siteRoot(start)
         }
         val label = d.label.trim().ifEmpty { start.host!!.removePrefix("www.") }
         val overrides = buildSet {
@@ -288,6 +301,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             menuStyle = d.menuStyle,
             desktop = d.desktop,
             linkHandlers = d.linkHandlers,
+            plainHttp = d.plainHttp,
             versionCode = (existing?.versionCode ?: 0) + 1,
             // Ask the app to send what the manager could not see: a site behind a VPN or login.
             needsMetadata = d.fetchError != null || d.iconPng == null || d.redirectedAway,
@@ -433,7 +447,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 }
                 message = "Reading the site…"
                 // The address in the form: it may have just been changed.
-                val address = UrlInput.normalize(e.startUrl)?.toString() ?: e.record.startUrl
+                val address = UrlInput.normalize(e.startUrl, e.plainHttp)?.toString() ?: e.record.startUrl
                 val s = SiteFetcher.fetch(ctx, address)
                 if (s.redirectedAway) {
                     // A sign-in page, not the site: the app reads it after you sign in there.
@@ -506,12 +520,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun saveEdit() {
         val e = edit ?: return
         val r = e.record
-        val start = UrlInput.normalize(e.startUrl) ?: run { message = "The address must be https."; return }
+        val start = UrlInput.normalize(e.startUrl, e.plainHttp) ?: run { message = "Enter a web address."; return }
         if (!ensureInstallPermission()) return
         val theme = CssColor.parse(e.themeHex)
         val oldStart = Uri.parse(r.startUrl)
         // Keep the scope while the new address stays inside it; otherwise the whole new site.
-        val scopeUrl = if (start.host == oldStart.host && start.toString().startsWith(r.scope)) r.scope else "https://${start.host}/"
+        val scopeUrl = if (start.host == oldStart.host && start.toString().startsWith(r.scope)) r.scope else UrlInput.siteRoot(start)
         val overrides = (r.overrides - e.reset).toMutableSet().apply {
             if (e.label.trim() != r.label && Field.LABEL !in e.reset) add(Field.LABEL)
             if (start.toString() != r.startUrl) add(Field.START)
@@ -743,6 +757,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 }
                 "Backup saved. Keep the file and its password somewhere safe, off this phone too."
             } catch (e: Exception) {
+                // No empty or half-written file left behind.
+                runCatching { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, uri) }
                 "Backup failed: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 password.fill(' ')

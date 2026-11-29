@@ -139,7 +139,7 @@ class ShellLinkProvider : ContentProvider() {
     private fun verifiedCaller(): String? {
         val ctx = context ?: return null
         val pkg = callingPackage ?: return null
-        if (!pkg.startsWith(PackageNames.BASE + ".w.")) return null
+        if (!PackageNames.isApp(pkg)) return null
         val uid = Binder.getCallingUid()
         val pm = ctx.packageManager
         val token = Binder.clearCallingIdentity()

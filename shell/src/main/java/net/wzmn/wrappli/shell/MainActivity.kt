@@ -82,7 +82,7 @@ open class MainActivity : Activity() {
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
-    private val fullscreen by lazy { Fullscreen(this) { updateBackCallback(); updatePip() } }
+    private val fullscreen by lazy { Fullscreen(this) { updateBackCallback(); updatePip(); updateMenuTab() } }
     private var scrollWatch: ScrollWatch? = null
 
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
@@ -140,7 +140,9 @@ open class MainActivity : Activity() {
                 if (toggle != null) toggle.set(!toggle.isOn()) else onPageMenu(item.label)
             }
         }
-        pageBox.addView(t.view, FrameLayout.LayoutParams(t.size, t.size))
+        // Top-left, also in right-to-left languages: the button is placed by offsets from the left
+        // (in Hebrew it started at the right edge and was pushed off the screen).
+        pageBox.addView(t.view, FrameLayout.LayoutParams(t.size, t.size, android.view.Gravity.TOP or android.view.Gravity.LEFT))
         tab = t
         scrollWatch = ScrollWatch { up -> t.onScroll(up) }
         h.view.visibility = if (headerShown) android.view.View.VISIBLE else android.view.View.GONE
@@ -397,7 +399,7 @@ open class MainActivity : Activity() {
         headerShown = on
         getSharedPreferences("wrappli", MODE_PRIVATE).edit().putBoolean(KEY_HEADER, on).apply()
         header?.view?.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
-        tab?.setActive(!on)
+        updateMenuTab()
     }
 
     /** This app's page in the manager: name, address, colors, icon… Back there returns here. */
@@ -721,12 +723,17 @@ open class MainActivity : Activity() {
         }
     }
 
+    /** The floating menu button: only without the header bar, and never over a full-screen video or in the small window. */
+    private fun updateMenuTab() {
+        tab?.setActive(!headerShown && !fullscreen.isOn && !isInPictureInPictureMode)
+    }
+
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         val d = resources.displayMetrics.density
         fullscreen.pip(isInPictureInPictureMode, (newConfig.screenWidthDp * d).toInt(), (newConfig.screenHeightDp * d).toInt())
         header?.view?.visibility = if (!isInPictureInPictureMode && headerShown) android.view.View.VISIBLE else android.view.View.GONE
-        tab?.setActive(!isInPictureInPictureMode && !headerShown)
+        updateMenuTab()
     }
 
     override fun onDestroy() {

@@ -50,7 +50,8 @@ data class ShellConfig(
      * `www.` counts as the same (yad2.co.il sends to www.yad2.co.il: the app never read its site).
      */
     fun inScope(url: Uri): Boolean {
-        if (!url.scheme.equals("https", ignoreCase = true)) return false
+        // https, or http for an app whose own address is http (a device at home).
+        if (!url.scheme.equals("https", ignoreCase = true) && !url.scheme.equals(scope.scheme, ignoreCase = true)) return false
         fun bare(h: String?) = h?.lowercase()?.removePrefix("www.")
         if (bare(url.host) != bare(scope.host)) return false
         if (url.effectivePort() != scope.effectivePort()) return false

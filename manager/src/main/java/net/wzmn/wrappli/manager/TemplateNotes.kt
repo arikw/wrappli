@@ -16,6 +16,9 @@ object TemplateNotes {
         Note(2, "Sites with a certificate the phone does not trust: you can choose to always trust that certificate. Certificate authorities you installed are trusted."),
         Note(3, "Videos in full screen can go on in a small floating window, and sound keeps playing with the screen off."),
         Note(4, "Sites whose address moves to or from www (yad2.co.il → www.yad2.co.il) are read as the app's own site, so their name and icon arrive."),
+        Note(5, "An app whose address is plain http (a device at home, with unencrypted connections allowed) keeps that address and reads its own name and icon."),
+        Note(6, "The floating menu button shows on phones set to a right-to-left language (Hebrew, Arabic)."),
+        Note(7, "The floating menu button hides while a video is in full screen."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

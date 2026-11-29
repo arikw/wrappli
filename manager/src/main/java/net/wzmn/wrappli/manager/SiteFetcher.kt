@@ -54,6 +54,9 @@ object SiteFetcher {
             file = { u, max, manifest -> withContext(Dispatchers.IO) { get(u, ua, max, manifest = manifest)?.second } },
         )
         val first = runCatching { readSite(url, plain) }
+        // No answer at all (nothing listens, no route, a refused secure connection): a browser
+        // engine would not get one either, so do not wait for it.
+        (first.exceptionOrNull() as? NoAnswer)?.let { throw it }
         // Generic signs that a bot check stood in the way, whoever runs it: an error answer (the
         // read failed), a page on another host than asked (Radware sends to its own), or a
         // manifest that was refused. Named check pages (`blocked`) are only a backup.
@@ -120,8 +123,7 @@ object SiteFetcher {
         // Without a start_url the page's own address is used; after a redirect that is often a
         // one-time URL (Facebook's login hand-off with tracking codes). Keep what the user gave.
         if (manifest?.startUrl == null && finalUrl != url) {
-            val host = android.net.Uri.parse(url).host
-            return Read(meta.copy(startUrl = url, scope = "https://$host/"), away, page.blocked, real, missed)
+            return Read(meta.copy(startUrl = url, scope = UrlInput.siteRoot(android.net.Uri.parse(url))), away, page.blocked, real, missed)
         }
         return Read(meta, away, page.blocked, real, missed)
     }
@@ -148,12 +150,18 @@ object SiteFetcher {
         return null
     }
 
-    /** GET over https; returns the final URL after redirects and the body, or null. */
+    /** The server did not answer the page's request at all. */
+    class NoAnswer(cause: IOException) : IOException("the site did not answer: ${cause.message}", cause)
+
+    /**
+     * GET over https; returns the final URL after redirects and the body, or null.
+     * @throws NoAnswer for the page ([page]) when the server does not answer at all.
+     */
     private fun get(url: String, userAgent: String, max: Int, page: Boolean = false, manifest: Boolean = false): Pair<String, ByteArray>? {
         if (!url.startsWith("https://", ignoreCase = true)) return null
         return try {
             val conn = URL(url).openConnection() as HttpURLConnection
-            conn.connectTimeout = 15_000
+            conn.connectTimeout = 8_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
             if (page) {
@@ -172,7 +180,8 @@ object SiteFetcher {
                 conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
             }
             try {
-                if (conn.responseCode !in 200..299) { Log.w("Wrappli", "GET $url: HTTP ${conn.responseCode}"); return null }
+                val code = try { conn.responseCode } catch (e: IOException) { if (page) throw NoAnswer(e) else throw e }
+                if (code !in 200..299) { Log.w("Wrappli", "GET $url: HTTP $code"); return null }
                 if (!conn.url.protocol.equals("https", true)) return null
                 val out = ByteArrayOutputStream()
                 val buf = ByteArray(16 * 1024)
@@ -188,6 +197,9 @@ object SiteFetcher {
             } finally {
                 conn.disconnect()
             }
+        } catch (e: NoAnswer) {
+            Log.w("Wrappli", "GET $url: $e")
+            throw e
         } catch (e: IOException) {
             Log.w("Wrappli", "GET $url: $e")
             null

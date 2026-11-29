@@ -15,6 +15,6 @@ class DemoApk {
         val config = System.getenv("WRAPPLI_DEMO_CONFIG")
             ?: """{"name":"Demo","startUrl":"https://example.org/","scope":"https://example.org/","menuStyle":"header"}"""
         val template = File(System.getProperty("wrappli.templateApk"))
-        ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demo", "Demo", 1, config.toByteArray(), "example.org"), SigningKey.generate(), File(out))
+        ApkEngine.build(template, ShellSpec("net.wzmn.wrappli.demo", "Demo", 1, config.toByteArray(), "example.org", cleartext = "\"plainHttp\"" in config), SigningKey.generate(), File(out))
     }
 }

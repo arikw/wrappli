@@ -57,6 +57,20 @@ class ScrollWatch(private val onDirection: (up: Boolean) -> Unit) {
                 acc = (d > 0) === (acc > 0) ? acc + d : d;
                 if (acc > $STEP) send('down'); else if (acc < -$STEP) send('up');
               }, {capture: true, passive: true});
+              // Back at the top without a scroll event (a single-page site swapped its scrolling
+              // area, or jumped to the top of a new screen): the button would stay hidden, with
+              // no way to scroll up to bring it back.
+              setInterval(function(){
+                if (sent !== 'down') return;
+                if (!cur || !cur.isConnected || cur.scrollTop <= 0 || cur.clientHeight < window.innerHeight * 0.5) { acc = 0; send('up'); }
+              }, 700);
+              // A finger pulling the page down where it cannot scroll up any further.
+              var ty = null;
+              document.addEventListener('touchstart', function(e){ ty = e.touches.length === 1 ? e.touches[0].clientY : null; }, {capture: true, passive: true});
+              document.addEventListener('touchmove', function(e){
+                if (ty === null || sent !== 'down' || e.touches.length !== 1) return;
+                if (e.touches[0].clientY - ty > $STEP * 2 && (!cur || cur.scrollTop <= 0)) send('up');
+              }, {capture: true, passive: true});
             })();
         """.trimIndent()
     }
