@@ -175,8 +175,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         false
     }
 
+    /** As the launcher will show it; without an icon, the template's own (what the app gets then). */
     private fun iconPreview(png: ByteArray?, maskable: Boolean, bg: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f): Bitmap? =
-        png?.let { Icons.launcherIcon(it, maskable, bg, shape, userBackground, scale) }?.let { Icons.preview(it) }
+        (png?.let { Icons.launcherIcon(it, maskable, bg, shape, userBackground, scale) } ?: AppFactory.placeholderIcon(ctx))?.let { Icons.preview(it) }
 
     // ---- new app ----
 

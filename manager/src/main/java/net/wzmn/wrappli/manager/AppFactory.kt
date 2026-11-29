@@ -28,6 +28,17 @@ object AppFactory {
         md.digest().take(8).joinToString("") { "%02x".format(it) }
     }.also { version = it }
 
+    @Volatile private var placeholder: net.wzmn.wrappli.apkengine.LauncherIcon? = null
+
+    /** The icon an app without one of its own gets: the template's (as the launcher shows it). */
+    fun placeholderIcon(context: Context): net.wzmn.wrappli.apkengine.LauncherIcon? = placeholder ?: try {
+        val f = File(context.cacheDir, "template-icon.apk")
+        context.assets.open(TEMPLATE_ASSET).use { input -> f.outputStream().use { input.copyTo(it) } }
+        try { ApkEngine.placeholderIcon(f) } finally { f.delete() }
+    } catch (_: Exception) {
+        null
+    }?.also { placeholder = it }
+
     fun build(context: Context, record: AppRecord, iconPng: ByteArray?): File {
         val dir = File(context.cacheDir, "build").apply { mkdirs() }
         val template = File(dir, TEMPLATE_ASSET)

@@ -106,6 +106,13 @@ object ApkEngine {
      */
     fun drawablePaths(table: TableBlock, name: String): List<String> = resourcePaths(table, "drawable", name)
 
+    /** The template's own launcher icon (what an app without an icon of its own shows). */
+    fun placeholderIcon(template: File): LauncherIcon = ZipFile(template).use { zip ->
+        val table = zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) }
+        fun read(name: String) = zip.getInputStream(zip.getEntry(drawablePaths(table, name).first())).readBytes()
+        LauncherIcon(read(ICON_FOREGROUND), read(ICON_BACKGROUND))
+    }
+
     fun resourcePaths(table: TableBlock, type: String, name: String): List<String> {
         val entry = table.getLocalResource(type, name) ?: error("template has no $type/$name")
         val paths = entry.stringValues.asSequence().filter { it.startsWith("res/") }.toList()

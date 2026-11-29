@@ -97,6 +97,12 @@ class ApkEngineTest {
         }
     }
 
+    @Test fun placeholderIconIsReadable() {
+        val icon = ApkEngine.placeholderIcon(template)
+        assertTrue(icon.foregroundPng.isNotEmpty() && icon.backgroundPng.isNotEmpty())
+        assertFalse(icon.foregroundPng.contentEquals(icon.backgroundPng))
+    }
+
     @Test fun configIsReplaced() {
         val apk = build()
         ZipFile(apk).use { z ->
