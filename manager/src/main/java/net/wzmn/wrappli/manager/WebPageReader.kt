@@ -80,7 +80,7 @@ class WebPageReader private constructor(private val web: WebView) {
             val probe = """(function(){
                 var q=function(s){try{return document.querySelector(s);}catch(e){return null;}};
                 if(document.readyState!=='complete'||!location.href.startsWith('https://'))return null;
-                var blocked=${Json.write(PageMarks.BOT_CHECK_SELECTORS)}.some(function(s){return !!q(s);})||/^just a moment/i.test(document.title);
+                var blocked=${Json.write(PageMarks.BOT_CHECK_SELECTORS)}.some(function(s){return !!q(s);})||${Json.write(PageMarks.BOT_CHECK_TITLES)}.some(function(t){return (document.title||'').trim().toLowerCase().indexOf(t)===0;});
                 if(blocked)return null;
                 return JSON.stringify({url:location.href,html:document.documentElement.outerHTML});})()"""
             val deadline = System.currentTimeMillis() + TIMEOUT_MS

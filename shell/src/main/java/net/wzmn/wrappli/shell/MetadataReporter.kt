@@ -91,7 +91,9 @@ class MetadataReporter(
     private fun collectAndSend(web: WebView, page: PageInfo, userAgent: String) {
         Log.i(TAG, "page ${page.url}: manifest=${page.manifestUrl}, ${page.links.size} icon links")
         val manifest = page.manifestUrl?.let { url ->
-            fetch(url, userAgent, MAX_MANIFEST_BYTES, manifest = true)?.let { bytes ->
+            // A bot manager may refuse the plain request (its TLS handshake is not a browser's)
+            // but not the page itself, which has passed the check: ask the page (yad2, 2026-11-29).
+            (fetch(url, userAgent, MAX_MANIFEST_BYTES, manifest = true) ?: fetchInPage(web, url, MAX_MANIFEST_BYTES))?.let { bytes ->
                 try {
                     WebManifestParser.parse(bytes.decodeToString(), url, page.url)
                 } catch (_: Exception) {
@@ -197,6 +199,36 @@ class MetadataReporter(
         }
     }
 
+    /**
+     * Fetches [url] from inside the page (its cookies, its engine), polling for the result as
+     * [rasterizeInPage] does. Runs on a worker thread; blocks up to ~10 s.
+     */
+    private fun fetchInPage(web: WebView, url: String, maxBytes: Int): ByteArray? {
+        val main = Handler(Looper.getMainLooper())
+        val key = "__wrappliFetch" + System.nanoTime()
+        val start = CountDownLatch(1)
+        main.post {
+            web.evaluateJavascript(
+                "(function(){window.$key=null;fetch(${Json.write(url)},{credentials:'include'}).then(function(r){" +
+                    "if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){if(b.byteLength>$maxBytes)throw 0;" +
+                    "var u=new Uint8Array(b),s='',i;for(i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));" +
+                    "window.$key='ok:'+btoa(s);}).catch(function(){window.$key='fail';});})()",
+            ) { start.countDown() }
+        }
+        start.await(2, TimeUnit.SECONDS)
+        repeat(40) {
+            Thread.sleep(250)
+            val got = CountDownLatch(1)
+            var v: String? = null
+            main.post { web.evaluateJavascript("window.$key") { r -> v = r; got.countDown() } }
+            got.await(2, TimeUnit.SECONDS)
+            val s = v?.let { runCatching { Json.parse(it) as? String }.getOrNull() } ?: return@repeat
+            if (s == "fail") return null
+            if (s.startsWith("ok:")) return runCatching { android.util.Base64.decode(s.substring(3), android.util.Base64.DEFAULT) }.getOrNull()
+        }
+        return null
+    }
+
     private fun readLimited(input: java.io.InputStream, max: Int): ByteArray? {
         val out = ByteArrayOutputStream()
         val buf = ByteArray(16 * 1024)
@@ -245,7 +277,9 @@ class MetadataReporter(
               function q(s){try{return document.querySelector(s);}catch(e){return null;}}
               var name=null;
               ${Json.write(PageMarks.SITE_NAME_SELECTORS)}.some(function(s){var e=q(s);if(e&&e.content&&e.content.trim()){name=e.content.trim();return true;}return false;});
-              var blocked=${Json.write(PageMarks.BOT_CHECK_SELECTORS)}.some(function(s){return !!q(s);});
+              var tl=(document.title||'').trim().toLowerCase();
+              var blocked=${Json.write(PageMarks.BOT_CHECK_SELECTORS)}.some(function(s){return !!q(s);})||
+                ${Json.write(PageMarks.BOT_CHECK_TITLES)}.some(function(t){return tl.indexOf(t)===0;});
               return JSON.stringify({url:location.href, title:document.title||null, siteName:name, blocked:blocked,
                 themeColor:t?t.getAttribute('content'):null, manifest:m?m.href:null,
                 links:links.filter(function(l){return l!==m;})});

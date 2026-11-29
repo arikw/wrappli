@@ -20,6 +20,13 @@ object PageMarks {
         "#challenge-form",
         "#cf-challenge-running",
         "script[src*=\"ddos-guard\"]",
+        "script[src*=\"perfdrive.com\"]",
     )
+
+    /** Titles of bot-check pages (lowercase, the start of the title): checked too, as some have no other mark. */
+    val BOT_CHECK_TITLES = listOf("just a moment", "attention required", "radware bot manager", "ddos-guard")
+
+    fun isBotCheckTitle(title: String?): Boolean =
+        title != null && title.trim().lowercase().let { t -> BOT_CHECK_TITLES.any { t.startsWith(it) } }
 
 }

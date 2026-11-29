@@ -30,4 +30,13 @@ class PageNameTest {
         )
         org.junit.Assert.assertTrue(page.blocked)
     }
+
+    @Test fun radwareCheckIsBlockedByItsTitle() {
+        val page = HtmlPageReader.read(
+            """<html><head><title>Radware Bot Manager Captcha</title><script>window.SSJSInternal = 1;</script></head><body></body></html>""",
+            "https://validate.perfdrive.com/x/",
+        )
+        org.junit.Assert.assertTrue(page.blocked)
+        org.junit.Assert.assertFalse(HtmlPageReader.read("<html><head><title>Just a site</title></head></html>", "https://example.com/").blocked)
+    }
 }
