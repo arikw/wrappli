@@ -6,7 +6,7 @@ Share a link to Wrappli (or type an address), check the name, icon and color it 
 site, and tap **Create app**. Wrappli builds the app right on your phone and installs it. No
 computer, no server, no account.
 
-<p><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="200" alt="Your apps"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_new_app.png" width="200" alt="New app"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_app_menu.png" width="200" alt="An app and its menu"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_edit.png" width="200" alt="Edit an app"></p>
+<p><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="200" alt="Your apps"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_new_app.png" width="200" alt="New app"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_app_menu.png" width="200" alt="An app and its menu"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_edit.png" width="200" alt="Edit an app"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_icon_color.png" width="200" alt="Choosing the icon's background"></p>
 
 ## Why separate apps
 
