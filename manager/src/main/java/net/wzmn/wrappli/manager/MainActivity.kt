@@ -269,6 +269,7 @@ private fun HomeScreen(c: ManagerController) {
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
                             )
+                            Spacer(Modifier.width(12.dp))
                             Button(enabled = !c.busy, onClick = { c.updateAll() }) { Text("Update all") }
                         }
                         // What the update brings: the notes the oldest of these apps has not got.
