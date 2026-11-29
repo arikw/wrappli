@@ -92,6 +92,23 @@ data class AppRecord(
     val updatedAt: Long,
 )
 
+/** The site's background color changed where it is seen: behind the icon, or as the app color. */
+fun backgroundShows(r: AppRecord, s: SiteSnapshot): Boolean =
+    s.backgroundColor != null && s.backgroundColor != r.backgroundColor &&
+        (r.iconBackground == null || (r.themeColor == null && Field.COLOR !in r.overrides))
+
+/**
+ * What a site report would change in the app, in words; empty = nothing visible (then it is
+ * not worth asking the user). Fields the user set by hand are left out.
+ */
+fun siteChanges(r: AppRecord, s: SiteSnapshot): List<String> = buildList {
+    val o = r.overrides
+    if (s.label != null && s.label != r.label && Field.LABEL !in o) add("name: ${s.label}")
+    if (s.iconUrl != r.site.iconUrl && Field.ICON !in o) add("new icon")
+    if (s.themeColor != null && s.themeColor != r.themeColor && Field.COLOR !in o) add("color ${CssColor.toHex(s.themeColor)}")
+    else if (backgroundShows(r, s)) add("background color ${CssColor.toHex(s.backgroundColor!!)}")
+}
+
 /** The color behind the launcher icon. */
 val AppRecord.effectiveIconBackground: Int? get() = iconBackground ?: backgroundColor
 

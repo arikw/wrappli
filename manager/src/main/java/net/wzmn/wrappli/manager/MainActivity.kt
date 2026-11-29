@@ -458,12 +458,7 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
                 AppIcon(row.icon)
                 Column(Modifier.weight(1f)) {
                     Text(row.record.label, style = MaterialTheme.typography.titleSmall)
-                    val o = row.record.overrides
-                    val changes = buildList {
-                        if (s.label != null && s.label != row.record.label && Field.LABEL !in o) add("name: ${s.label}")
-                        if (s.iconUrl != row.record.site.iconUrl && Field.ICON !in o) add("new icon")
-                        if (s.themeColor != null && s.themeColor != row.record.themeColor && Field.COLOR !in o) add("color ${CssColor.toHex(s.themeColor)}")
-                    }
+                    val changes = siteChanges(row.record, s)
                     Text(
                         if (changes.isEmpty()) "The site sent its details." else "The site suggests " + changes.joinToString(", "),
                         style = MaterialTheme.typography.bodySmall,

@@ -58,9 +58,13 @@ class ShellLinkProvider : ContentProvider() {
                 preview(AppStore.icon(ctx, record.packageName), record.iconMaskable, record.effectiveIconBackground, record)?.let { out.putByteArray("iconBefore", it) }
                 preview(AppStore.pendingIcon(ctx, record.packageName), p.iconMaskable, bg, record)?.let { out.putByteArray("iconAfter", it) }
             }
-            p.site.themeColor?.takeIf { it != record.themeColor && Field.COLOR !in o }?.let {
-                out.putInt("colorAfter", it)
+            val theme = p.site.themeColor?.takeIf { it != record.themeColor && Field.COLOR !in o }
+            if (theme != null) {
+                out.putInt("colorAfter", theme)
                 record.themeColor?.let { c -> out.putInt("colorBefore", c) }
+            } else if (backgroundShows(record, p.site)) {
+                p.site.backgroundColor?.let { out.putInt("colorAfter", it) }
+                record.backgroundColor?.let { c -> out.putInt("colorBefore", c) }
             }
         } else {
             val current = AppFactory.templateVersion(ctx)
@@ -72,6 +76,7 @@ class ShellLinkProvider : ContentProvider() {
         }
         return out
     }
+
 
     private fun preview(png: ByteArray?, maskable: Boolean, bg: Int?, r: AppRecord): ByteArray? = try {
         png?.let { Icons.launcherIcon(it, maskable, bg, r.iconShape, r.iconBackground != null, r.iconScale) }
@@ -117,12 +122,10 @@ class ShellLinkProvider : ContentProvider() {
         val reported = SiteSnapshot(meta.label, iconUrl ?: record.site.iconUrl, meta.themeColor, meta.backgroundColor)
         if (reported == record.site) return Bundle().apply { putBoolean("changed", false) }
 
-        // Only what the user did not set by hand is worth asking about.
-        val o = record.overrides
-        val worthAsking = (reported.label != record.site.label && Field.LABEL !in o) ||
-            (iconUrl != null && iconUrl != record.site.iconUrl && Field.ICON !in o) ||
-            (reported.themeColor != record.site.themeColor && Field.COLOR !in o) ||
-            reported.backgroundColor != record.site.backgroundColor
+        // Only what would change in the app, and that the user did not set by hand, is worth asking
+        // about. (A background color alone, under an icon background the user chose, changed
+        // nothing visible, and the card said only "The site sent its details": math-center.org.)
+        val worthAsking = siteChanges(record, reported).isNotEmpty()
         if (worthAsking) {
             AppStore.savePending(ctx, PendingUpdate(caller, reported, extras.getBoolean("iconMaskable")), icon.takeIf { iconUrl != null })
         } else {

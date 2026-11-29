@@ -149,6 +149,12 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 val installedPkgs = rows.filter { it.installed }.map { it.record.packageName }.toSet()
                 val pend = AppStore.pending(ctx).mapNotNull { u ->
                     val r = byPkg[u.packageName]?.takeIf { u.packageName in installedPkgs } ?: return@mapNotNull null
+                    // Waiting from before it was checked, and changing nothing visible: take it quietly.
+                    if (siteChanges(r, u.site).isEmpty()) {
+                        AppStore.save(ctx, r.copy(site = u.site), siteIconPng = AppStore.pendingIcon(ctx, u.packageName))
+                        AppStore.deletePending(ctx, u.packageName)
+                        return@mapNotNull null
+                    }
                     PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale))
                 }
                 val current = AppFactory.templateVersion(ctx)
