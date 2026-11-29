@@ -14,8 +14,8 @@ the line below to your pull request description:
 > including commercial ones. The contribution will always remain available under the
 > GPL-3.0-or-later.
 
-*This is a plain-language agreement, not legal advice. If you need a formal Contributor License
-Agreement for your employer, open an issue first.*
+*If your employer may own code you write, ask them first, and open an issue before sending code:
+we will sort out a formal agreement with them.*
 
 ## Practical notes
 
