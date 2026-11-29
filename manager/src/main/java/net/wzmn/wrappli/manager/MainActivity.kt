@@ -65,6 +65,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
@@ -188,6 +189,15 @@ private fun HomeScreen(c: ManagerController) {
     // With no apps yet, the address field is the whole point of the screen.
     val showInput = adding || c.apps.isEmpty()
     if (adding && c.apps.isNotEmpty()) BackHandler { adding = false }
+    // "Add app" from anywhere in a long list: the field is at the top, so go there and type.
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(adding) {
+        if (adding) {
+            list.animateScrollToItem(0)
+            runCatching { focus.requestFocus() }
+        }
+    }
 
     // Backup: pick where to save, then a password. Restore: pick the file, then its password.
     var passwordFor by remember { mutableStateOf<Pair<Boolean, android.net.Uri>?>(null) }
@@ -209,6 +219,7 @@ private fun HomeScreen(c: ManagerController) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp),
+            state = list,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -234,7 +245,8 @@ private fun HomeScreen(c: ManagerController) {
                         Text("Turn a website into its own app. You can also share a link to Wrappli.", style = MaterialTheme.typography.bodyMedium)
                         OutlinedTextField(
                             value = url, onValueChange = { url = it }, label = { Text("Website address") },
-                            singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().then(if (adding) Modifier.focusRequester(focus) else Modifier),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
