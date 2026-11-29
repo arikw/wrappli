@@ -4,6 +4,13 @@
 # Image (once; TMPDIR on the project's disk, because buildah may fail on an overlayfs /var/tmp):
 #   mkdir -p .build-tmp && TMPDIR=$PWD/.build-tmp nice -n 19 ionice -c3 podman build -t localhost/wrapp-builder - < docker/builder.Containerfile; rm -rf .build-tmp
 cd "$(dirname "$0")/.." || exit 1
+# Release signing: WRAPPLI_KEYSTORE=/path/to/release.properties scripts/gradle assembleRelease
+# Only that file and the keystore it names (storeFile, relative to it) are mounted, read-only.
+KS=""
+if [ -n "$WRAPPLI_KEYSTORE" ]; then
+  STORE=$(sed -n 's/^storeFile=//p' "$WRAPPLI_KEYSTORE")
+  KS="-v $WRAPPLI_KEYSTORE:/keystore/release.properties:ro,z -v $(dirname "$WRAPPLI_KEYSTORE")/$STORE:/keystore/$STORE:ro,z -e WRAPPLI_KEYSTORE=/keystore/release.properties"
+fi
 exec nice -n 19 ionice -c3 podman run --rm \
-  -v "$PWD:/app:Z" -v wrapp-gradle:/gradle -w /app \
+  -v "$PWD:/app:Z" -v wrapp-gradle:/gradle -w /app $KS \
   localhost/wrapp-builder ./gradlew --console=plain "$@"

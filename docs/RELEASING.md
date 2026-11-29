@@ -23,16 +23,23 @@ differently-signed Wrappli, they must uninstall the old one first — and with i
    ```
 
    Keep it outside the repository, with a backup elsewhere.
-2. **`keystore.properties`** in the project root (git-ignored):
+2. **A properties file next to the keystore** (outside the repository):
 
    ```
-   storeFile=/path/to/wrappli-release.jks
+   storeFile=wrappli-release.jks
    storePassword=...
    keyAlias=wrappli
    keyPassword=...
    ```
 
-   With it, `assembleRelease` signs (v2 + v3); without it, the release APK is unsigned.
+   Point `WRAPPLI_KEYSTORE` at it when building; `scripts/gradle` mounts only that file and the
+   keystore it names, read-only. Without it, the release APK is unsigned.
+
+   ```
+   WRAPPLI_KEYSTORE=/path/to/wrappli-release.properties scripts/gradle :manager:assembleRelease
+   ```
+
+   (A `keystore.properties` in the project root, git-ignored, works too.)
 3. Certificate SHA-256, for F-Droid's `AllowedAPKSigningKeys`:
 
    ```

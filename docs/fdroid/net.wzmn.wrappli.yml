@@ -30,7 +30,7 @@ Builds:
       - yes
 
 # SHA-256 of the release signing certificate (apksigner verify --print-certs).
-AllowedAPKSigningKeys: TODO(owner)
+AllowedAPKSigningKeys: f4c08c38cd4a335394b6b7b88f37b0ac5346bac218fb2ad068406cb446cb7fee
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags

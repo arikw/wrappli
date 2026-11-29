@@ -64,13 +64,16 @@ android {
     }
 }
 
-/** Signing config from keystore.properties, or null (unsigned release) when it is absent. */
+/**
+ * Signing config from the properties file named by `WRAPPLI_KEYSTORE`, else `keystore.properties`
+ * in the project; null (unsigned release) when there is none. `storeFile` is relative to that file.
+ */
 fun releaseSigning(): com.android.build.api.dsl.ApkSigningConfig? {
-    val f = rootProject.file("keystore.properties")
+    val f = System.getenv("WRAPPLI_KEYSTORE")?.let(::File) ?: rootProject.file("keystore.properties")
     if (!f.exists()) return null
     val p = Properties().apply { f.inputStream().use { load(it) } }
     return android.signingConfigs.create("release") {
-        storeFile = rootProject.file(p.getProperty("storeFile"))
+        storeFile = f.absoluteFile.parentFile.resolve(p.getProperty("storeFile"))
         storePassword = p.getProperty("storePassword")
         keyAlias = p.getProperty("keyAlias")
         keyPassword = p.getProperty("keyPassword")
