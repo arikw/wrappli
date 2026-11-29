@@ -145,8 +145,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 val records = AppStore.all(ctx)
                 val rows = records.map { r -> AppRow(r, isInstalled(r.packageName), iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale)) }
                 val byPkg = records.associateBy { it.packageName }
+                // An app removed from the phone has nothing to update: its card waits until it is back.
+                val installedPkgs = rows.filter { it.installed }.map { it.record.packageName }.toSet()
                 val pend = AppStore.pending(ctx).mapNotNull { u ->
-                    val r = byPkg[u.packageName] ?: return@mapNotNull null
+                    val r = byPkg[u.packageName]?.takeIf { u.packageName in installedPkgs } ?: return@mapNotNull null
                     PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale))
                 }
                 val current = AppFactory.templateVersion(ctx)
