@@ -575,7 +575,10 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             IconSizeSlider(d.iconScale, { d.iconScale = it }) { c.updateDraftPreview(d) }
             IconShapeChoice(d.iconShape) { d.iconShape = it; c.updateDraftPreview(d) }
             IconCutoutChoice(d.iconCutout, d.iconBgHex.isNotEmpty()) { d.iconCutout = it; c.updateDraftPreview(d) }
-            IconTintField(d.iconTintHex, d.iconTintMode, logo, { t, m -> iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, CssColor.parse(d.iconBgHex) ?: d.backgroundColor, d.iconCutout, t, m) }, { d.iconTintMode = it; c.updateDraftPreview(d) }) { d.iconTintHex = it; c.updateDraftPreview(d) }
+            val imageColors by produceState(emptyList<Int>(), d.iconPng, d.iconCutout, d.iconBgHex.isNotEmpty()) {
+                value = d.iconPng?.let { png -> withContext(Dispatchers.Default) { Icons.imageColors(png, d.iconCutout, d.iconBgHex.isNotEmpty()) } }.orEmpty()
+            }
+            IconTintField(d.iconTintHex, d.iconTintMode, logo, imageColors, { t, m -> iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, CssColor.parse(d.iconBgHex) ?: d.backgroundColor, d.iconCutout, t, m) }, { d.iconTintMode = it; c.updateDraftPreview(d) }) { d.iconTintHex = it; c.updateDraftPreview(d) }
         }
         return
     }
@@ -654,7 +657,10 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
             IconSizeSlider(e.iconScale, { e.iconScale = it }) { c.updateEditPreview(e) }
             IconShapeChoice(e.iconShape) { e.iconShape = it; c.updateEditPreview(e) }
             IconCutoutChoice(e.iconCutout, e.iconBgHex.isNotEmpty()) { e.iconCutout = it; c.updateEditPreview(e) }
-            IconTintField(e.iconTintHex, e.iconTintMode, logo, { t, m -> iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, CssColor.parse(e.iconBgHex) ?: e.siteBackground, e.iconCutout, t, m) }, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
+            val imageColors by produceState(emptyList<Int>(), e.iconPng, e.iconCutout, e.iconBgHex.isNotEmpty()) {
+                value = e.iconPng?.let { png -> withContext(Dispatchers.Default) { Icons.imageColors(png, e.iconCutout, e.iconBgHex.isNotEmpty()) } }.orEmpty()
+            }
+            IconTintField(e.iconTintHex, e.iconTintMode, logo, imageColors, { t, m -> iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, CssColor.parse(e.iconBgHex) ?: e.siteBackground, e.iconCutout, t, m) }, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
         }
         return
     }
@@ -1071,12 +1077,12 @@ private fun IconCutoutChoice(value: String, backgroundChosen: Boolean, onChange:
  * blends is chosen in the color picker itself, with the icon as it comes out.
  */
 @Composable
-private fun IconTintField(hex: String, mode: String, logo: List<Int>, preview: @Composable (Int?, String) -> IconOnColor?, onMode: (String) -> Unit, onChange: (String) -> Unit) {
+private fun IconTintField(hex: String, mode: String, logo: List<Int>, imageColors: List<Int>, preview: @Composable (Int?, String) -> IconOnColor?, onMode: (String) -> Unit, onChange: (String) -> Unit) {
     val modes = listOf(
         IconTintMode.FILL to ("Whole image" to "The image in the color, its shape kept."),
         IconTintMode.NOT_LIGHTEST to ("All but the lightest" to "Everything takes the color except the image's lightest color."),
         IconTintMode.NOT_DARKEST to ("All but the darkest" to "Everything takes the color except the image's darkest color."),
-        IconTintMode.KEEP to ("All but one color" to "Everything takes the color except the color you pick below."),
+        IconTintMode.KEEP to ("All but one color" to "Everything takes the color except exactly the one color you pick below."),
         IconTintMode.MULTIPLY to ("Light parts" to "Light parts take the color, dark ones stay (Multiply)."),
         IconTintMode.SCREEN to ("Dark parts" to "Dark parts take the color, light ones stay (Screen)."),
         IconTintMode.OVERLAY to ("Overlay" to "The color mixed in, light and dark kept (Overlay)."),
@@ -1085,7 +1091,7 @@ private fun IconTintField(hex: String, mode: String, logo: List<Int>, preview: @
     ColorField(
         "Icon image color overlay", hex, onChange, suggestions = listOf(0xffffffff.toInt(), 0xff000000.toInt()), allowNone = true, logoColors = logo,
         onReset = if (hex.isNotEmpty()) ({ onChange("") }) else null,
-        blend = BlendChoice(modes, mode.ifEmpty { IconTintMode.FILL }, onMode, preview, keepColors = logo),
+        blend = BlendChoice(modes, mode.ifEmpty { IconTintMode.FILL }, onMode, preview, keepColors = imageColors),
     )
     Text(
         if (hex.isEmpty()) "Off: the image keeps its own colors."

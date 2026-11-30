@@ -319,28 +319,38 @@ object Icons {
     }
 
     /**
-     * Every pixel in [color] except those near [keep] (the user's pick), with a soft step so the
-     * edges between them stay smooth.
+     * Every pixel in [color] except those of exactly [keep] (the user's pick): nothing near it is
+     * kept, and edge pixels blended with it take the color too.
      */
     private fun tintedBut(b: Bitmap, color: Int, keep: Int): Bitmap {
         val w = b.width; val h = b.height
         val px = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
-        val kr = (keep shr 16) and 0xff; val kg = (keep shr 8) and 0xff; val kb = keep and 0xff
-        val cr = (color shr 16) and 0xff; val cg = (color shr 8) and 0xff; val cb = color and 0xff
+        val k = keep and 0xffffff
+        val c = color and 0xffffff
         for (i in px.indices) {
             val p = px[i]
-            if ((p ushr 24) == 0) continue
-            val r = (p shr 16) and 0xff; val g = (p shr 8) and 0xff; val bl = p and 0xff
-            val d = Math.sqrt(((r - kr) * (r - kr) + (g - kg) * (g - kg) + (bl - kb) * (bl - kb)).toDouble()).toFloat()
-            val t = ((d - KEEP_NEAR) / KEEP_BAND).coerceIn(0f, 1f)
-            if (t == 0f) continue
-            fun mix(a: Int, c: Int) = (a + (c - a) * t).toInt().coerceIn(0, 255)
-            px[i] = (p and 0xff000000.toInt()) or (mix(r, cr) shl 16) or (mix(g, cg) shl 8) or mix(bl, cb)
+            if ((p ushr 24) == 0 || (p and 0xffffff) == k) continue
+            px[i] = (p and 0xff000000.toInt()) or c
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
-    private const val KEEP_NEAR = 30f
-    private const val KEEP_BAND = 50f
+
+    /**
+     * The image's own colors, exactly (no merging of shades), most used first: those a "keep one
+     * color" choice can name. Taken after the background removal the icon gets, so a removed
+     * background is not offered. Colors on very few pixels (edge blends) are left out.
+     */
+    fun imageColors(iconPng: ByteArray, cutout: String, userBackground: Boolean, max: Int = 32): List<Int> {
+        val decoded = BitmapFactory.decodeByteArray(iconPng, 0, iconPng.size) ?: return emptyList()
+        val removal = IconCutout.effective(cutout, userBackground)
+        val b = if (removal != IconCutout.NONE) removeBackground(decoded, removal) else decoded
+        val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+        val counts = HashMap<Int, Int>()
+        var total = 0
+        for (p in px) if ((p ushr 24) >= 128) { counts.merge(p and 0xffffff, 1, Int::plus); total++ }
+        val least = maxOf(2, total / 1000)
+        return counts.entries.filter { it.value >= least }.sortedByDescending { it.value }.take(max).map { it.key or 0xff000000.toInt() }
+    }
 
     /** The opposite color: each channel inverted (white ↔ black, blue ↔ orange). */
     fun inverse(c: Int): Int = (c xor 0x00ffffff) or 0xff000000.toInt()

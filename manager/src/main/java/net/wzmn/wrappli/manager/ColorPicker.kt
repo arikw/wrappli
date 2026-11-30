@@ -234,9 +234,9 @@ private fun ColorPickerDialog(
                     }
                     Text(blend.modes.firstOrNull { it.first == IconTintMode.base(mode) }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     IconTintMode.kept(mode)?.let { kept ->
-                        Text("Color to keep", style = MaterialTheme.typography.labelMedium)
+                        Text("Color to keep (the image's colors, most used first)", style = MaterialTheme.typography.labelMedium)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            val choices = (blend.keepColors.map { it or 0xff000000.toInt() } + listOf(0xffffffff.toInt(), 0xff000000.toInt(), kept)).distinct()
+                            val choices = (blend.keepColors.map { it or 0xff000000.toInt() } + kept).distinct()
                             for (c in choices) Swatch(c, 28, selected = (c and 0xffffff) == (kept and 0xffffff)) { mode = IconTintMode.keep(c) }
                         }
                         var keepText by remember(kept) { mutableStateOf(CssColor.toHex(kept)) }
@@ -305,7 +305,7 @@ class BlendChoice(
     val initial: String,
     val onPick: (String) -> Unit,
     val preview: @Composable (Int?, String) -> IconOnColor?,
-    /** Colors offered as the one to keep ("All but one color"): the icon's own. */
+    /** Colors offered as the one to keep ("All but one color"): the image's own, exactly. */
     val keepColors: List<Int> = emptyList(),
 )
 
