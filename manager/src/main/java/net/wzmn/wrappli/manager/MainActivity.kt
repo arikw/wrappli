@@ -575,7 +575,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             IconSizeSlider(d.iconScale, { d.iconScale = it }) { c.updateDraftPreview(d) }
             IconShapeChoice(d.iconShape) { d.iconShape = it; c.updateDraftPreview(d) }
             IconCutoutChoice(d.iconCutout, d.iconBgHex.isNotEmpty()) { d.iconCutout = it; c.updateDraftPreview(d) }
-            IconTintField(d.iconTintHex, d.iconTintMode, logo, { d.iconTintMode = it; c.updateDraftPreview(d) }) { d.iconTintHex = it; c.updateDraftPreview(d) }
+            IconTintField(d.iconTintHex, d.iconTintMode, logo, { t, m -> iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, CssColor.parse(d.iconBgHex) ?: d.backgroundColor, d.iconCutout, t, m) }, { d.iconTintMode = it; c.updateDraftPreview(d) }) { d.iconTintHex = it; c.updateDraftPreview(d) }
         }
         return
     }
@@ -654,7 +654,7 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
             IconSizeSlider(e.iconScale, { e.iconScale = it }) { c.updateEditPreview(e) }
             IconShapeChoice(e.iconShape) { e.iconShape = it; c.updateEditPreview(e) }
             IconCutoutChoice(e.iconCutout, e.iconBgHex.isNotEmpty()) { e.iconCutout = it; c.updateEditPreview(e) }
-            IconTintField(e.iconTintHex, e.iconTintMode, logo, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
+            IconTintField(e.iconTintHex, e.iconTintMode, logo, { t, m -> iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, CssColor.parse(e.iconBgHex) ?: e.siteBackground, e.iconCutout, t, m) }, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
         }
         return
     }
@@ -1066,17 +1066,12 @@ private fun IconCutoutChoice(value: String, backgroundChosen: Boolean, onChange:
     }
 }
 
-/** "Icon image color overlay": a color blended into the image (after background removal), in a chosen mode. */
+/**
+ * "Icon image color overlay": a color blended into the image (after background removal). How it
+ * blends is chosen in the color picker itself, with the icon as it comes out.
+ */
 @Composable
-private fun IconTintField(hex: String, mode: String, logo: List<Int>, onMode: (String) -> Unit, onChange: (String) -> Unit) {
-    ColorField(
-        "Icon image color overlay", hex, onChange, suggestions = listOf(0xffffffff.toInt(), 0xff000000.toInt()), allowNone = true, logoColors = logo,
-        onReset = if (hex.isNotEmpty()) ({ onChange("") }) else null,
-    )
-    if (hex.isEmpty()) {
-        Text("Off: the image keeps its own colors.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
+private fun IconTintField(hex: String, mode: String, logo: List<Int>, preview: @Composable (Int?, String) -> IconOnColor?, onMode: (String) -> Unit, onChange: (String) -> Unit) {
     val modes = listOf(
         IconTintMode.FILL to ("Whole image" to "The image in the color, its shape kept."),
         IconTintMode.MULTIPLY to ("Light parts" to "Light parts take the color, dark ones stay (Multiply)."),
@@ -1084,11 +1079,16 @@ private fun IconTintField(hex: String, mode: String, logo: List<Int>, onMode: (S
         IconTintMode.OVERLAY to ("Overlay" to "The color mixed in, light and dark kept (Overlay)."),
         IconTintMode.COLOR to ("Color only" to "The color's hue, the image's own shading (Color)."),
     )
-    Text("How it blends", style = MaterialTheme.typography.bodyMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((m, l) in modes) FilterChip(selected = mode == m, onClick = { onMode(m) }, label = { Text(l.first) })
-    }
-    Text(modes.firstOrNull { it.first == mode }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ColorField(
+        "Icon image color overlay", hex, onChange, suggestions = listOf(0xffffffff.toInt(), 0xff000000.toInt()), allowNone = true, logoColors = logo,
+        onReset = if (hex.isNotEmpty()) ({ onChange("") }) else null,
+        blend = BlendChoice(modes, mode.ifEmpty { IconTintMode.FILL }, onMode, preview),
+    )
+    Text(
+        if (hex.isEmpty()) "Off: the image keeps its own colors."
+        else "How it blends: " + (modes.firstOrNull { it.first == mode } ?: modes.first()).second.first,
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

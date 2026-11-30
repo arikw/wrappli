@@ -64,7 +64,7 @@ private val PALETTE = listOf(
  * @param onReset shown as a small "back to the site's color" button when not null.
  */
 @Composable
-fun ColorField(label: String, hex: String, onChange: (String) -> Unit, suggestions: List<Int> = emptyList(), allowNone: Boolean = false, logoColors: List<Int> = emptyList(), onReset: (() -> Unit)? = null, allowTransparent: Boolean = false, icon: IconOnColor? = null) {
+fun ColorField(label: String, hex: String, onChange: (String) -> Unit, suggestions: List<Int> = emptyList(), allowNone: Boolean = false, logoColors: List<Int> = emptyList(), onReset: (() -> Unit)? = null, allowTransparent: Boolean = false, icon: IconOnColor? = null, blend: BlendChoice? = null) {
     var open by remember { mutableStateOf(false) }
     val color = CssColor.parse(hex)
     Row(
@@ -85,7 +85,7 @@ fun ColorField(label: String, hex: String, onChange: (String) -> Unit, suggestio
     }
     if (open) {
         ColorPickerDialog(
-            title = label, initial = color, suggestions = suggestions, allowNone = allowNone, logoColors = logoColors, allowTransparent = allowTransparent, icon = icon,
+            title = label, initial = color, suggestions = suggestions, allowNone = allowNone, logoColors = logoColors, allowTransparent = allowTransparent, icon = icon, blend = blend,
             onDismiss = { open = false },
             onPick = { picked -> onChange(picked?.let(CssColor::toHex).orEmpty()); open = false },
         )
@@ -129,6 +129,7 @@ private fun ColorPickerDialog(
     logoColors: List<Int>,
     allowTransparent: Boolean = false,
     icon: IconOnColor? = null,
+    blend: BlendChoice? = null,
     onDismiss: () -> Unit,
     onPick: (Int?) -> Unit,
 ) {
@@ -144,6 +145,7 @@ private fun ColorPickerDialog(
     val current = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))
     var hexText by remember { mutableStateOf(initial?.let(CssColor::toHex).orEmpty()) }
     fun picked() { none = false; clear = false }
+    var mode by remember { mutableStateOf(blend?.initial.orEmpty()) }
 
     fun set(c: Int) {
         val a = FloatArray(3)
@@ -159,12 +161,26 @@ private fun ColorPickerDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         title = { Text(title) },
-        confirmButton = { TextButton(onClick = { onPick(if (clear) CssColor.TRANSPARENT else if (none) null else current) }) { Text("OK") } },
+        confirmButton = { TextButton(onClick = { if (blend != null && !none) blend.onPick(mode); onPick(if (clear) CssColor.TRANSPARENT else if (none) null else current) }) { Text("OK") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // A color laid over the icon: the icon as it comes out, before and now, and how it blends.
+                if (blend != null) {
+                    val before = blend.preview(initial, blend.initial)
+                    val now = blend.preview(if (none) null else current, mode)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        BlendShown(before, initial, "Before") { if (initial == null) none = true else set(initial); mode = blend.initial }
+                        BlendShown(now, if (none) null else current, "New", null)
+                    }
+                    Text("How it blends", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((key, label) in blend.modes) androidx.compose.material3.FilterChip(selected = mode == key, onClick = { mode = key }, label = { Text(label.first) })
+                    }
+                    Text(blend.modes.firstOrNull { it.first == mode }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 // The icon itself on the color, before and now, so the choice is made by eye.
-                if (icon != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                else if (icon != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     @Composable fun Shown(c: Int?, caption: String, onClick: (() -> Unit)?) {
                         Column(
                             Modifier.clip(RoundedCornerShape(8.dp)).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(8.dp),
@@ -249,6 +265,39 @@ private fun ColorPickerDialog(
             }
         },
     )
+}
+
+/**
+ * For a color blended into the icon's image: the ways it can blend ([modes]: key to name and
+ * explanation), the one in use, and the icon as it comes out with a color and a way ([preview]).
+ */
+class BlendChoice(
+    val modes: List<Pair<String, Pair<String, String>>>,
+    val initial: String,
+    val onPick: (String) -> Unit,
+    val preview: @Composable (Int?, String) -> IconOnColor?,
+)
+
+/** The icon with the blended color (its own background behind), and the color as a badge. */
+@Composable
+private fun BlendShown(icon: IconOnColor?, color: Int?, caption: String, onClick: (() -> Unit)?) {
+    Column(
+        Modifier.clip(RoundedCornerShape(8.dp)).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(80.dp)) {
+            if (icon != null) Box(Modifier.size(72.dp)) {
+                androidx.compose.foundation.Image(icon.plate, null, Modifier.matchParentSize(),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(icon.automatic or 0xff000000.toInt())))
+                androidx.compose.foundation.Image(icon.image, null, Modifier.matchParentSize())
+            }
+            Box(Modifier.align(Alignment.BottomEnd).size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp)) {
+                if (color == null) Text("–", Modifier.align(Alignment.Center), style = MaterialTheme.typography.labelSmall)
+                else Box(Modifier.matchParentSize().clip(CircleShape).background(Color(color or 0xff000000.toInt())).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+            }
+        }
+        Text(if (color == null) "$caption (none)" else caption, style = MaterialTheme.typography.labelMedium)
+    }
 }
 
 /** The icon drawn over a color in the picker ([Icons.pickerLayers]); [automatic] = with no color chosen. */
