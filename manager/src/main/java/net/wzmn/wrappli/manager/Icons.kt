@@ -271,6 +271,7 @@ object Icons {
     private const val EDGE = 90
 
     private fun tinted(b: Bitmap, color: Int, mode: String): Bitmap {
+        if (mode == IconTintMode.NOT_LIGHTEST || mode == IconTintMode.NOT_DARKEST) return tintedButExtreme(b, color, mode == IconTintMode.NOT_LIGHTEST)
         val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val blend = when (mode) {
@@ -289,6 +290,31 @@ object Icons {
         canvas.drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = android.graphics.BlendModeColorFilter(color, blend) })
         canvas.drawBitmap(b, 0f, 0f, Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) })
         return out
+    }
+
+    /**
+     * Every pixel in [color] except those of the image's lightest (or darkest) color, with a soft
+     * step between them so edges stay smooth. Lightness is measured on the visible pixels only.
+     */
+    private fun tintedButExtreme(b: Bitmap, color: Int, keepLightest: Boolean): Bitmap {
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
+        fun luma(p: Int) = (((p shr 16) and 0xff) * 299 + ((p shr 8) and 0xff) * 587 + (p and 0xff) * 114) / 1000
+        var lo = 255; var hi = 0
+        for (p in px) if ((p ushr 24) >= 128) { val l = luma(p); if (l < lo) lo = l; if (l > hi) hi = l }
+        if (lo > hi) return b.copy(Bitmap.Config.ARGB_8888, true)
+        val band = maxOf(16, (hi - lo) / 6).toFloat()
+        val cr = (color shr 16) and 0xff; val cg = (color shr 8) and 0xff; val cb = color and 0xff
+        for (i in px.indices) {
+            val p = px[i]
+            if ((p ushr 24) == 0) continue
+            val d = if (keepLightest) hi - luma(p) else luma(p) - lo
+            val t = (d / band).coerceIn(0f, 1f)
+            if (t == 0f) continue
+            fun mix(a: Int, c: Int) = (a + (c - a) * t).toInt().coerceIn(0, 255)
+            px[i] = (p and 0xff000000.toInt()) or (mix((p shr 16) and 0xff, cr) shl 16) or (mix((p shr 8) and 0xff, cg) shl 8) or mix(p and 0xff, cb)
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
     /** The opposite color: each channel inverted (white ↔ black, blue ↔ orange). */

@@ -55,6 +55,10 @@ object IconTintMode {
     const val OVERLAY = "overlay"
     /** The color's hue and saturation, the image's light and shade (Color). */
     const val COLOR = "color"
+    /** Everything in the color except the image's lightest color (a white logo stays white). */
+    const val NOT_LIGHTEST = "notLightest"
+    /** Everything in the color except the image's darkest color. */
+    const val NOT_DARKEST = "notDarkest"
 }
 
 /** Values of the shell's `menuStyle` setting. */

@@ -1074,6 +1074,8 @@ private fun IconCutoutChoice(value: String, backgroundChosen: Boolean, onChange:
 private fun IconTintField(hex: String, mode: String, logo: List<Int>, preview: @Composable (Int?, String) -> IconOnColor?, onMode: (String) -> Unit, onChange: (String) -> Unit) {
     val modes = listOf(
         IconTintMode.FILL to ("Whole image" to "The image in the color, its shape kept."),
+        IconTintMode.NOT_LIGHTEST to ("All but the lightest" to "Everything takes the color except the image's lightest color."),
+        IconTintMode.NOT_DARKEST to ("All but the darkest" to "Everything takes the color except the image's darkest color."),
         IconTintMode.MULTIPLY to ("Light parts" to "Light parts take the color, dark ones stay (Multiply)."),
         IconTintMode.SCREEN to ("Dark parts" to "Dark parts take the color, light ones stay (Screen)."),
         IconTintMode.OVERLAY to ("Overlay" to "The color mixed in, light and dark kept (Overlay)."),
