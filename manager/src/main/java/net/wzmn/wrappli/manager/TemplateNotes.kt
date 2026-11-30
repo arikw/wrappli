@@ -24,6 +24,7 @@ object TemplateNotes {
         Note(10, "Pinch to zoom works in every app, also on sites that turn it off. \"Text and zoom\" in the menu sets the text size."),
         Note(11, "Reader view: on a page with an article, \"Reader view\" in the menu shows the text alone."),
         Note(12, "Ads and trackers can be blocked (in Wrappli: Ad blocking). Each app can turn it off for its site in its menu."),
+        Note(13, "A long press on text selects it, also next to a picture: the picture's menu no longer comes up instead."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

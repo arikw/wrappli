@@ -677,10 +677,24 @@ open class MainActivity : Activity() {
     /** The link under an image that was long-pressed; the WebView sends it a moment later. */
     private var pressedHref: String? = null
 
+    /** The press was checked and is not on text: the image menu may show. */
+    private var imageMenuChecked = false
+
     override fun onCreateContextMenu(menu: android.view.ContextMenu, v: android.view.View, menuInfo: android.view.ContextMenu.ContextMenuInfo?) {
         val hit = (v as? WebView)?.hitTestResult ?: return
         val extra = hit.extra?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
         pressedHref = null
+        // The engine finds an image near the finger even when the finger is on text (a caption over
+        // a picture, a card with a background image), and its menu then took the place of selecting
+        // the text. So first ask the page whether text is right under the finger; only if not, the
+        // image menu shows (a moment later). On text, no menu: the text gets selected.
+        val image = hit.type == WebView.HitTestResult.IMAGE_TYPE || hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+        if (image && !imageMenuChecked && v is ShellWebView) {
+            v.evaluateJavascript(TextUnder.script(v.downX, v.downY)) { r ->
+                if (r != "true" && v.isAttachedToWindow) { imageMenuChecked = true; v.showContextMenu(); imageMenuChecked = false }
+            }
+            return
+        }
         when (hit.type) {
             WebView.HitTestResult.SRC_ANCHOR_TYPE -> extra?.let { linkItems(menu, it) }
             WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {

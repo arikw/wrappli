@@ -31,8 +31,15 @@ class ShellWebView(context: Context) : WebView(context) {
     /** This touch began on the strip where Android's home gesture starts: the page never sees it. */
     private var systemSwipe = false
 
+    /** Where the last touch began, in this view's pixels (for a long press: what is under it). */
+    var downX = 0f
+        private set
+    var downY = 0f
+        private set
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            downX = ev.x; downY = ev.y
             overscrolledTop = false
             systemSwipe = startsInSystemGestureArea(ev)
         }
