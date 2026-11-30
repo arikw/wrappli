@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,7 +67,7 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
             .sortedByDescending { maxOf(it.lastMessage, it.since) }
     }
     val apps = c.apps.associateBy { it.record.packageName }
-    var stopping by remember { mutableStateOf<AppPush?>(null) }
+    var acting by remember { mutableStateOf<SiteRow?>(null) }
 
     // Every site that ever asked to send notifications, in each app, with what was decided: kept
     // by the apps themselves ([AppSiteData]), so read from each (apps new enough to answer).
@@ -82,7 +84,6 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
             }
         }
     }
-    fun decide(d: Decision, block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() }; decisionsVersion++ }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Notifications", onBack)
@@ -122,70 +123,44 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                 }
             }
 
-            item { SectionLabel("Apps that send notifications") }
-            if (perApp.isEmpty()) {
+            // One line per site: what the app decided for it, with its subscription here. Apps
+            // too old to say (no decisions to read) show by their subscription alone.
+            val byApp = perApp.associateBy { it.app }
+            val decided = decisions.map { it.row.record.packageName }.toSet()
+            val rows = (decisions.map { d -> SiteRow(d.row.record.packageName, d.row, d.permission, byApp[d.row.record.packageName].takeIf { d.permission.allowed }) } +
+                perApp.filter { it.app !in decided }.map { SiteRow(it.app, apps[it.app], null, it) })
+                .sortedWith(compareByDescending<SiteRow> { it.push != null }.thenByDescending { it.permission?.allowed != false }.thenByDescending { it.push?.let { p -> maxOf(p.lastMessage, p.since) } ?: 0 })
+            item { SectionLabel("Sites and their notifications") }
+            if (rows.isEmpty()) {
                 item {
                     Text(
-                        "None yet. When a site in one of your apps offers notifications and you allow them, it appears here.",
+                        "None yet. When a site in one of your apps asks to send notifications, it appears here.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            items(perApp, key = { it.app }) { r ->
-                val row = apps[r.app]
+            items(rows, key = { it.app + "|" + (it.permission?.key ?: "") }) { r ->
+                val label = r.row?.record?.label ?: r.push?.site?.ifEmpty { null } ?: r.app
+                val host = r.permission?.let { Uri.parse(it.origin).host } ?: r.push?.site?.ifEmpty { null }
+                val p = r.push
+                val state = when {
+                    p != null && p.lastMessage > 0 -> "Receiving · last notification ${ago(p.lastMessage, now)}"
+                    p != null -> "Receiving · nothing yet"
+                    r.permission?.allowed == true -> "Allowed · not subscribed now"
+                    else -> "Blocked"
+                }
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(
                         Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AppIcon(row?.icon, 40)
-                        Column(Modifier.weight(1f)) {
-                            Text(row?.record?.label ?: r.site.ifEmpty { r.app }, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                when {
-                                    r.lastMessage > 0 -> "Last notification ${ago(r.lastMessage, now)}"
-                                    r.since > 0 -> "Allowed ${ago(r.since, now)} · nothing yet"
-                                    else -> "Nothing yet"
-                                },
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        AppIcon(r.row?.icon, 40)
+                        Column(Modifier.weight(1f).padding(end = 4.dp)) {
+                            Text(label, style = MaterialTheme.typography.titleMedium)
+                            Text(listOfNotNull(host, state).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        TextButton(onClick = { stopping = r }) { Text("Stop") }
-                    }
-                }
-            }
-
-            if (decisions.isNotEmpty()) {
-                item { SectionLabel("Sites that asked") }
-                items(decisions, key = { it.row.record.packageName + "|" + it.permission.key }) { d ->
-                    val pkg = d.row.record.packageName
-                    val receiving = d.permission.allowed && pkg in perApp.map { it.app }
-                    val canSet = SettingVersions.supported(d.row.record.notesSeen, SettingVersions.SET_PERMISSION)
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                AppIcon(d.row.icon, 40)
-                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                    Text(d.row.record.label, style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        (Uri.parse(d.permission.origin).host ?: d.permission.origin) + " · " + when {
-                                            receiving -> "Receiving notifications"
-                                            d.permission.allowed -> "Allowed"
-                                            else -> "Blocked"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                if (canSet) {
-                                    TextButton(enabled = !d.permission.allowed, onClick = { decide(d) { AppSiteData.setPermission(ctx, pkg, d.permission.key, true) } }) { Text("Allow") }
-                                    TextButton(enabled = d.permission.allowed, onClick = { decide(d) { AppSiteData.setPermission(ctx, pkg, d.permission.key, false) } }) { Text("Block") }
-                                }
-                                TextButton(onClick = { decide(d) { AppSiteData.forgetPermission(ctx, pkg, d.permission.key) } }) { Text("Forget") }
-                            }
-                        }
+                        TextButton(onClick = { acting = r }) { Text(if (p != null) "Stop" else "Change") }
                     }
                 }
             }
@@ -202,15 +177,38 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
         }
     }
 
-    stopping?.let { r ->
-        val label = apps[r.app]?.record?.label ?: r.site.ifEmpty { "this app" }
+    acting?.let { r ->
+        val label = r.row?.record?.label ?: r.push?.site?.ifEmpty { null } ?: "this app"
+        val pkg = r.app
+        val perm = r.permission
+        val canSet = r.row != null && SettingVersions.supported(r.row.record.notesSeen, SettingVersions.SET_PERMISSION)
+        val close = { acting = null }
+        fun act(block: () -> Unit) { scope.launch { withContext(Dispatchers.IO) { block() }; decisionsVersion++ }; close() }
         AlertDialog(
-            onDismissRequest = { stopping = null },
-            icon = { Icon(UiIcons.BellOff, contentDescription = null) },
-            title = { Text("Stop notifications from $label?") },
-            text = { Text("Its notifications stop, and the site loses its permission to send them. To get them again, turn them on in the site: the app will ask you.") },
-            confirmButton = { TextButton(onClick = { MozillaPush.stopApp(ctx, r.app); stopping = null }) { Text("Stop") } },
-            dismissButton = { TextButton(onClick = { stopping = null }) { Text("Cancel") } },
+            onDismissRequest = close,
+            icon = { Icon(if (r.push != null) UiIcons.BellOff else UiIcons.Bell, contentDescription = null) },
+            title = { Text(if (r.push != null) "Stop notifications from $label?" else "Notifications from $label") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // Each choice says what happens, so "Stop" is not a guess between the two.
+                    if (perm != null && perm.allowed && canSet) Choice("Block", "No notifications, and the site cannot ask again.") {
+                        act { AppSiteData.setPermission(ctx, pkg, perm.key, false) }
+                    }
+                    if (perm != null && !perm.allowed && canSet) Choice("Allow", "The site may send notifications again. It subscribes the next time you open the app.") {
+                        act { AppSiteData.setPermission(ctx, pkg, perm.key, true) }
+                    }
+                    if (perm != null) Choice(
+                        "Forget",
+                        if (r.push != null) "No notifications now. The site can ask again, and you choose then." else "As if it never asked: it can ask again, and you choose then.",
+                    ) { act { AppSiteData.forgetPermission(ctx, pkg, perm.key) } }
+                    // An app too old to be asked about its decisions: only its subscription ends.
+                    if (perm == null) Choice("Stop", "No notifications now. Update the app to choose between blocking and forgetting.") {
+                        act { MozillaPush.stopApp(ctx, pkg) }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
         )
     }
 }
@@ -231,3 +229,17 @@ private fun ago(time: Long, now: Long): String =
 
 /** A site's notification permission in one app, as the app keeps it. */
 private class Decision(val row: AppRow, val permission: AppSiteData.Permission)
+
+/** A line of the list: a site in an app, its permission there (null: the app is too old to say) and its subscription. */
+private class SiteRow(val app: String, val row: AppRow?, val permission: AppSiteData.Permission?, val push: AppPush?)
+
+/** A choice in the dialog: what it is, and in a line what it does. */
+@Composable
+private fun Choice(title: String, what: String, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(what, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
