@@ -414,7 +414,10 @@ private fun NotificationsCard(c: ManagerController) {
     val ctx = LocalContext.current
     val connection by MozillaPush.connection.collectAsState()
     val on = MozillaPush.enabled(ctx)
-    val trouble = !on || !PushListenerService.mayRunInBackground(ctx)
+    // Shown only when something needs the user: a card there all the time looked like messages
+    // waiting (owner, 2026-11-30). The Notifications screen is in the ⋮ menu.
+    val trouble = !on || !PushListenerService.mayRunInBackground(ctx) || connection == MozillaPush.Connection.OFF
+    if (!trouble) return
     Card(
         Modifier.fillMaxWidth().clip(CardDefaults.shape).clickable { c.showNotifications = true },
         colors = CardDefaults.cardColors(containerColor = if (trouble) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow),
