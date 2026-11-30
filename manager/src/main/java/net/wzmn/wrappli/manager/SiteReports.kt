@@ -25,5 +25,7 @@ object SiteReports {
 
     /** The app's receiver that reads the site in the background (shell `ReadSiteReceiver`). */
     const val READ_SITE_RECEIVER = "net.wzmn.wrappli.shell.ReadSiteReceiver"
+    /** Settings changed that the app takes without a new APK (`ReadSiteReceiver`). */
+    const val ACTION_CONFIG = "net.wzmn.wrappli.shell.action.CONFIG"
     const val ACTION_READ_SITE = "net.wzmn.wrappli.shell.action.READ_SITE"
 }

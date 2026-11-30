@@ -57,6 +57,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="net.wzmn.wrappli.shell.action.READ_SITE" />
+                <action android:name="net.wzmn.wrappli.shell.action.CONFIG" />
             </intent-filter>
         </receiver>
 

@@ -27,6 +27,8 @@ class AppUpdates(
     /** Shows or hides the update item and dot in the header; null without a header. */
     private val showInHeader: ((Boolean) -> Unit)?,
     private val currentUrl: () -> String?,
+    /** The manager sent settings that differ from the ones this screen was made with. */
+    private val onConfigChanged: () -> Unit = {},
 ) {
     class Info(
         val kind: String, val newLabel: String?, val newIcon: Boolean, val id: String,
@@ -48,6 +50,9 @@ class AppUpdates(
         if (config.managerPackage == null) return
         thread(name = "wrappli-update-check") {
             val b = link.call("status")
+            // Settings changed in Wrappli that need no new APK (an app updated before this has none).
+            b?.getString("config")?.let { ShellConfig.storeLive(activity, it) }
+            if (ShellConfig.liveText(activity) != config.live) { main.post { if (!activity.isFinishing && !activity.isDestroyed) onConfigChanged() }; return@thread }
             val info = b?.getString("kind")?.let { kind ->
                 Info(
                     kind, b.getString("newLabel"), b.getBoolean("newIcon"), b.getString("id").orEmpty(),

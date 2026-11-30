@@ -171,7 +171,7 @@ open class MainActivity : Activity() {
         setContentView(root)
         find = FindInPage(this, root, ::updateBackCallback)
 
-        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl)
+        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, ::recreate)
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
             intercept = { AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
@@ -744,6 +744,9 @@ open class MainActivity : Activity() {
         super.onResume()
         MediaService.control = { a -> MediaWatch.control(web, a) }
         web.onResume()
+        // Settings changed in Wrappli while the app was away: make the screen again with them (the
+        // page and its history are kept, through onSaveInstanceState).
+        if (ShellConfig.liveText(this) != config.live) { recreate(); return }
         updates.check()
     }
 

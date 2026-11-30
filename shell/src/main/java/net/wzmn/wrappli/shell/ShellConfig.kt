@@ -7,7 +7,11 @@ import net.wzmn.wrappli.webmanifest.CssColor
 import net.wzmn.wrappli.webmanifest.Json
 import net.wzmn.wrappli.webmanifest.LinkHandler
 
-/** Per-app settings. Read from the APK's own `assets/wrapp.json`, written by the manager. */
+/**
+ * Per-app settings. Read from the APK's own `assets/wrapp.json`, written by the manager, and
+ * then from the settings the manager sent since ([LIVE_FILE]): those that need no new APK
+ * ([LIVE_KEYS]), so changing them does not reinstall the app.
+ */
 data class ShellConfig(
     val name: String,
     val startUrl: Uri,
@@ -40,6 +44,8 @@ data class ShellConfig(
     val pictureInPicture: Boolean = true,
     /** Other kinds of links the app opens, and the site address each one goes to. */
     val linkHandlers: List<LinkHandler> = emptyList(),
+    /** The live settings this config was read with (raw text, "" for none): to notice a change. */
+    val live: String = "",
 ) {
     /** Whether sites in this app may ask for this kind at all. */
     fun permissionAllowed(kind: String) = kind !in blockedPermissions
@@ -67,8 +73,63 @@ data class ShellConfig(
         const val MENU_TAB_TOP = "tabTop"
         const val MENU_TAB_BOTTOM = "tabBottom"
 
+        private const val LIVE_FILE = "live-config.json"
+
+        /**
+         * What the manager may change without a new APK. Not the name, icon, the kinds of links
+         * opened, or unencrypted connections: Android reads those from the APK itself. The address
+         * may change only within the same host (the "open links" filter names the host).
+         */
+        val LIVE_KEYS = setOf(
+            "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
+            "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
+            "backgroundPlay", "pictureInPicture",
+        )
+
+        private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
+
+        /**
+         * The live settings as stored now ("" for none). Ones kept from before the app was last
+         * installed are older than what the new APK was built with: not used.
+         */
+        fun liveText(context: Context): String = runCatching {
+            val f = liveFile(context).takeIf { it.isFile } ?: return@runCatching null
+            @Suppress("DEPRECATION")
+            val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+            if (f.lastModified() < installed) null else f.readText()
+        }.getOrNull().orEmpty()
+
+        /** Keeps the settings the manager sent. @return true if they differ from the ones kept. */
+        fun storeLive(context: Context, text: String): Boolean {
+            if (text.length > 64 * 1024 || runCatching { Json.parseObject(text) }.isFailure) return false
+            if (text == liveText(context)) return false
+            // Already what the APK says (no live settings yet): nothing to keep.
+            if (liveText(context).isEmpty() && same(context, text)) return false
+            val f = liveFile(context)
+            val tmp = java.io.File(f.path + ".tmp")
+            tmp.writeText(text)
+            return tmp.renameTo(f)
+        }
+
+        /** [text]'s settings are those the APK already has. */
+        private fun same(context: Context, text: String): Boolean = runCatching {
+            val base = context.assets.open(ASSET).use { Json.parseObject(it.readBytes().decodeToString()) }
+            Json.parseObject(text).all { (k, v) -> k !in LIVE_KEYS || base[k] == v }
+        }.getOrDefault(false)
+
         fun load(context: Context): ShellConfig {
-            val json = context.assets.open(ASSET).use { Json.parseObject(it.readBytes().decodeToString()) }
+            val base = context.assets.open(ASSET).use { Json.parseObject(it.readBytes().decodeToString()) }
+            val liveText = liveText(context)
+            val json = base.toMutableMap()
+            runCatching { Json.parseObject(liveText) }.getOrNull()?.let { live ->
+                val host = Uri.parse(base["startUrl"] as String).host
+                fun sameHost(v: Any?) = (v as? String)?.let { Uri.parse(it).host.equals(host, ignoreCase = true) } == true
+                for ((k, v) in live) {
+                    if (k !in LIVE_KEYS) continue
+                    if ((k == "startUrl" || k == "scope") && !sameHost(v)) continue
+                    json[k] = v
+                }
+            }
             val start = Uri.parse(json["startUrl"] as String)
             val scope = (json["scope"] as? String)?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
                 ?: start.buildUpon().path("/").clearQuery().fragment(null).build()
@@ -97,6 +158,7 @@ data class ShellConfig(
                 userAgentMode = json["userAgentMode"] as? String ?: net.wzmn.wrappli.webmanifest.UserAgents.MODE_CHROME,
                 userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } },
                 linkHandlers = LinkHandler.fromJson(json["linkHandlers"]),
+                live = liveText,
             )
         }
 

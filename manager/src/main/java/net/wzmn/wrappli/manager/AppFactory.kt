@@ -44,28 +44,7 @@ object AppFactory {
         val template = File(dir, TEMPLATE_ASSET)
         context.assets.open(TEMPLATE_ASSET).use { input -> template.outputStream().use { input.copyTo(it) } }
 
-        val config = mapOf(
-            "name" to record.label,
-            "startUrl" to record.startUrl,
-            "scope" to record.scope,
-            "display" to record.display,
-            "themeColor" to record.themeColor?.let(CssColor::toHex),
-            "backgroundColor" to record.backgroundColor?.let(CssColor::toHex),
-            "managerPackage" to context.packageName,
-            "managerCertSha256" to ownCertSha256(context),
-            "needsMetadata" to record.needsMetadata,
-            "menuStyle" to record.menuStyle,
-            "desktop" to record.desktop,
-            "plainHttp" to record.plainHttp,
-            "userAgentMode" to record.userAgentMode,
-            "userAgentCustom" to record.userAgentCustom,
-            "blockedPermissions" to record.blockedPermissions.sorted(),
-            "theme" to record.theme,
-            "darkenSites" to record.darkenSites,
-            "backgroundPlay" to record.backgroundPlay,
-            "pictureInPicture" to record.pictureInPicture,
-            "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
-        )
+        val config = config(context, record)
         val spec = ShellSpec(
             packageName = record.packageName,
             label = record.label,
@@ -80,6 +59,43 @@ object AppFactory {
         ApkEngine.build(template, spec, KeyRepository.getOrCreate(context), out)
         return out
     }
+
+    /** The app's settings, as written into its `assets/wrapp.json`. */
+    private fun config(context: Context, record: AppRecord): Map<String, Any?> = mapOf(
+        "name" to record.label,
+        "startUrl" to record.startUrl,
+        "scope" to record.scope,
+        "display" to record.display,
+        "themeColor" to record.themeColor?.let(CssColor::toHex),
+        "backgroundColor" to record.backgroundColor?.let(CssColor::toHex),
+        "managerPackage" to context.packageName,
+        "managerCertSha256" to ownCertSha256(context),
+        "needsMetadata" to record.needsMetadata,
+        "menuStyle" to record.menuStyle,
+        "desktop" to record.desktop,
+        "plainHttp" to record.plainHttp,
+        "userAgentMode" to record.userAgentMode,
+        "userAgentCustom" to record.userAgentCustom,
+        "blockedPermissions" to record.blockedPermissions.sorted(),
+        "theme" to record.theme,
+        "darkenSites" to record.darkenSites,
+        "backgroundPlay" to record.backgroundPlay,
+        "pictureInPicture" to record.pictureInPicture,
+        "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
+    )
+
+    /**
+     * The settings an app built from the current template takes without a new APK (its
+     * `ShellConfig.LIVE_KEYS`), as sent through [ShellLinkProvider].
+     */
+    fun liveConfig(context: Context, record: AppRecord): String =
+        Json.write(config(context, record).filterKeys { it in LIVE_KEYS })
+
+    private val LIVE_KEYS = setOf(
+        "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
+        "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
+        "backgroundPlay", "pictureInPicture",
+    )
 
     /** The certificate the manager itself is signed with, so the apps can check who they talk to. */
     private fun ownCertSha256(context: Context): String {

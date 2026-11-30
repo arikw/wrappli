@@ -558,7 +558,6 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val e = edit ?: return
         val r = e.record
         val start = UrlInput.normalize(e.startUrl, e.plainHttp) ?: run { message = "Enter a web address."; return }
-        if (!ensureInstallPermission()) return
         val theme = CssColor.parse(e.themeHex)
         val oldStart = Uri.parse(r.startUrl)
         // Keep the scope while the new address stays inside it; otherwise the whole new site.
@@ -600,11 +599,56 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             needsMetadata = e.askApp || (e.record.needsMetadata && e.newSiteIcon == null),
             updatedAt = System.currentTimeMillis(),
         )
+        val rebuild = needsNewApk(e, record)
+        if (rebuild && !ensureInstallPermission()) return
         edit = null
         // A copy keeps the original's site icon too, for "Reset to site".
         // Notifications turned off for this app: its subscription ends now (the app forgets it on its next start).
         if ("notifications" in record.blockedPermissions) MozillaPush.forgetApp(ctx, record.packageName)
-        buildAndInstall(record, e.iconPng, siteIconPng = e.newSiteIcon ?: e.copiedFrom?.let { AppStore.siteIcon(ctx, it) })
+        val siteIcon = e.newSiteIcon ?: e.copiedFrom?.let { AppStore.siteIcon(ctx, it) }
+        if (rebuild) {
+            buildAndInstall(record, e.iconPng, siteIconPng = siteIcon)
+            return
+        }
+        // Only settings the app takes from Wrappli: no new APK, no install.
+        AppStore.save(ctx, record.copy(versionCode = r.versionCode), siteIconPng = siteIcon)
+        sendSettings(record.packageName)
+        message = "Saved. ${record.label} uses it the next time it opens."
+        returnTo?.takeIf { it.first == record.packageName }?.let { (pkg, _) ->
+            returnTo = null
+            // Back to the app as it was; it makes its screen again with the new settings.
+            ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+        refresh()
+    }
+
+    /**
+     * Whether saving [record] needs the app built and installed again: what Android reads from
+     * the APK (name, icon, the host of its "open links" filter, other kinds of links, unencrypted
+     * connections), a copy or an app not installed, or an app built from another template (it
+     * may not take settings from Wrappli, or take fewer).
+     */
+    private fun needsNewApk(e: EditState, record: AppRecord): Boolean {
+        val r = e.record
+        if (e.isNewCopy || installedVersionCode(r.packageName) == 0L) return true
+        if (r.templateVersion != AppFactory.templateVersion(ctx)) return true
+        if (record.label != r.label || record.plainHttp != r.plainHttp || record.linkHandlers != r.linkHandlers) return true
+        if (!Uri.parse(record.startUrl).host.equals(Uri.parse(r.startUrl).host, ignoreCase = true)) return true
+        if (record.iconMaskable != r.iconMaskable || record.iconBackground != r.iconBackground || record.iconShape != r.iconShape ||
+            record.iconScale != r.iconScale || record.iconCutout != r.iconCutout || record.iconTint != r.iconTint ||
+            record.iconTintMode != r.iconTintMode
+        ) return true
+        // The launcher icon is drawn from the site's background color when the user chose none.
+        if (r.iconBackground == null && record.backgroundColor != r.backgroundColor) return true
+        val icon = AppStore.icon(ctx, r.packageName)
+        return e.iconPng?.let { icon == null || !it.contentEquals(icon) } ?: (icon != null)
+    }
+
+    /** Tells the app its settings changed; it fetches them from [ShellLinkProvider]. */
+    private fun sendSettings(pkg: String) {
+        runCatching {
+            ctx.sendBroadcast(Intent(SiteReports.ACTION_CONFIG).setClassName(pkg, SiteReports.READ_SITE_RECEIVER))
+        }
     }
 
     /** Android's "Open by default" page of the app, where the user lets it open the site's links. */

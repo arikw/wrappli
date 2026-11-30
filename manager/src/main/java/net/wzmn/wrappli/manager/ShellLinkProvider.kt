@@ -31,7 +31,9 @@ class ShellLinkProvider : ContentProvider() {
         val record = AppStore.get(ctx, caller) ?: return null
         return when (method) {
             "report" -> extras?.let { report(ctx, caller, record, it) }
-            "status" -> { AppUsage.opened(ctx, record.packageName); status(ctx, record) }
+            "status" -> { AppUsage.opened(ctx, record.packageName); status(ctx, record).apply { putString("config", AppFactory.liveConfig(ctx, record)) } }
+            // Settings that need no new APK, after Wrappli told the app they changed.
+            "config" -> Bundle().apply { putString("config", AppFactory.liveConfig(ctx, record)) }
             "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
             "ignore" -> ignore(ctx, record)
             "adblock" -> adBlock(ctx)
