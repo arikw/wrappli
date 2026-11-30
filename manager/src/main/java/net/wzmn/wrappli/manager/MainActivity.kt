@@ -931,11 +931,15 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
             val dirty = e.label.trim() != r.label || e.startUrl.trim() != r.startUrl || e.iconChanged || e.iconMaskable != r.iconMaskable ||
                 CssColor.parse(e.iconBgHex) != r.iconBackground || e.iconShape != r.iconShape || e.iconScale != r.iconScale ||
                 e.iconCutout != r.iconCutout || CssColor.parse(e.iconTintHex) != r.iconTint || e.iconTintMode != r.iconTintMode ||
-                e.linkHandlers != r.linkHandlers || e.plainHttp != r.plainHttp || (e.reset - Field.COLOR).isNotEmpty()
+                e.linkHandlers != r.linkHandlers || e.plainHttp != r.plainHttp || (e.reset - Field.COLOR).isNotEmpty() ||
+                e.askApp || e.newSiteIcon != null || e.site != r.site
             var confirmOrigin by remember { mutableStateOf(false) }
+            // Back without saving is a discard: asked first when something changed.
+            var confirmLeave by remember { mutableStateOf(false) }
+            val leave = { if (live && dirty) confirmLeave = true else page = SettingsPage.MAIN }
             val save = { if (origin(e.startUrl.trim()) != origin(r.startUrl)) confirmOrigin = true else c.saveEdit() }
             SettingsFrame(
-                SettingsPage.DETAILS.title, onBack = { page = SettingsPage.MAIN },
+                SettingsPage.DETAILS.title, onBack = leave,
                 note = if (live) "Android reads these from the app itself: saving them installs the app again, which keeps its data and sign-ins, and the app opens again." else null,
                 menu = { close ->
                     DropdownMenuItem(text = { Text("Choose icon…") }, onClick = { close(); pickIcon() })
@@ -977,6 +981,16 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     },
                     confirmButton = { TextButton(onClick = { confirmOrigin = false; c.saveEdit() }) { Text("Change") } },
                     dismissButton = { TextButton(onClick = { confirmOrigin = false }) { Text("Cancel") } },
+                )
+            }
+            if (confirmLeave) {
+                AlertDialog(
+                    // Outside or Back: stay on the page, nothing lost.
+                    onDismissRequest = { confirmLeave = false },
+                    title = { Text("Discard changes?") },
+                    text = { Text("The changes on this page were not saved.") },
+                    confirmButton = { TextButton(onClick = { confirmLeave = false; c.discardDetails(e); page = SettingsPage.MAIN }) { Text("Discard") } },
+                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep editing") } },
                 )
             }
         }

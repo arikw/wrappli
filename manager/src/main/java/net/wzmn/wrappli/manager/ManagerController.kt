@@ -581,6 +581,31 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         }
         updateEditPreview(e)
     }
+    /** Leaving "App details" without saving: its fields go back to the app as saved. */
+    fun discardDetails(e: EditState) {
+        val r = e.record
+        e.label = r.label
+        e.startUrl = r.startUrl
+        e.iconPng = AppStore.icon(ctx, r.packageName)
+        e.iconChanged = false
+        e.iconMaskable = r.iconMaskable
+        e.iconBgHex = r.iconBackground?.let(CssColor::toHex).orEmpty()
+        e.iconShape = r.iconShape
+        e.iconScale = r.iconScale
+        e.iconCutout = r.iconCutout
+        e.iconTintHex = r.iconTint?.let(CssColor::toHex).orEmpty()
+        e.iconTintMode = r.iconTintMode
+        e.linkHandlers = r.linkHandlers
+        e.plainHttp = r.plainHttp
+        e.reset = e.reset.filter { it == Field.COLOR }.toSet()
+        e.site = r.site
+        e.siteBackground = r.backgroundColor
+        e.newSiteIcon = null
+        e.askApp = false
+        message = ""
+        updateEditPreview(e)
+    }
+
     fun resetIconBackground(e: EditState) { e.iconBgHex = ""; updateEditPreview(e) }
     fun resetIcon(e: EditState) {
         e.iconPng = e.siteIcon ?: return
