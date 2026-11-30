@@ -31,6 +31,9 @@
     <string name="push_channel">התראות מהאתר</string>
     <string name="perm_allow">לאפשר</string>
     <string name="reader_view">תצוגת קריאה</string>
+    <string name="find_in_page">חיפוש בדף</string>
+    <string name="find_previous">התוצאה הקודמת</string>
+    <string name="find_next">התוצאה הבאה</string>
     <string name="reader_failed">לא נמצאה כתבה בדף הזה.</string>
     <string name="text_smaller">טקסט קטן יותר</string>
     <string name="text_larger">טקסט גדול יותר</string>

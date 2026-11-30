@@ -81,6 +81,9 @@
     <string name="push_channel">Notifications from the site</string>
     <string name="perm_allow">Allow</string>
     <string name="reader_view">Reader view</string>
+    <string name="find_in_page">Find in page</string>
+    <string name="find_previous">Previous match</string>
+    <string name="find_next">Next match</string>
     <string name="reader_failed">Could not find an article on this page.</string>
     <string name="text_smaller">Smaller text</string>
     <string name="text_larger">Larger text</string>

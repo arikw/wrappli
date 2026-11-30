@@ -26,6 +26,7 @@ object TemplateNotes {
         Note(12, "Ads and trackers can be blocked (in Wrappli: Ad blocking). Each app can turn it off for its site in its menu."),
         Note(13, "A long press on text selects it, also next to a picture: the picture's menu no longer comes up instead."),
         Note(14, "Selected text can be searched on the web, and sent to other apps (Translate…), as in the browser."),
+        Note(15, "Find in page, in the menu: looks for words on the page you are reading, match by match."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

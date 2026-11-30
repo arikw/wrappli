@@ -7,6 +7,7 @@ object PageMenu {
     val ITEMS = listOf(
         Item(R.string.reload, R.drawable.ic_refresh),
         Item(R.string.reader_view, R.drawable.ic_reader),
+        Item(R.string.find_in_page, R.drawable.ic_search),
         Item(R.string.copy_link, R.drawable.ic_copy),
         Item(R.string.share_page, R.drawable.ic_share),
         Item(R.string.open_in_browser, R.drawable.ic_open_in_new),
@@ -23,6 +24,7 @@ object PageMenu {
     val POPUP_ITEMS = listOf(
         Item(R.string.reload, R.drawable.ic_refresh),
         Item(R.string.reader_view, R.drawable.ic_reader),
+        Item(R.string.find_in_page, R.drawable.ic_search),
         Item(R.string.copy_link, R.drawable.ic_copy),
         Item(R.string.share_page, R.drawable.ic_share),
         Item(R.string.open_in_browser, R.drawable.ic_open_in_new),

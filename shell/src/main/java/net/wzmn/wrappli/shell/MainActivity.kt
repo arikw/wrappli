@@ -82,6 +82,8 @@ open class MainActivity : Activity() {
     @Volatile private var pageHost: String? = null
     /** Reader view was opened from the pop-up: a link in the article opens there. */
     private var readerInPopup = false
+    private lateinit var find: FindInPage
+    private val findOpen: Boolean get() = ::find.isInitialized && find.isOpen
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
@@ -165,6 +167,7 @@ open class MainActivity : Activity() {
             setLightBars(isLight(color))
         }
         setContentView(root)
+        find = FindInPage(this, root, ::updateBackCallback)
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl)
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
@@ -389,6 +392,7 @@ open class MainActivity : Activity() {
             R.string.site_permissions -> sitePermissions.showList()
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
+            R.string.find_in_page -> find.open(popups.webView ?: web)
             R.string.reader_view -> { readerInPopup = popups.webView != null; Reader.open(this, popups.webView ?: web, REQUEST_READER) }
         }
     }
@@ -649,7 +653,7 @@ open class MainActivity : Activity() {
     private fun updateBackCallback() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val dispatcher = onBackInvokedDispatcher
-        if (fullscreen.isOn || web.canGoBack() || popups.isOpen) {
+        if (fullscreen.isOn || findOpen || web.canGoBack() || popups.isOpen) {
             if (backCallback == null) {
                 backCallback = OnBackInvokedCallback { goBack() }.also {
                     dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
@@ -663,13 +667,14 @@ open class MainActivity : Activity() {
 
     private fun goBack() {
         if (fullscreen.isOn) fullscreen.hide()
+        else if (findOpen) find.close()
         else if (!popups.back()) web.goBack()
         updateBackCallback()
     }
 
     @Deprecated("Used only below Android 13")
     override fun onBackPressed() {
-        if (fullscreen.isOn || popups.isOpen || web.canGoBack()) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (fullscreen.isOn || findOpen || popups.isOpen || web.canGoBack()) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     // ---- long press on a link or an image: a menu, as in a browser ----
