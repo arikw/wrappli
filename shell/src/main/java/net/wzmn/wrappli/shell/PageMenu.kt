@@ -6,10 +6,12 @@ object PageMenu {
 
     val ITEMS = listOf(
         Item(R.string.reload, R.drawable.ic_refresh),
+        Item(R.string.reader_view, R.drawable.ic_reader),
         Item(R.string.copy_link, R.drawable.ic_copy),
         Item(R.string.share_page, R.drawable.ic_share),
         Item(R.string.open_in_browser, R.drawable.ic_open_in_new),
         Item(R.string.home, R.drawable.ic_home),
+        Item(R.string.text_and_zoom, R.drawable.ic_text_size),
         Item(R.string.site_permissions, R.drawable.ic_lock),
         Item(R.string.manage, R.drawable.ic_settings),
     )
@@ -17,7 +19,19 @@ object PageMenu {
     /** First in the menu while the manager offers an update. */
     val UPDATE = Item(R.string.update_app, R.drawable.ic_upgrade)
 
+    /** The pop-up window's menu (a page of another site over the app). */
+    val POPUP_ITEMS = listOf(
+        Item(R.string.reload, R.drawable.ic_refresh),
+        Item(R.string.reader_view, R.drawable.ic_reader),
+        Item(R.string.copy_link, R.drawable.ic_copy),
+        Item(R.string.share_page, R.drawable.ic_share),
+        Item(R.string.open_in_browser, R.drawable.ic_open_in_new),
+        Item(R.string.text_and_zoom, R.drawable.ic_text_size),
+    )
+
     /** On/off items, after a divider. */
+    /** Only while the manager's ad blocking is on. */
+    val BLOCK_ADS = Item(R.string.block_ads, R.drawable.ic_shield)
     val SHOW_ADDRESS = Item(R.string.show_address, R.drawable.ic_link)
     val PULL_TO_REFRESH = Item(R.string.pull_to_refresh, R.drawable.ic_arrow_downward)
     /** Off: the bar goes and the floating menu button ([MenuTab]) takes its place. */

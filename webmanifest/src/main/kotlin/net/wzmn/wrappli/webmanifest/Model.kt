@@ -35,6 +35,8 @@ data class PageInfo(
     val siteName: String? = null,
     /** A bot check in front of the site (Cloudflare "Just a moment…"): nothing on it is the site's. */
     val blocked: Boolean = false,
+    /** A sign-in form ([PageMarks.SIGN_IN_SELECTORS]). */
+    val signIn: Boolean = false,
 ) {
     fun toJson(): Map<String, Any?> = mapOf(
         "url" to url, "title" to title, "themeColor" to themeColor, "manifest" to manifestUrl,

@@ -63,6 +63,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- Reader view: the page's article alone (Reader.kt). -->
+        <activity
+            android:name="net.wzmn.wrappli.shell.ReaderActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:exported="false" />
+
         <!-- A new window of the site (a link opened in a new window, on the same site): another
              screen over the main one, same settings. Back past its first page returns. -->
         <activity

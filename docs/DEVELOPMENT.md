@@ -76,6 +76,24 @@ WebView has neither the Notification API nor Web Push, so the apps provide them:
 - The manager's **Notifications** screen lists the registrations; "Stop" ends one and blocks the
   site in that app.
 
+## Ad blocking, reader view, zoom
+
+- **Ad blocking** is off until the user turns it on in the manager (`AdBlock`). The lists are the ones
+  RethinkDNS offers: its public catalog (`serverless-dns/blocklists`, `config.json`) names each list
+  and where it is published; the chosen lists are downloaded only on turn-on, on "Choose lists" and on
+  "Update now". Domain lists (hosts, domains, wildcard, plain `||domain^`) become `domains.bin`
+  (`DomainSet`: sorted 64-bit hashes, looked up for the host and every domain above it); EasyList's
+  page rules (and its list for the phone's language) become `filters.txt` (`AdFilters`, the part of
+  the Adblock Plus syntax a WebView can use). `ShellLinkProvider` hands both files to the apps as
+  read-only descriptors; an app maps the domains and parses the rules once per run, refuses matching
+  requests in `shouldInterceptRequest` and hides ad boxes with a style sheet (shell `AdBlocker`). The
+  app's own site is never blocked by a domain list; each app can turn blocking off in its menu.
+- **Reader view** (shell `Reader`) runs Mozilla's Readability (`assets/reader/`, Apache-2.0) on a copy
+  of the page and shows the article in `ReaderActivity`, a WebView without scripts.
+- **Text and zoom** (shell `TextAndZoom`): text size per app, pinch to zoom always on, and "Force
+  allow zoom", which takes `user-scalable` / `maximum-scale` out of the viewport and lets one-way
+  `touch-action` areas pinch too.
+
 ## Build
 
 Builds run in a container (`docker/builder.Containerfile`: a JDK and the Android command-line

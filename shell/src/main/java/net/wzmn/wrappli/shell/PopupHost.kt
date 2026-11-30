@@ -52,9 +52,14 @@ class PopupHost(
     private val sslError: (WebView, android.webkit.SslErrorHandler, android.net.http.SslError, String?) -> Unit = { _, h, _, _ -> h.cancel() },
     /** Pull to refresh is on in this app (the page menu's switch), as on the main page. */
     private val pullToRefresh: () -> Boolean = { true },
+    /** The bar's ⋮: the page menu for the pop-up's page, under [anchor]. */
+    private val showMenu: (View) -> Unit = {},
 ) {
     private var container: View? = null
     private var popup: WebView? = null
+
+    /** The open pop-up's page, if any. */
+    val webView: WebView? get() = popup
 
     val isOpen: Boolean get() = popup != null
 
@@ -224,6 +229,7 @@ class PopupHost(
             addView(button(R.drawable.ic_open_in_new, fg, activity.getString(R.string.open_in_browser)) {
                 (web.url?.takeIf { it.startsWith("http") }?.let(Uri::parse) ?: upgradedFrom ?: requested)?.let(openExternally)
             })
+            addView(button(R.drawable.ic_more_vert, fg, activity.getString(R.string.page_menu)) { showMenu(it) })
             addView(button(R.drawable.ic_close, fg, activity.getString(R.string.close)) { close() })
         }
         box = LinearLayout(activity).apply {
@@ -272,14 +278,14 @@ class PopupHost(
         } else remove()
     }
 
-    private fun button(icon: Int, color: Int, description: String, onClick: () -> Unit) =
+    private fun button(icon: Int, color: Int, description: String, onClick: (View) -> Unit) =
         android.widget.ImageButton(activity).apply {
             setImageResource(icon)
             imageTintList = android.content.res.ColorStateList.valueOf(color)
             background = activity.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless))
                 .let { a -> try { a.getDrawable(0) } finally { a.recycle() } }
             contentDescription = description
-            setOnClickListener { onClick() }
+            setOnClickListener { onClick(it) }
         }.let { v -> v.also { it.layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)) } }
 
     private companion object {

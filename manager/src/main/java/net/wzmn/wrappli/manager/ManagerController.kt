@@ -35,6 +35,9 @@ class Shared(val name: String?, val picture: Uri?)
 
 class Draft(val inputUrl: String) {
     var fetching by mutableStateOf(true)
+    /** The reading's current step (a known longest wait shows as a progress bar), and since when. */
+    var step by mutableStateOf<SiteFetcher.Step?>(null)
+    var stepSince by mutableStateOf(0L)
     /** Set when the manager could not read the site. */
     var fetchError by mutableStateOf<String?>(null)
     /** The site sent the manager to another host (a sign-in page); the app reads it itself. */
@@ -56,6 +59,9 @@ class Draft(val inputUrl: String) {
     var iconBgHex by mutableStateOf("")
     var iconShape by mutableStateOf(IconShape.FULL)
     var iconScale by mutableFloatStateOf(1f)
+    var iconCutout by mutableStateOf(IconCutout.UNSET)
+    var iconTintHex by mutableStateOf("")
+    var iconTintMode by mutableStateOf(IconTintMode.FILL)
     var menuStyle by mutableStateOf(MenuStyle.HEADER)
     var desktop by mutableStateOf(false)
     var linkHandlers by mutableStateOf<List<LinkHandler>>(emptyList())
@@ -74,6 +80,9 @@ class EditState(val record: AppRecord, icon: ByteArray?, val copiedFrom: String?
     var iconBgHex by mutableStateOf(record.iconBackground?.let(CssColor::toHex).orEmpty())
     var iconShape by mutableStateOf(record.iconShape)
     var iconScale by mutableFloatStateOf(record.iconScale)
+    var iconCutout by mutableStateOf(record.iconCutout)
+    var iconTintHex by mutableStateOf(record.iconTint?.let(CssColor::toHex).orEmpty())
+    var iconTintMode by mutableStateOf(record.iconTintMode)
     var menuStyle by mutableStateOf(record.menuStyle)
     var desktop by mutableStateOf(record.desktop)
     var plainHttp by mutableStateOf(record.plainHttp)
@@ -122,6 +131,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         private set
     /** The Notifications screen is open. */
     var showNotifications by mutableStateOf(false)
+    var showAdBlock by mutableStateOf(false)
     /** Apps whose sites send notifications (the home screen's card). */
     var pushApps by mutableStateOf(0)
         private set
@@ -150,7 +160,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         scope.launch {
             val (a, p) = withContext(Dispatchers.IO) {
                 val records = AppStore.all(ctx)
-                val rows = records.map { r -> AppRow(r, isInstalled(r.packageName), iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale)) }
+                val rows = records.map { r -> AppRow(r, isInstalled(r.packageName), iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode)) }
                 val byPkg = records.associateBy { it.packageName }
                 // An app removed from the phone has nothing to update: its card waits until it is back.
                 val installedPkgs = rows.filter { it.installed }.map { it.record.packageName }.toSet()
@@ -163,7 +173,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                         AppStore.deletePending(ctx, u.packageName)
                         return@mapNotNull null
                     }
-                    PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale), changes)
+                    PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode), changes)
                 }
                 val current = AppFactory.templateVersion(ctx)
                 Triple(rows, pend, rows.filter { it.installed && it.record.templateVersion != current }.map { it.record })
@@ -189,8 +199,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     /** As the launcher will show it; without an icon, the template's own (what the app gets then). */
-    private fun iconPreview(png: ByteArray?, maskable: Boolean, bg: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f): Bitmap? =
-        (png?.let { Icons.launcherIcon(it, maskable, bg, shape, userBackground, scale) } ?: AppFactory.placeholderIcon(ctx))?.let { Icons.preview(it) }
+    private fun iconPreview(png: ByteArray?, maskable: Boolean, bg: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f, cutout: String = IconCutout.UNSET, tint: Int? = null, tintMode: String = IconTintMode.FILL): Bitmap? =
+        (png?.let { Icons.launcherIcon(it, maskable, bg, shape, userBackground, scale, cutout, tint, tintMode) } ?: AppFactory.placeholderIcon(ctx))?.let { Icons.preview(it) }
 
     // ---- new app ----
 
@@ -204,7 +214,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         message = ""
         scope.launch {
             try {
-                val site = SiteFetcher.fetch(ctx, uri.toString())
+                val site = SiteFetcher.fetch(ctx, uri.toString()) { st -> d.step = st; d.stepSince = System.currentTimeMillis() }
                 val m = site.metadata
                 d.label = m.label
                 d.siteLabel = m.label
@@ -276,7 +286,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val bg = CssColor.parse(d.iconBgHex) ?: d.backgroundColor
         val shape = d.iconShape
         val k = d.iconScale
-        scope.launch { d.preview = withContext(Dispatchers.Default) { iconPreview(png, maskable, bg, shape, d.iconBgHex.isNotEmpty(), k) } }
+        val cut = d.iconCutout
+        val tint = CssColor.parse(d.iconTintHex)
+        val tintMode = d.iconTintMode
+        scope.launch { d.preview = withContext(Dispatchers.Default) { iconPreview(png, maskable, bg, shape, d.iconBgHex.isNotEmpty(), k, cut, tint, tintMode) } }
     }
 
     fun createFromDraft() {
@@ -309,6 +322,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             iconBackground = CssColor.parse(d.iconBgHex),
             iconShape = d.iconShape,
             iconScale = d.iconScale,
+            iconCutout = d.iconCutout,
+            iconTint = CssColor.parse(d.iconTintHex),
+            iconTintMode = d.iconTintMode,
             menuStyle = d.menuStyle,
             desktop = d.desktop,
             linkHandlers = d.linkHandlers,
@@ -417,7 +433,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val maskable = e.iconMaskable
         val shape = e.iconShape
         val k = e.iconScale
-        scope.launch { e.preview = withContext(Dispatchers.Default) { iconPreview(png, maskable, bg, shape, e.iconBgHex.isNotEmpty(), k) } }
+        val cut = e.iconCutout
+        val tint = CssColor.parse(e.iconTintHex)
+        val tintMode = e.iconTintMode
+        scope.launch { e.preview = withContext(Dispatchers.Default) { iconPreview(png, maskable, bg, shape, e.iconBgHex.isNotEmpty(), k, cut, tint, tintMode) } }
     }
 
     /** An image the user picked; any format Android decodes. */
@@ -462,7 +481,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 message = "Reading the site…"
                 // The address in the form: it may have just been changed.
                 val address = UrlInput.normalize(e.startUrl, e.plainHttp)?.toString() ?: e.record.startUrl
-                val s = SiteFetcher.fetch(ctx, address)
+                val s = SiteFetcher.fetch(ctx, address) { st -> message = st.text + (st.maxMs?.let { " (up to ${it / 1000} s)" } ?: "") }
                 if (s.redirectedAway) {
                     // A sign-in page, not the site: the app reads it after you sign in there.
                     e.askApp = true
@@ -527,6 +546,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         e.siteIcon?.let { e.iconPng = it; e.iconChanged = true }
         e.iconBgHex = ""
         e.iconScale = 1f
+        e.iconCutout = IconCutout.UNSET
+        e.iconTintHex = ""
+        e.iconTintMode = IconTintMode.FILL
         e.reset = setOf(Field.LABEL, Field.COLOR, Field.ICON)
         updateEditPreview(e)
     }
@@ -556,6 +578,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             iconBackground = CssColor.parse(e.iconBgHex),
             iconShape = e.iconShape,
             iconScale = e.iconScale,
+            iconCutout = e.iconCutout,
+            iconTint = CssColor.parse(e.iconTintHex),
+            iconTintMode = e.iconTintMode,
             menuStyle = e.menuStyle,
             desktop = e.desktop,
             plainHttp = e.plainHttp,

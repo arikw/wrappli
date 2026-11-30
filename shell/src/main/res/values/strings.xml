@@ -80,4 +80,15 @@
     <string name="perm_notifications">notifications</string>
     <string name="push_channel">Notifications from the site</string>
     <string name="perm_allow">Allow</string>
+    <string name="reader_view">Reader view</string>
+    <string name="reader_failed">Could not find an article on this page.</string>
+    <string name="text_smaller">Smaller text</string>
+    <string name="text_larger">Larger text</string>
+    <string name="text_and_zoom">Text and zoom</string>
+    <string name="text_size">Text size</string>
+    <string name="force_zoom">Force allow zoom</string>
+    <string name="force_zoom_hint">Pinch to zoom even where the site blocks it.</string>
+    <string name="done">Done</string>
+    <string name="reset">Reset</string>
+    <string name="block_ads">Block ads</string>
 </resources>

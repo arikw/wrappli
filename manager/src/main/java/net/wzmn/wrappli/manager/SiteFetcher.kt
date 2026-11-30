@@ -44,10 +44,13 @@ object SiteFetcher {
     )
 
     /** [manifestMissed]: the page names a manifest that could not be read (refused, like a browser check). */
-    private class Read(val meta: SiteMetadata, val away: Boolean, val blocked: Boolean, val real: String?, val manifestMissed: Boolean = false)
+    private class Read(val meta: SiteMetadata, val away: Boolean, val blocked: Boolean, val real: String?, val manifestMissed: Boolean = false, val signIn: Boolean = false)
+
+    /** What the reading is doing now, for the screen: [maxMs] when its longest wait is known. */
+    class Step(val text: String, val maxMs: Long? = null)
 
     /** @throws IOException when the page cannot be loaded at all. */
-    suspend fun fetch(context: Context, url: String): FetchedSite {
+    suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}): FetchedSite {
         val ua = net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(WebSettings.getDefaultUserAgent(context))
         val plain = Source(
             page = { withContext(Dispatchers.IO) { get(url, ua, MAX_HTML, page = true) } },
@@ -61,10 +64,14 @@ object SiteFetcher {
         // read failed), a page on another host than asked (Radware sends to its own), or a
         // manifest that was refused. Named check pages (`blocked`) are only a backup.
         first.getOrNull()?.takeIf { !it.blocked && !it.manifestMissed && !it.away }?.let { return withIcon(context, it, plain) }
+        // Sent to a sign-in page on another site: a browser engine is not signed in either and would
+        // land on the same page (Yahoo Mail waited 25 s for nothing). The app reads its site itself.
+        first.getOrNull()?.takeIf { it.away && it.signIn && !it.blocked }?.let { return withIcon(context, it, plain) }
         // Refused or a browser check (Cloudflare's "Just a moment..."): a real browser engine
         // usually gets through where the manager's plain request does not. Also when only the
         // manifest was refused: the app would read it later and offer its icon as "new".
         Log.i("Wrappli", "$url: reading it with a hidden WebView")
+        onStep(Step("The site checks that this is a browser; waiting for it to let Wrappli in…", WebPageReader.TIMEOUT_MS))
         val reader = WebPageReader.open(context, url, ua)
             ?: return first.getOrThrow().let { withIcon(context, it, plain) }
         try {
@@ -123,9 +130,9 @@ object SiteFetcher {
         // Without a start_url the page's own address is used; after a redirect that is often a
         // one-time URL (Facebook's login hand-off with tracking codes). Keep what the user gave.
         if (manifest?.startUrl == null && finalUrl != url) {
-            return Read(meta.copy(startUrl = url, scope = UrlInput.siteRoot(android.net.Uri.parse(url))), away, page.blocked, real, missed)
+            return Read(meta.copy(startUrl = url, scope = UrlInput.siteRoot(android.net.Uri.parse(url))), away, page.blocked, real, missed, page.signIn)
         }
-        return Read(meta, away, page.blocked, real, missed)
+        return Read(meta, away, page.blocked, real, missed, page.signIn)
     }
 
     /** The same host, or the same host with and without `www.`. */

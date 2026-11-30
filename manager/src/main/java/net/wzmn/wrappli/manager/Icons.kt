@@ -70,11 +70,14 @@ object Icons {
      * @param scale size of the image, 1 = the usual size. Some "maskable" images keep the logo
      * small inside a wide margin of their own; a larger scale makes it bigger.
      */
-    fun launcherIcon(iconPng: ByteArray, maskable: Boolean, backgroundColor: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f): LauncherIcon? {
+    fun launcherIcon(iconPng: ByteArray, maskable: Boolean, backgroundColor: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f, cutout: String = IconCutout.UNSET, tint: Int? = null, tintMode: String = IconTintMode.FILL): LauncherIcon? {
         val decoded = BitmapFactory.decodeByteArray(iconPng, 0, iconPng.size) ?: return null
         // A background the user chose replaces the one drawn inside the image itself (a solid
         // frame around the logo, like a dark square), so the chosen color shows.
-        val src = if (userBackground && backgroundColor != null) removeBackground(decoded) else decoded
+        val removal = IconCutout.effective(cutout, userBackground && backgroundColor != null)
+        val cleared = if (removal != IconCutout.NONE) removeBackground(decoded, removal) else decoded
+        // "Icon image color overlay": the color blended into the image, its shape (alpha) kept.
+        val src = tint?.let { tinted(cleared, it or 0xff000000.toInt(), tintMode) } ?: cleared
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         val fg = Bitmap.createBitmap(LAYER, LAYER, Bitmap.Config.ARGB_8888)
         val bg = Bitmap.createBitmap(LAYER, LAYER, Bitmap.Config.ARGB_8888)
@@ -115,8 +118,8 @@ object Icons {
      * background the user picks (its own solid frame removed), so any tint is what the launcher
      * will show.
      */
-    fun pickerLayers(iconPng: ByteArray, maskable: Boolean, shape: String, scale: Float, px: Int = 192): PickerLayers? {
-        val image = launcherIcon(iconPng, maskable, CssColor.TRANSPARENT, shape, userBackground = true, scale = scale) ?: return null
+    fun pickerLayers(iconPng: ByteArray, maskable: Boolean, shape: String, scale: Float, px: Int = 192, cutout: String = IconCutout.UNSET, tint: Int? = null, tintMode: String = IconTintMode.FILL): PickerLayers? {
+        val image = launcherIcon(iconPng, maskable, CssColor.TRANSPARENT, shape, userBackground = true, scale = scale, cutout = cutout, tint = tint, tintMode = tintMode) ?: return null
         val blank = png(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
         val plate = launcherIcon(blank, false, 0xffffffff.toInt(), shape, userBackground = false) ?: return null
         return PickerLayers(preview(plate, px), preview(image, px))
@@ -195,17 +198,35 @@ object Icons {
      * Makes the image's own background transparent: the solid color around its border, and every
      * pixel of about that color reachable from the border (so the same color inside the logo
      * stays). Pixels on the logo's edge, half background, get part of the transparency and lose
-     * the background's tint. Returns [src] unchanged when the border is not one solid color.
+     * the background's tint. An image with its own shape (a rounded square on clear corners) counts
+     * too: its color is taken at the middle of each side. Returns [src] unchanged when there is no one
+     * solid color.
      */
-    fun removeBackground(src: Bitmap): Bitmap {
+    fun removeBackground(src: Bitmap, method: String = IconCutout.AUTO): Bitmap {
         val w = src.width; val h = src.height
-        if (w < 3 || h < 3) return src
+        if (w < 3 || h < 3 || method == IconCutout.NONE) return src
         val px = IntArray(w * h).also { src.getPixels(it, 0, w, 0, 0, w, h) }
         val border = ArrayList<Int>()
         for (x in 0 until w) { border += x; border += (h - 1) * w + x }
         for (y in 1 until h - 1) { border += y * w; border += y * w + w - 1 }
-        val opaque = border.filter { (px[it] ushr 24) >= 230 }
-        if (opaque.size < border.size * 0.9) return src
+        // The background's color: from the whole border; or, when the image has its own shape (a
+        // rounded square with clear corners and margin, Yahoo's), from the middle half of each side,
+        // at the first solid pixel looking inward. The fill then starts from those pixels.
+        val middles = ArrayList<Int>()
+        fun inward(start: Int, step: Int, limit: Int) {
+            var i = start
+            repeat(limit) { if ((px[i] ushr 24) >= 230) { middles += i; return }; i += step }
+        }
+        for (x in w / 4 until w - w / 4) { inward(x, w, h / 4); inward((h - 1) * w + x, -w, h / 4) }
+        for (y in h / 4 until h - h / 4) { inward(y * w, 1, w / 4); inward(y * w + w - 1, -1, w / 4) }
+        val wholeBorder = border.count { (px[it] ushr 24) >= 230 } >= border.size * 0.9
+        val samples = when (method) {
+            IconCutout.EDGES -> if (wholeBorder) border else return src
+            IconCutout.SIDES -> middles
+            else -> if (wholeBorder) border else middles
+        }
+        val opaque = samples.filter { (px[it] ushr 24) >= 230 }
+        if (opaque.size < samples.size * 0.9 || opaque.size < (w + h) / 2) return src
         val bg = intArrayOf(
             opaque.sumOf { (px[it] shr 16) and 0xff } / opaque.size,
             opaque.sumOf { (px[it] shr 8) and 0xff } / opaque.size,
@@ -215,16 +236,21 @@ object Icons {
             val dr = ((c shr 16) and 0xff) - bg[0]; val dg = ((c shr 8) and 0xff) - bg[1]; val db = (c and 0xff) - bg[2]
             return Math.sqrt((dr * dr + dg * dg + db * db).toDouble()).toInt()
         }
-        if (opaque.count { dist(px[it]) < SOLID } < border.size * 0.9) return src
+        if (opaque.count { dist(px[it]) < SOLID } < samples.size * 0.9) return src
 
         val seen = BooleanArray(w * h)
         val queue = IntArray(w * h)
         var head = 0; var tail = 0
-        for (i in border) if (!seen[i] && dist(px[i]) < EDGE) { seen[i] = true; queue[tail++] = i }
+        for (i in samples) if (!seen[i] && (px[i] ushr 24) >= 230 && dist(px[i]) < EDGE) { seen[i] = true; queue[tail++] = i }
         while (head < tail) {
             val i = queue[head++]
             val c = px[i]
             val d = dist(c)
+            if ((c ushr 24) < 230) {
+                // The soft edge of the image's own shape: clear if it is the background's color; it leads nowhere.
+                if (d < EDGE) px[i] = 0
+                continue
+            }
             if (d < SOLID) {
                 px[i] = 0
             } else {
@@ -236,13 +262,34 @@ object Icons {
             }
             val x = i % w; val y = i / w
             for (n in intArrayOf(if (x > 0) i - 1 else -1, if (x < w - 1) i + 1 else -1, if (y > 0) i - w else -1, if (y < h - 1) i + w else -1)) {
-                if (n >= 0 && !seen[n] && dist(px[n]) < EDGE) { seen[n] = true; queue[tail++] = n }
+                if (n >= 0 && !seen[n] && (px[n] ushr 24) > 0 && dist(px[n]) < EDGE) { seen[n] = true; queue[tail++] = n }
             }
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
     private const val SOLID = 28
     private const val EDGE = 90
+
+    private fun tinted(b: Bitmap, color: Int, mode: String): Bitmap {
+        val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val blend = when (mode) {
+            IconTintMode.MULTIPLY -> android.graphics.BlendMode.MULTIPLY
+            IconTintMode.SCREEN -> android.graphics.BlendMode.SCREEN
+            IconTintMode.OVERLAY -> android.graphics.BlendMode.OVERLAY
+            IconTintMode.COLOR -> android.graphics.BlendMode.COLOR
+            else -> null
+        }
+        if (blend == null) {
+            canvas.drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN) })
+            return out
+        }
+        // The color over the image (the blend fills clear pixels too), then the image's own
+        // transparency put back.
+        canvas.drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = android.graphics.BlendModeColorFilter(color, blend) })
+        canvas.drawBitmap(b, 0f, 0f, Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) })
+        return out
+    }
 
     /** The opposite color: each channel inverted (white ↔ black, blue ↔ orange). */
     fun inverse(c: Int): Int = (c xor 0x00ffffff) or 0xff000000.toInt()

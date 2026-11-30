@@ -35,8 +35,8 @@ class HeaderBar(
     appName: String,
     color: Int?,
     private val onItem: (Int) -> Unit,
-    /** On/off items shown after the divider, besides "Show address". */
-    private val toggles: List<Toggle> = emptyList(),
+    /** On/off items shown after the divider, besides "Show address" (asked each time the menu opens). */
+    private val toggles: () -> List<Toggle> = { emptyList() },
 ) {
     class Toggle(val item: PageMenu.Item, val isOn: () -> Boolean, val set: (Boolean) -> Unit)
 
@@ -119,6 +119,7 @@ class HeaderBar(
     }
 
     private fun showMenu(anchor: View) {
+        val toggles = toggles()
         val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS + null + PageMenu.SHOW_ADDRESS + toggles.map { it.item }
         PageMenuPopup(activity).show(
             anchor, rows,

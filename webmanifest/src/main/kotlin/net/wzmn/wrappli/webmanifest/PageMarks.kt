@@ -17,10 +17,27 @@ object PageMarks {
      */
     val BOT_CHECK_SELECTORS = listOf(
         "script[src*=\"/cdn-cgi/challenge-platform/\"]",
-        "#challenge-form",
+        // Cloudflare's older check: its form posts to a "__cf_chl" address. The id alone is not
+        // enough: Yahoo's sign-in form is "challenge-form" too.
+        "form#challenge-form[action*=\"__cf_chl\"]",
         "#cf-challenge-running",
         "script[src*=\"ddos-guard\"]",
         "script[src*=\"perfdrive.com\"]",
+    )
+
+    /**
+     * A sign-in form (a password, or a username field as on the first step of many sign-ins): a
+     * page the site sent us to because we are not signed in. Used only for a page on another site
+     * than the one asked for, so a newsletter's email field elsewhere does not matter. A browser engine without the user's
+     * sign-in would land there too.
+     */
+    val SIGN_IN_SELECTORS = listOf(
+        "input[type=\"password\"]",
+        "input[autocomplete*=\"username\"]",
+        "input[autocomplete*=\"current-password\"]",
+        // Without autocomplete hints (Yahoo's first step): the usual names of a sign-in field.
+        "input[name=\"username\"]", "input[id=\"username\"]", "input[name=\"login\"]",
+        "input[type=\"email\"]", "input[name=\"email\"]",
     )
 
     /** Titles of bot-check pages (lowercase, the start of the title): checked too, as some have no other mark. */

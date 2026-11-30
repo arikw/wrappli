@@ -34,5 +34,9 @@ Wrappli uses libraries under licenses compatible with GPL-3.0:
 | jsoup | MIT |
 | Bouncy Castle | MIT-style (Bouncy Castle License) |
 | AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines | Apache-2.0 |
+| Readability (Mozilla), in each app for Reader view | Apache-2.0 |
+
+Ad-blocking lists are not part of Wrappli: each phone downloads them from their authors, through
+RethinkDNS's public catalog (MPL-2.0), and EasyList (GPL-3.0 / CC BY-SA 3.0).
 
 These keep their own licenses; dual licensing covers only Wrappli's own code.

@@ -374,12 +374,13 @@ object WebPush {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val id = if (tag.isNotEmpty()) tag.hashCode() else (System.currentTimeMillis() and 0x7fffffff).toInt()
         val builder = Notification.Builder(ctx, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(NotificationIcon.get(ctx))
             .setContentTitle(title.ifEmpty { config.name })
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        NotificationIcon.color?.let(builder::setColor)
         if (n["silent"] == true) builder.setOnlyAlertOnce(true)
         (n["icon"] as? String)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { icon ->
             runCatching {

@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,6 +74,7 @@ import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,6 +124,8 @@ class MainActivity : ComponentActivity() {
                     val edit = controller.edit
                     if (controller.showNotifications) {
                         NotificationsScreen(controller) { controller.showNotifications = false }
+                    } else if (controller.showAdBlock) {
+                        AdBlockScreen { controller.showAdBlock = false }
                     } else if (draft != null) {
                         BackHandler { controller.cancelDraft() }
                         DraftScreen(controller, draft)
@@ -240,6 +245,7 @@ private fun HomeScreen(c: ManagerController) {
     }
 
     Box(Modifier.fillMaxSize()) {
+        val pushApps = livePushApps(c)
         LazyColumn(
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp),
             state = list,
@@ -261,6 +267,8 @@ private fun HomeScreen(c: ManagerController) {
                                     enabled = !c.busy, onClick = { menu = false; openFrom.launch(arrayOf("*/*")) })
                                 DropdownMenuItem(text = { Text("Notifications…") }, leadingIcon = { Icon(UiIcons.Bell, null) },
                                     onClick = { menu = false; c.showNotifications = true })
+                                DropdownMenuItem(text = { Text("Ad blocking…") }, leadingIcon = { Icon(UiIcons.Shield, null) },
+                                    onClick = { menu = false; c.showAdBlock = true })
                                 DropdownMenuItem(text = { Text("Theme…") }, leadingIcon = { Icon(UiIcons.Theme, null) },
                                     onClick = { menu = false; themeDialog = true })
                             }
@@ -319,7 +327,8 @@ private fun HomeScreen(c: ManagerController) {
                 }
             }
 
-            if (c.pushApps > 0) {
+            // Counted again whenever a registration changes ("Stop" on the Notifications screen).
+            if (pushApps > 0) {
                 item(key = "push") { NotificationsCard(c) }
             }
 
@@ -346,7 +355,15 @@ private fun HomeScreen(c: ManagerController) {
 
 /** Apps whose sites send notifications: how many, and whether Wrappli is listening. Opens the screen. */
 @Composable
+private fun livePushApps(c: ManagerController): Int {
+    val ctx = LocalContext.current
+    val changes by MozillaPush.changes.collectAsState()
+    return remember(changes, c.pushApps) { MozillaPush.registrations(ctx).filter { it.endpoint != null }.map { it.app }.distinct().size }
+}
+
+@Composable
 private fun NotificationsCard(c: ManagerController) {
+    val apps = livePushApps(c)
     val ctx = LocalContext.current
     val connection by MozillaPush.connection.collectAsState()
     val on = MozillaPush.enabled(ctx)
@@ -359,7 +376,7 @@ private fun NotificationsCard(c: ManagerController) {
             Icon(if (on) UiIcons.Bell else UiIcons.BellOff, contentDescription = null)
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (c.pushApps == 1) "Notifications from 1 app" else "Notifications from ${c.pushApps} apps",
+                    if (apps == 1) "Notifications from 1 app" else "Notifications from $apps apps",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
@@ -367,6 +384,7 @@ private fun NotificationsCard(c: ManagerController) {
                         !on -> "Listening is off"
                         !PushListenerService.mayRunInBackground(ctx) -> "Android may stop listening. Tap to fix."
                         connection == MozillaPush.Connection.CONNECTED -> "Listening"
+                        connection == MozillaPush.Connection.OFF -> "Not listening"
                         else -> "Connecting…"
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -546,6 +564,21 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
 
 @Composable
 private fun DraftScreen(c: ManagerController, d: Draft) {
+    var iconScreen by rememberSaveable { mutableStateOf(false) }
+    if (iconScreen && d.iconPng != null) {
+        IconScreen(d.preview, onBack = { iconScreen = false }) {
+            val siteColors = listOfNotNull(d.siteTheme, d.backgroundColor)
+            val logo = remember(d.iconPng) { d.iconPng?.let(Icons::logoColors).orEmpty() }
+            ColorField("Icon background", d.iconBgHex.ifEmpty { CssColor.toHex(d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
+                { d.iconBgHex = it; c.updateDraftPreview(d) }, siteColors, logoColors = logo,
+                icon = iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, d.backgroundColor, d.iconCutout, CssColor.parse(d.iconTintHex), d.iconTintMode))
+            IconSizeSlider(d.iconScale, { d.iconScale = it }) { c.updateDraftPreview(d) }
+            IconShapeChoice(d.iconShape) { d.iconShape = it; c.updateDraftPreview(d) }
+            IconCutoutChoice(d.iconCutout, d.iconBgHex.isNotEmpty()) { d.iconCutout = it; c.updateDraftPreview(d) }
+            IconTintField(d.iconTintHex, d.iconTintMode, logo, { d.iconTintMode = it; c.updateDraftPreview(d) }) { d.iconTintHex = it; c.updateDraftPreview(d) }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("New app", onBack = { c.cancelDraft() })
         Column(
@@ -553,10 +586,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (d.fetching) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                    Text("Reading ${d.inputUrl}…")
-                }
+                ReadingProgress(d)
                 return@Column
             }
             if (d.redirectedAway && d.fetchError == null) {
@@ -579,7 +609,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                     )
                 }
             }
-            IconAndName(d.preview, d.label, { d.label = it }, onIconClick = null)
+            IconAndName(d.preview, d.label, { d.label = it }, onIconClick = if (d.iconPng != null) ({ iconScreen = true }) else null)
             OutlinedTextField(
                 value = d.startUrl, onValueChange = { d.startUrl = it }, label = { Text("Address") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -590,14 +620,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             val logo = remember(d.iconPng) { d.iconPng?.let(Icons::logoColors).orEmpty() }
             // Without its own color the app shows the background color there; show what the user sees.
             ColorField("App color", d.themeHex.ifEmpty { d.backgroundColor?.let(CssColor::toHex).orEmpty() }, { d.themeHex = it }, siteColors, logoColors = logo)
-            if (d.iconPng != null) {
-                ColorField("Icon background", d.iconBgHex.ifEmpty { CssColor.toHex(d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
-                    { d.iconBgHex = it; c.updateDraftPreview(d) }, siteColors, logoColors = logo,
-                    icon = iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, d.backgroundColor))
-                IconSizeSlider(d.iconScale, { d.iconScale = it }) { c.updateDraftPreview(d) }
-                IconShapeChoice(d.iconShape) { d.iconShape = it; c.updateDraftPreview(d) }
-            }
-            DesktopSwitch(d.desktop) { d.desktop = it }
+            if (d.iconPng != null) IconRow(d.preview) { iconScreen = true }
         }
         if (!d.fetching) {
             Button(
@@ -615,6 +638,26 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
         if (uri != null) c.setCustomIcon(e, uri)
     }
     val pickIcon = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    var iconScreen by rememberSaveable { mutableStateOf(false) }
+    if (iconScreen) {
+        IconScreen(e.preview, onBack = { iconScreen = false }, actions = {
+            OutlinedButton(onClick = pickIcon) { Text("Choose image…") }
+            if (e.iconIsOwn) OutlinedButton(onClick = { c.resetIcon(e) }) { Text("Site's icon") }
+        }) {
+            val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
+            val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
+            // Show the color actually drawn behind the icon, default included.
+            ColorField("Icon background", e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
+                { e.iconBgHex = it; c.updateEditPreview(e) }, siteColors, logoColors = logo,
+                onReset = if (e.iconBgIsOwn) ({ c.resetIconBackground(e) }) else null,
+                icon = iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, e.siteBackground, e.iconCutout, CssColor.parse(e.iconTintHex), e.iconTintMode))
+            IconSizeSlider(e.iconScale, { e.iconScale = it }) { c.updateEditPreview(e) }
+            IconShapeChoice(e.iconShape) { e.iconShape = it; c.updateEditPreview(e) }
+            IconCutoutChoice(e.iconCutout, e.iconBgHex.isNotEmpty()) { e.iconCutout = it; c.updateEditPreview(e) }
+            IconTintField(e.iconTintHex, e.iconTintMode, logo, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(if (e.isNewCopy) "New copy" else "Edit app", onBack = onBack) { close ->
             DropdownMenuItem(text = { Text("Choose icon…") }, onClick = { close(); pickIcon() })
@@ -627,7 +670,7 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
         ) {
             if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
             IconAndName(
-                e.preview, e.label, { e.label = it; e.reset -= Field.LABEL }, onIconClick = pickIcon,
+                e.preview, e.label, { e.label = it; e.reset -= Field.LABEL }, onIconClick = { iconScreen = true },
                 onLabelReset = if (e.labelIsOwn) ({ c.resetLabel(e) }) else null,
                 onIconReset = if (e.iconIsOwn) ({ c.resetIcon(e) }) else null,
             )
@@ -644,13 +687,7 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
             val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
             ColorField("App color", e.themeHex.ifEmpty { e.siteBackground?.let(CssColor::toHex).orEmpty() }, { e.themeHex = it; e.reset -= Field.COLOR }, siteColors, logoColors = logo,
                 onReset = if (e.colorIsOwn) ({ c.resetColor(e) }) else null)
-            // Show the color actually drawn behind the icon, default included.
-            ColorField("Icon background", e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
-                { e.iconBgHex = it; c.updateEditPreview(e) }, siteColors, logoColors = logo,
-                onReset = if (e.iconBgIsOwn) ({ c.resetIconBackground(e) }) else null,
-                icon = iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, e.siteBackground))
-            IconSizeSlider(e.iconScale, { e.iconScale = it }) { c.updateEditPreview(e) }
-            IconShapeChoice(e.iconShape) { e.iconShape = it; c.updateEditPreview(e) }
+            IconRow(e.preview) { iconScreen = true }
             DesktopSwitch(e.desktop) { e.desktop = it }
             PlainHttpChoice(e.plainHttp) { e.plainHttp = it }
             LinkTypes(e.linkHandlers, android.net.Uri.parse(e.startUrl).host) { e.linkHandlers = it }
@@ -660,11 +697,12 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
             SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", e.pictureInPicture) { e.pictureInPicture = it }
             SectionLabel("Site permissions")
             Text(
-                "Each site asks the first time, and you decide for that site only. Turn a kind off here and no site in this app can even ask.",
+                "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             for ((kind, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")) {
-                SwitchRow(label, null, kind !in e.blockedPermissions) { on ->
+                val mayAsk = kind !in e.blockedPermissions
+                SwitchRow(label, if (mayAsk) "Ask when a site needs it" else "Blocked: sites cannot ask", mayAsk) { on ->
                     e.blockedPermissions = if (on) e.blockedPermissions - kind else e.blockedPermissions + kind
                 }
             }
@@ -702,6 +740,30 @@ private fun AppIdRow(id: String) {
             // Android 13 and later show their own note when something is copied.
             if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
         }) { Text("Copy") }
+    }
+}
+
+/**
+ * Reading a new site: a spinner, and for a step whose longest wait is known (a site's browser
+ * check), a bar that fills up to it.
+ */
+@Composable
+private fun ReadingProgress(d: Draft) {
+    val step = d.step
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CircularProgressIndicator(Modifier.size(24.dp))
+            Text("Reading ${d.inputUrl}…")
+        }
+        val max = step?.maxMs
+        if (step != null && max != null) {
+            var now by remember(step) { mutableStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(step) { while (true) { kotlinx.coroutines.delay(100); now = System.currentTimeMillis() } }
+            val elapsed = (now - d.stepSince).coerceIn(0, max)
+            Text(step.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.material3.LinearProgressIndicator(progress = { elapsed.toFloat() / max }, modifier = Modifier.fillMaxWidth())
+            Text("At most ${(max - elapsed + 999) / 1000} s more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -747,6 +809,45 @@ private fun IconAndName(
     }
 }
 
+/** The form's line for the icon: opens [IconScreen]. */
+@Composable
+private fun IconRow(preview: android.graphics.Bitmap?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        AppIcon(preview, 40)
+        Column(Modifier.weight(1f)) {
+            Text("Icon", style = MaterialTheme.typography.bodyLarge)
+            Text("Image, background, size and shape", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Everything about the app's icon, on its own screen, with a large preview that follows each change. */
+@Composable
+private fun IconScreen(
+    preview: android.graphics.Bitmap?, onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    controls: @Composable ColumnScope.() -> Unit,
+) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        TopBar("Icon", onBack)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) { AppIcon(preview, 120) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), content = actions)
+            controls()
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
 @Composable
 internal fun SectionLabel(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
@@ -772,9 +873,9 @@ private fun SwitchRow(label: String, supporting: String?, checked: Boolean, onCh
  */
 /** The icon prepared for the color picker; follows the form's icon, shape and size. */
 @Composable
-private fun iconOnColor(png: ByteArray?, maskable: Boolean, shape: String, scale: Float, automatic: Int?): IconOnColor? {
-    val layers by produceState<Icons.PickerLayers?>(null, png, maskable, shape, scale) {
-        value = png?.let { withContext(Dispatchers.Default) { Icons.pickerLayers(it, maskable, shape, scale) } }
+private fun iconOnColor(png: ByteArray?, maskable: Boolean, shape: String, scale: Float, automatic: Int?, cutout: String = IconCutout.UNSET, tint: Int? = null, tintMode: String = IconTintMode.FILL): IconOnColor? {
+    val layers by produceState<Icons.PickerLayers?>(null, png, maskable, shape, scale, cutout, tint, tintMode) {
+        value = png?.let { withContext(Dispatchers.Default) { Icons.pickerLayers(it, maskable, shape, scale, cutout = cutout, tint = tint, tintMode = tintMode) } }
     }
     val l = layers ?: return null
     return remember(l, automatic) { IconOnColor(l.plate.asImageBitmap(), l.image.asImageBitmap(), automatic ?: Icons.DEFAULT_BACKGROUND) }
@@ -945,6 +1046,51 @@ private fun PlainHttpChoice(value: String, onChange: (String) -> Unit) {
 
 /** Background shape of the launcher icon: the launcher's own, a circle, or a rounded square. */
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IconCutoutChoice(value: String, backgroundChosen: Boolean, onChange: (String) -> Unit) {
+    val now = IconCutout.effective(value, backgroundChosen)
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Icon image background removal", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            "Clears the background drawn inside the image, so the icon background shows. Where to look for its color:",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((m, label) in listOf(
+                IconCutout.NONE to "Off", IconCutout.AUTO to "Automatic",
+                IconCutout.EDGES to "All the edges", IconCutout.SIDES to "Middle of the sides",
+            )) {
+                FilterChip(selected = now == m, onClick = { onChange(m) }, label = { Text(label) })
+            }
+        }
+    }
+}
+
+/** "Icon image color overlay": a color blended into the image (after background removal), in a chosen mode. */
+@Composable
+private fun IconTintField(hex: String, mode: String, logo: List<Int>, onMode: (String) -> Unit, onChange: (String) -> Unit) {
+    ColorField(
+        "Icon image color overlay", hex, onChange, suggestions = listOf(0xffffffff.toInt(), 0xff000000.toInt()), allowNone = true, logoColors = logo,
+        onReset = if (hex.isNotEmpty()) ({ onChange("") }) else null,
+    )
+    if (hex.isEmpty()) {
+        Text("Off: the image keeps its own colors.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val modes = listOf(
+        IconTintMode.FILL to ("Whole image" to "The image in the color, its shape kept."),
+        IconTintMode.MULTIPLY to ("Light parts" to "Light parts take the color, dark ones stay (Multiply)."),
+        IconTintMode.SCREEN to ("Dark parts" to "Dark parts take the color, light ones stay (Screen)."),
+        IconTintMode.OVERLAY to ("Overlay" to "The color mixed in, light and dark kept (Overlay)."),
+        IconTintMode.COLOR to ("Color only" to "The color's hue, the image's own shading (Color)."),
+    )
+    Text("How it blends", style = MaterialTheme.typography.bodyMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((m, l) in modes) FilterChip(selected = mode == m, onClick = { onMode(m) }, label = { Text(l.first) })
+    }
+    Text(modes.firstOrNull { it.first == mode }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
 @Composable
 private fun IconShapeChoice(value: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

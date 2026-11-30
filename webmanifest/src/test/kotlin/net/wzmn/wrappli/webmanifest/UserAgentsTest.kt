@@ -31,6 +31,24 @@ class PageNameTest {
         org.junit.Assert.assertTrue(page.blocked)
     }
 
+    /** Yahoo's sign-in form is called "challenge-form", like Cloudflare's older check. */
+    @Test fun signInFormIsNotABotCheck() {
+        val yahoo = HtmlPageReader.read(
+            """<html><head><title>Sign in | Yahoo</title></head><body><form id="challenge-form" method="post"><input name="username" autocomplete="username"></form></body></html>""",
+            "https://login.yahoo.com/",
+        )
+        org.junit.Assert.assertFalse(yahoo.blocked)
+        org.junit.Assert.assertTrue(yahoo.signIn)
+        // Yahoo as it is: no autocomplete hint on its username field.
+        org.junit.Assert.assertTrue(HtmlPageReader.read("""<form id="challenge-form"><input id="username" type="text" name="username" value=""></form>""", "https://login.yahoo.com/").signIn)
+        val cloudflare = HtmlPageReader.read(
+            """<html><head><title>Checking</title></head><body><form id="challenge-form" action="/?__cf_chl_jschl_tk__=x" method="POST"></form></body></html>""",
+            "https://example.com/",
+        )
+        org.junit.Assert.assertTrue(cloudflare.blocked)
+        org.junit.Assert.assertFalse(cloudflare.signIn)
+    }
+
     @Test fun radwareCheckIsBlockedByItsTitle() {
         val page = HtmlPageReader.read(
             """<html><head><title>Radware Bot Manager Captcha</title><script>window.SSJSInternal = 1;</script></head><body></body></html>""",

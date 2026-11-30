@@ -26,6 +26,37 @@ object IconShape {
     const val ROUNDED = "rounded"
 }
 
+/** "Icon image background removal": whether and how the background drawn inside the image is cleared ([Icons.removeBackground]). */
+object IconCutout {
+    /** Not chosen (apps made before): automatic once the user picks an icon background, else off. */
+    const val UNSET = ""
+    /** The whole border if it is one color, else the middle of each side. */
+    const val AUTO = "auto"
+    /** The whole border, corners included. */
+    const val EDGES = "edges"
+    /** The middle of each side, looking inward (an image with its own rounded shape). */
+    const val SIDES = "sides"
+    /** Keep the image as it is. */
+    const val NONE = "none"
+
+    /** What [value] means for an icon whose background the user did or did not choose. */
+    fun effective(value: String, backgroundChosen: Boolean) = if (value == UNSET) (if (backgroundChosen) AUTO else NONE) else value
+}
+
+/** How the "Icon image color overlay" combines with the image, as Photoshop's blend modes. */
+object IconTintMode {
+    /** The whole image in the color, its shape kept. */
+    const val FILL = "fill"
+    /** Light parts take the color, dark ones stay (Multiply). */
+    const val MULTIPLY = "multiply"
+    /** Dark parts take the color, light ones stay (Screen). */
+    const val SCREEN = "screen"
+    /** Contrast kept, the color mixed in (Overlay). */
+    const val OVERLAY = "overlay"
+    /** The color's hue and saturation, the image's light and shade (Color). */
+    const val COLOR = "color"
+}
+
 /** Values of the shell's `menuStyle` setting. */
 object MenuStyle {
     const val HEADER = "header"
@@ -57,6 +88,12 @@ data class AppRecord(
     val iconShape: String = IconShape.FULL,
     /** Size of the image in the launcher icon; 1 = the usual size. */
     val iconScale: Float = 1f,
+    /** [IconCutout]. */
+    val iconCutout: String = IconCutout.UNSET,
+    /** "Icon image color": the image drawn in this one color (after background removal); null = its own colors. */
+    val iconTint: Int? = null,
+    /** [IconTintMode]. */
+    val iconTintMode: String = IconTintMode.FILL,
     /** Where the app shows its page menu (copy link, share…): [MenuStyle]. */
     val menuStyle: String = MenuStyle.HEADER,
     /** Show the site as on a computer: desktop user agent, wide page. */
@@ -247,7 +284,7 @@ object AppStore {
     private fun toJson(r: AppRecord) = mapOf(
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
-        "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale,
+        "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
         "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
@@ -264,6 +301,9 @@ object AppStore {
         iconBackground = CssColor.parse(m["iconBackground"] as? String),
         iconShape = m["iconShape"] as? String ?: IconShape.FULL,
         iconScale = (m["iconScale"] as? Number)?.toFloat() ?: 1f,
+        iconCutout = m["iconCutout"] as? String ?: IconCutout.UNSET,
+        iconTint = CssColor.parse(m["iconTint"] as? String),
+        iconTintMode = m["iconTintMode"] as? String ?: IconTintMode.FILL,
         // "button" was a floating button, since removed: those apps get the header.
         menuStyle = when {
             m["menuStyle"] in listOf(MenuStyle.NONE, MenuStyle.TAB_TOP, MenuStyle.TAB_BOTTOM) -> m["menuStyle"] as String

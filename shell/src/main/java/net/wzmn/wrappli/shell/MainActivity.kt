@@ -41,6 +41,7 @@ open class MainActivity : Activity() {
         private const val KEY_PULL_TO_REFRESH = "pullToRefresh"
         private const val KEY_HEADER = "headerShown"
         private const val REQUEST_FILES = 41
+        private const val REQUEST_READER = 42
         private const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
         private const val EXTRA_PACKAGE = "net.wzmn.wrappli.extra.PACKAGE"
         private const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
@@ -78,7 +79,9 @@ open class MainActivity : Activity() {
     /** A plain-http address being tried as https; a failure there means the site has no https. */
     private var upgradedFrom: Uri? = null
     /** Host of the page loading or shown: certificate questions are asked only for it. */
-    private var pageHost: String? = null
+    @Volatile private var pageHost: String? = null
+    /** Reader view was opened from the pop-up: a link in the article opens there. */
+    private var readerInPopup = false
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
@@ -122,8 +125,14 @@ open class MainActivity : Activity() {
             prefs.edit().putBoolean(KEY_PULL_TO_REFRESH, on).apply()
         }
         val headerToggle = HeaderBar.Toggle(PageMenu.HEADER_BAR, { headerShown }, ::setHeaderShown)
+        val adsToggle = HeaderBar.Toggle(PageMenu.BLOCK_ADS, { AdBlocker.active }) { on ->
+            AdBlocker.setSiteOn(this, on)
+            AdBlocker.install(web)
+            web.reload()
+        }
+        val toggles = { listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }) }
         // The site's main color, else its background color, so the bar matches the page.
-        val h = HeaderBar(this, config.name, barColor, ::onPageMenu, listOf(headerToggle, pullToggle))
+        val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
         // The page inside Android's pull-to-refresh, with the loading line over its top edge.
@@ -132,7 +141,7 @@ open class MainActivity : Activity() {
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
         val t = MenuTab(this, barColor, prefs) { anchor ->
-            val toggles = listOf(headerToggle, pullToggle)
+            val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + null + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
                 alignEnd = tab?.edge == MenuTab.Edge.RIGHT) { item ->
@@ -159,17 +168,24 @@ open class MainActivity : Activity() {
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl)
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
-            intercept = { if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
+            intercept = { AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
-            pullToRefresh = { refresh.isEnabled })
+            pullToRefresh = { refresh.isEnabled },
+            showMenu = { anchor ->
+                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true) { onPageMenu(it.label) }
+            })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
         WebPush.installServiceWorkerClient(this, config)
         configureWebView()
         registerForContextMenu(web)
+        AdBlocker.start(this, config, link) {
+            AdBlocker.install(web)
+            popups.webView?.let(AdBlocker::install)
+        }
 
         if (isWindow) {
             val url = intent.getStringExtra(EXTRA_WINDOW_URL)?.takeIf { it.startsWith("https://") }
@@ -371,6 +387,9 @@ open class MainActivity : Activity() {
             R.string.update_app -> updates.confirmFromMenu()
             R.string.manage -> openManager()
             R.string.site_permissions -> sitePermissions.showList()
+            R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
+            // In the pop-up when one is open (its page), else the main page.
+            R.string.reader_view -> { readerInPopup = popups.webView != null; Reader.open(this, popups.webView ?: web, REQUEST_READER) }
         }
     }
 
@@ -415,6 +434,13 @@ open class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         WebPush.onActivityResult(requestCode, resultCode)
+        if (requestCode == REQUEST_READER) {
+            // A link tapped in the article.
+            data?.getStringExtra(ReaderActivity.EXTRA_URL)?.takeIf { resultCode == RESULT_OK && it.startsWith("http") }?.let {
+                (popups.webView?.takeIf { readerInPopup } ?: web).loadUrl(it)
+            }
+            return
+        }
         if (requestCode != REQUEST_FILES) return
         val cb = fileCallback ?: return
         fileCallback = null
@@ -473,6 +499,8 @@ open class MainActivity : Activity() {
         // As Chrome on Android, not as an in-app WebView (user agent and client hints).
         Identity.apply(w, config)
         Appearance.applyTo(w, config)
+        TextAndZoom.applyTo(w)
+        AdBlocker.install(w)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
             javaScriptEnabled = true
@@ -558,6 +586,7 @@ open class MainActivity : Activity() {
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
             WebPush.intercept(this@MainActivity, config, request)
+                ?: AdBlocker.intercept(request, pageHost ?: config.startUrl.host)
                 ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
 
         override fun onPageCommitVisible(view: WebView, url: String?) {

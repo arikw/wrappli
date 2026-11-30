@@ -54,8 +54,9 @@ class WebPageReader private constructor(private val web: WebView) {
     }
 
     companion object {
-        private const val TIMEOUT_MS = 25_000L
-        private const val ELSEWHERE_WAIT_MS = 8_000L
+        /** A real browser check (Cloudflare's) passes in a few seconds; past this it will not. */
+        const val TIMEOUT_MS = 12_000L
+        private const val ELSEWHERE_WAIT_MS = 5_000L
 
         /** Opens [url] and waits until it is past any browser check; null if it never is. */
         @SuppressLint("SetJavaScriptEnabled")

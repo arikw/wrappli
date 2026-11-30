@@ -20,6 +20,10 @@ object TemplateNotes {
         Note(6, "The floating menu button shows on phones set to a right-to-left language (Hebrew, Arabic)."),
         Note(7, "The floating menu button hides while a video is in full screen."),
         Note(8, "Sites can send notifications, also while the app is closed, once you allow them. Wrappli lists them in its Notifications screen."),
+        Note(9, "Notifications show the app's own icon in its colour, not a bell."),
+        Note(10, "Pinch to zoom works in every app, also on sites that turn it off. \"Text and zoom\" in the menu sets the text size."),
+        Note(11, "Reader view: on a page with an article, \"Reader view\" in the menu shows the text alone."),
+        Note(12, "Ads and trackers can be blocked (in Wrappli: Ad blocking). Each app can turn it off for its site in its menu."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

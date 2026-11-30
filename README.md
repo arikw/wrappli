@@ -61,6 +61,14 @@ home-screen shortcut:
   is encrypted for the app on your phone. Wrappli's **Notifications** screen shows which apps send
   them, when they last did, and stops any of them. A notification can also be turned off for a
   whole app in its settings.
+- **Reader view** on pages with an article: the text and pictures alone, in plain type, with
+  larger or smaller text (Mozilla's Readability, the code behind Firefox's Reader View).
+- **Text and zoom** per app: text size of pages, and pinch to zoom on every site, also where the
+  site turns zooming off.
+- **Ad and tracker blocking**, off until you turn it on: the lists RethinkDNS offers (its
+  recommended ones to start, or any you choose from its catalog), plus EasyList's page rules to
+  hide the empty spaces ads leave. Wrappli downloads the lists only when you turn this on, choose
+  lists or tap **Update now**. Each app can turn it off for its site from its menu.
 - Theme per app (like the phone, light or dark) and darkening of sites without a dark design.
 - Connection safety: plain `http://` is blocked or upgraded to https, unless you allow it for the
   app (everywhere or on the local network only). For a site with a certificate the phone does not

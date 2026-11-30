@@ -75,12 +75,24 @@ class ShellWebView(context: Context) : WebView(context) {
 class PageRefreshLayout(context: Context, private val web: ShellWebView) :
     androidx.swiperefreshlayout.widget.SwipeRefreshLayout(context) {
     private var atDown = false
+    /** A second finger touched during this gesture: a pinch, never a pull to refresh. */
+    private var pinch = false
+    private var downY = 0f
 
     init {
-        setOnChildScrollUpCallback { _, _ -> !atDown && web.canScrollUpForRefresh() }
+        setOnChildScrollUpCallback { _, _ -> pinch || (!atDown && web.canScrollUpForRefresh()) }
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { pinch = false; downY = ev.y }
+            MotionEvent.ACTION_POINTER_DOWN -> pinch = true
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (pinch) return false
         if (ev.actionMasked != MotionEvent.ACTION_DOWN) return super.onInterceptTouchEvent(ev)
         atDown = true
         try {
@@ -88,5 +100,18 @@ class PageRefreshLayout(context: Context, private val web: ShellWebView) :
         } finally {
             atDown = false
         }
+    }
+
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        // The pull had begun when the second finger came: let the circle go back without refreshing
+        // (an "up" where the pull started), and ignore the rest of this gesture.
+        if (ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+            val up = MotionEvent.obtain(ev.downTime, ev.eventTime, MotionEvent.ACTION_UP, ev.getX(0), downY, 0)
+            super.onTouchEvent(up)
+            up.recycle()
+            return true
+        }
+        if (pinch) return true
+        return super.onTouchEvent(ev)
     }
 }

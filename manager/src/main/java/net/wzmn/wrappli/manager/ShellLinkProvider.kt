@@ -34,8 +34,28 @@ class ShellLinkProvider : ContentProvider() {
             "status" -> status(ctx, record)
             "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
             "ignore" -> ignore(ctx, record)
+            "adblock" -> adBlock(ctx)
             else -> null
         }
+    }
+
+    /**
+     * Ad blocking for the calling app: "version" (0 = off), and the files themselves, read-only:
+     * "domains" (blocked domains, [net.wzmn.wrappli.webmanifest.DomainSet]) and "filters" (page
+     * rules). The app maps them; it keeps no copy.
+     */
+    private fun adBlock(ctx: Context): Bundle {
+        val out = Bundle()
+        val version = AdBlock.version(ctx)
+        out.putLong("version", version)
+        if (version != 0L) {
+            fun open(f: java.io.File) = f.takeIf { it.isFile }?.let {
+                runCatching { android.os.ParcelFileDescriptor.open(it, android.os.ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()
+            }
+            open(AdBlock.domainsFile(ctx))?.let { out.putParcelable("domains", it) }
+            open(AdBlock.filtersFile(ctx))?.let { out.putParcelable("filters", it) }
+        }
+        return out
     }
 
     /**
@@ -86,7 +106,7 @@ class ShellLinkProvider : ContentProvider() {
 
 
     private fun preview(png: ByteArray?, maskable: Boolean, bg: Int?, r: AppRecord): ByteArray? = try {
-        png?.let { Icons.launcherIcon(it, maskable, bg, r.iconShape, r.iconBackground != null, r.iconScale) }
+        png?.let { Icons.launcherIcon(it, maskable, bg, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode) }
             ?.let { Icons.preview(it, 144) }
             ?.let { b -> java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }
     } catch (_: Exception) {

@@ -18,6 +18,7 @@ object HtmlPageReader {
             links = links.filter { "manifest" !in it.rel.lowercase().split(' ') },
             siteName = PageMarks.SITE_NAME_SELECTORS.firstNotNullOfOrNull { doc.selectFirst(it)?.attr("content")?.trim()?.ifEmpty { null } },
             blocked = PageMarks.BOT_CHECK_SELECTORS.any { doc.selectFirst(it) != null } || PageMarks.isBotCheckTitle(doc.title()),
+            signIn = PageMarks.SIGN_IN_SELECTORS.any { doc.selectFirst(it) != null },
         )
     }
 }

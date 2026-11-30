@@ -30,4 +30,15 @@
     <string name="perm_notifications">התראות</string>
     <string name="push_channel">התראות מהאתר</string>
     <string name="perm_allow">לאפשר</string>
+    <string name="reader_view">תצוגת קריאה</string>
+    <string name="reader_failed">לא נמצאה כתבה בדף הזה.</string>
+    <string name="text_smaller">טקסט קטן יותר</string>
+    <string name="text_larger">טקסט גדול יותר</string>
+    <string name="text_and_zoom">טקסט וזום</string>
+    <string name="text_size">גודל טקסט</string>
+    <string name="force_zoom">כפיית זום</string>
+    <string name="force_zoom_hint">הגדלה בשתי אצבעות גם כשהאתר חוסם אותה.</string>
+    <string name="done">סיום</string>
+    <string name="reset">איפוס</string>
+    <string name="block_ads">חסימת פרסומות</string>
 </resources>

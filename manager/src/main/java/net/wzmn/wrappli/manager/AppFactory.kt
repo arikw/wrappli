@@ -74,7 +74,7 @@ object AppFactory {
             linkHost = android.net.Uri.parse(record.startUrl).host!!,
             linkSchemes = record.linkHandlers.map { it.scheme },
             cleartext = record.plainHttp != PlainHttp.OFF,
-            icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale) },
+            icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale, record.iconCutout, record.iconTint, record.iconTintMode) },
         )
         val out = File(dir, "${record.packageName}.apk")
         ApkEngine.build(template, spec, KeyRepository.getOrCreate(context), out)
