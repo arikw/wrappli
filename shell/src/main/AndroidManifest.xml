@@ -25,6 +25,15 @@
         <intent>
             <action android:name="org.unifiedpush.android.distributor.REGISTER" />
         </intent>
+        <!-- Selected text: the engine offers "Web search" and other apps' text actions (Translate…)
+             only when it can see an app for them. -->
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
     </queries>
 
     <!-- android:label is a literal on purpose: the engine patches it in the binary manifest. -->
