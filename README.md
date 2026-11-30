@@ -30,15 +30,19 @@ home-screen shortcut:
   opened, the app reads its own site and offers the real name and icon. A shared link's title and
   picture are used when nothing better is found.
 - Edit an app any time: name, address, colors, icon (from the site or the gallery), icon
-  background (previewed on the icon itself), icon size and shape. Your own choices are never
+  background (previewed on the icon itself), icon size and shape, removal of the image's own
+  background, and a color laid over the image (whole image, all but its lightest or darkest
+  color, all but one color you pick, or Photoshop-like blends). Your own choices are never
   overwritten by the site.
 - New apps are offered for the home screen; **Copy** makes a second, separate app of the same site
   (another account).
+- Arrange your apps in Wrappli (**Reorder apps**), and a home screen widget, **Wrappli apps**,
+  with all of them, the ones you use most first.
 
 **Inside each app**
 - A header bar with the page title or address, or a floating menu button you can drag to any
-  edge. The menu: reload, copy link, share, open in the browser, home, site permissions, and
-  **Manage in Wrappli**.
+  edge. The menu: reload, reader view, **find in page**, copy link, share, open in the browser,
+  home, text and zoom, site permissions, and **Manage in Wrappli**.
 - Pull to refresh, a loading line, the back button, long press on links and images (open, copy,
   share), site shortcuts on a long press of the app icon, and the app in Android's Share menu when
   the site accepts shares.
