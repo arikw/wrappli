@@ -84,7 +84,8 @@ class InstallReceiver : BroadcastReceiver() {
                     ?: InstallEvent.Failure(pkg, "installer asked for confirmation without an intent")
             }
             PackageInstaller.STATUS_SUCCESS -> {
-                if (uninstall && pkg != null) AppStore.delete(context, pkg)
+                if (uninstall && pkg != null) { AppStore.delete(context, pkg); AppUsage.forget(context, pkg) }
+                AppsWidget.refresh(context)
                 InstallEvent.Success(pkg, uninstalled = uninstall)
             }
             else -> InstallEvent.Failure(

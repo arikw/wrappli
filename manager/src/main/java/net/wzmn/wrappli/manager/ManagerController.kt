@@ -160,6 +160,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         scope.launch {
             val (a, p) = withContext(Dispatchers.IO) {
                 val records = AppStore.all(ctx)
+                AppsWidget.refresh(ctx)
                 val rows = records.map { r -> AppRow(r, isInstalled(r.packageName), iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode)) }
                 val byPkg = records.associateBy { it.packageName }
                 // An app removed from the phone has nothing to update: its card waits until it is back.

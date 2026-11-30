@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_background">#E6FFFFFF</color>
+    <color name="widget_text">#FF1C1B1F</color>
+    <string name="widget_name">Wrappli apps</string>
+    <string name="widget_description">All the apps you made with Wrappli</string>
+    <string name="widget_empty">No apps yet. Make one in Wrappli.</string>
+</resources>

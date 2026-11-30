@@ -31,7 +31,7 @@ class ShellLinkProvider : ContentProvider() {
         val record = AppStore.get(ctx, caller) ?: return null
         return when (method) {
             "report" -> extras?.let { report(ctx, caller, record, it) }
-            "status" -> status(ctx, record)
+            "status" -> { AppUsage.opened(ctx, record.packageName); status(ctx, record) }
             "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
             "ignore" -> ignore(ctx, record)
             "adblock" -> adBlock(ctx)
