@@ -128,34 +128,35 @@ class PopupHost(
             box.visibility = View.VISIBLE
             box.animate().translationY(0f).setDuration(SLIDE_MS).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }
-        web.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val url = request.url
-                if (!decided && mayBeScreen && openAsScreen(url)) {
-                    decided = true
-                    // Not from inside the WebView's own callback.
-                    root.post { if (popup === web) close() }
-                    return true
-                }
-                reveal()
-                if (url.scheme == "http" || url.scheme == "https") {
-                    requested = url
-                    if (title.text.isNullOrEmpty()) title.text = url.host
-                }
-                return when (url.scheme?.lowercase()) {
-                    "https" -> false
-                    "http" -> {
-                        if (httpAllowed(url)) return false
-                        upgradedFrom = url
-                        val secure = url.buildUpon().scheme("https").build().toString()
-                        view.post { view.loadUrl(secure) }
-                        true
-                    }
-                    "mailto", "tel", "sms", "geo" -> { openExternally(url); true }
-                    "intent" -> { IntentLinks.fallback(url)?.let { view.post { view.loadUrl(it) } }; true }
-                    else -> true
-                }
+        /** Where an address the pop-up is sent to goes; true when it was handled (not loaded as is). */
+        fun route(view: WebView, url: Uri): Boolean {
+            if (!decided && mayBeScreen && openAsScreen(url)) {
+                decided = true
+                // Not from inside the WebView's own callback.
+                root.post { if (popup === web) close() }
+                return true
             }
+            reveal()
+            if (url.scheme == "http" || url.scheme == "https") {
+                requested = url
+                if (title.text.isNullOrEmpty()) title.text = url.host
+            }
+            return when (url.scheme?.lowercase()) {
+                "https" -> false
+                "http" -> {
+                    if (httpAllowed(url)) return false
+                    upgradedFrom = url
+                    val secure = url.buildUpon().scheme("https").build().toString()
+                    view.post { view.loadUrl(secure) }
+                    true
+                }
+                "mailto", "tel", "sms", "geo" -> { openExternally(url); true }
+                "intent" -> { IntentLinks.fallback(url)?.let { view.post { view.loadUrl(it) } }; true }
+                else -> true
+            }
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = route(view, request.url)
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = intercept(request)
 
@@ -197,6 +198,27 @@ class PopupHost(
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onCloseWindow(window: WebView) = close()
+            // A link in the pop-up that opens a new window (target=_blank, window.open): it
+            // opens in the pop-up itself, Back returns. Without this it did nothing (a third
+            // site's link from a pop-up, 2026-12-01). A throwaway WebView takes the new window
+            // just to learn its first address.
+            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                val temp = WebView(activity)
+                fun drop() { if (!temp.isAttachedToWindow) temp.post { temp.destroy() } }
+                temp.webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
+                        val url = request.url
+                        if (popup === web && !route(web, url)) web.loadUrl(url.toString())
+                        drop()
+                        return true
+                    }
+                }
+                // A window that never goes anywhere.
+                root.postDelayed({ drop() }, 10_000)
+                (resultMsg.obj as WebView.WebViewTransport).webView = temp
+                resultMsg.sendToTarget()
+                return true
+            }
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 progress.progress = newProgress
                 progress.visibility = if (newProgress in 0..99) View.VISIBLE else View.INVISIBLE

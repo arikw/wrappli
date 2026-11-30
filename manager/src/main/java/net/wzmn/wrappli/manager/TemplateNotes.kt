@@ -36,6 +36,7 @@ object TemplateNotes {
         Note(22, "The header bar, pulling down (named for what it does: Pull to refresh or Pull for reader view), ad blocking and desktop site are in the app's menu as quick on/off switches; Wrappli's settings keep the same choice."),
         Note(23, "Stop on Wrappli's Notifications screen no longer blocks the site: it forgets its permission, so the site can ask again and you choose."),
         Note(24, "Wrappli's Notifications screen lists every site that asked to send notifications, and can allow, block or forget each one."),
+        Note(25, "In the window over the app (another site), links that open a new window, such as links to a third site, open in that window; they did nothing before."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
