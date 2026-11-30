@@ -562,7 +562,7 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
                 IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = "More options") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (row.installed) {
-                        DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(UiIcons.Edit, null) },
+                        DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { Icon(UiIcons.Edit, null) },
                             enabled = !c.busy, onClick = { menu = false; c.startEdit(r) })
                         DropdownMenuItem(text = { Text("Make a copy") }, leadingIcon = { Icon(UiIcons.Copy, null) },
                             enabled = !c.busy, onClick = { menu = false; c.startCopy(r) })

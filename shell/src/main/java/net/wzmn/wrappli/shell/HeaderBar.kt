@@ -124,7 +124,10 @@ class HeaderBar(
 
     private fun showMenu(anchor: View) {
         val toggles = toggles()
-        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS + (listOf(null, PageMenu.SHOW_ADDRESS).takeIf { addressInMenu }.orEmpty()) + toggles.map { it.item }
+        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS +
+            // A line between the actions and the on/off switches.
+            (if (addressInMenu || toggles.isNotEmpty()) listOf(null) else emptyList()) +
+            listOfNotNull(PageMenu.SHOW_ADDRESS.takeIf { addressInMenu }) + toggles.map { it.item }
         PageMenuPopup(activity).show(
             anchor, rows,
             isOn = { item -> if (item === PageMenu.SHOW_ADDRESS) showAddress else toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
