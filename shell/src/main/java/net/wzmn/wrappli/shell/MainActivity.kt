@@ -80,6 +80,8 @@ open class MainActivity : Activity() {
     private var upgradedFrom: Uri? = null
     /** Host of the page loading or shown: certificate questions are asked only for it. */
     @Volatile private var pageHost: String? = null
+    /** The host of the page being opened (a certificate error comes before it starts). */
+    @Volatile private var requestedHost: String? = null
     /** Reader view was opened from the pop-up: a link in the article opens there. */
     private var readerInPopup = false
     private lateinit var find: FindInPage
@@ -552,7 +554,7 @@ open class MainActivity : Activity() {
         }
 
         override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =
-            problems.onSslError(view, handler, error, pageHost)
+            problems.onSslError(view, handler, error, pageHost, requestedHost)
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
@@ -561,6 +563,7 @@ open class MainActivity : Activity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame) return false
             val url = request.url
+            requestedHost = url.host
             when (url.scheme?.lowercase()) {
                 // Every web page stays in the app, as in an installed web app: sign-in through
                 // another site ("Login with GitHub") must keep its cookies here, and the browser

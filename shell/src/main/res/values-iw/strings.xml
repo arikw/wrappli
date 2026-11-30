@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="open_in_browser">פתיחה בדפדפן</string>
+    <string name="go_back">חזרה</string>
+    <string name="ssl_title">החיבור אינו מאובטח</string>
+    <string name="ssl_message"><![CDATA[תעודת האבטחה של <b>%1$s</b> %2$s.<br><br>ייתכן שמישהו מתחזה לאתר הזה או קורא את מה שנשלח אליו. כדאי להמשיך רק אם ידוע לך למה (מכשיר בבית, למשל).]]></string>
+    <string name="ssl_expired">פג תוקפה</string>
+    <string name="ssl_not_yet_valid">עדיין אינה בתוקף</string>
+    <string name="ssl_other_site">שייכת לאתר אחר</string>
+    <string name="ssl_untrusted">אינה מגורם אמין</string>
+    <string name="ssl_date">עם תאריך לא תקין</string>
+    <string name="ssl_invalid">אינה תקינה</string>
+    <string name="ssl_continue">להמשיך הפעם</string>
+    <string name="ssl_always">לסמוך על התעודה הזו עד שתפוג</string>
+    <string name="ssl_details"><![CDATA[הונפקה על ידי <b>%1$s</b>, בתוקף עד %2$s.]]></string>
+    <string name="ssl_changed"><![CDATA[בחרת בעבר לסמוך על התעודה של האתר הזה, אבל עכשיו הוא מציג <b>תעודה אחרת</b>.]]></string>
     <string name="close">סגירה</string>
     <string name="copy_link">העתקת קישור</string>
     <string name="share_page">שיתוף הדף</string>

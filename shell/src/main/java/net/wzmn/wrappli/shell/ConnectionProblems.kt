@@ -54,11 +54,17 @@ class ConnectionProblems(
      * "Always trust" keeps that very certificate for that host (its SHA-256), in this app only: a
      * different certificate later (renewed, or someone in between) asks again.
      */
-    fun onSslError(view: WebView, handler: SslErrorHandler, error: SslError, pageHost: String?) {
+    /**
+     * @param pageHost the host of the page shown; [requestedHost] the host of the page being opened
+     * (an error comes before that page starts). With no page yet (the app's first page), the
+     * error is the page's own: it was refused quietly, and the app stayed black.
+     */
+    fun onSslError(view: WebView, handler: SslErrorHandler, error: SslError, pageHost: String?, requestedHost: String? = null) {
         val host = Uri.parse(error.url).host
         val fingerprint = fingerprint(error)
         if (host != null && (host in proceeded || (fingerprint != null && trusted(host) == fingerprint))) { handler.proceed(); return }
-        if (host == null || !host.equals(pageHost, ignoreCase = true)) { handler.cancel(); return }
+        val ownPage = host != null && (pageHost == null || host.equals(pageHost, ignoreCase = true) || host.equals(requestedHost, ignoreCase = true))
+        if (!ownPage) { handler.cancel(); return }
         val reason = activity.getString(
             when (error.primaryError) {
                 SslError.SSL_EXPIRED -> R.string.ssl_expired
@@ -70,6 +76,7 @@ class ConnectionProblems(
             },
         )
         var message = activity.getString(R.string.ssl_message, Html.escapeHtml(host), reason)
+        details(error)?.let { message += "<br><br>$it" }
         if (trusted(host) != null) message += "<br><br>" + activity.getString(R.string.ssl_changed)
         showing?.dismiss()
         val choices = mutableListOf(
@@ -84,6 +91,15 @@ class ConnectionProblems(
         // Closed without a choice: refused, as "Go back" without going back.
         showing = ChoiceDialog.show(activity, R.string.ssl_title, message, choices) { handler.cancel() }
     }
+
+    /** Who issued the certificate and until when it is valid, or null. */
+    private fun details(error: SslError): String? = runCatching {
+        val c = error.certificate
+        val issuer = c.issuedBy?.let { it.cName?.takeIf(String::isNotBlank) ?: it.oName?.takeIf(String::isNotBlank) ?: it.dName }
+        val until = c.validNotAfterDate?.let { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(it) }
+        if (issuer == null && until == null) null
+        else activity.getString(R.string.ssl_details, Html.escapeHtml(issuer ?: "?"), until ?: "?")
+    }.getOrNull()
 
     private val prefs = activity.getSharedPreferences("wrappli", Activity.MODE_PRIVATE)
 

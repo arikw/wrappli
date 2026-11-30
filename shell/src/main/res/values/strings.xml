@@ -38,8 +38,9 @@
     <string name="ssl_untrusted">is not from a trusted authority</string>
     <string name="ssl_date">has an invalid date</string>
     <string name="ssl_invalid">is not valid</string>
-    <string name="ssl_continue">Continue anyway</string>
-    <string name="ssl_always">Always trust this site\'s certificate</string>
+    <string name="ssl_continue">Continue this time</string>
+    <string name="ssl_always">Trust this certificate until it expires</string>
+    <string name="ssl_details"><![CDATA[Issued by <b>%1$s</b>, valid until %2$s.]]></string>
     <string name="ssl_changed"><![CDATA[You chose to trust this site\'s certificate before, but it now shows <b>a different one</b>.]]></string>
     <string name="media_channel">Now playing</string>
     <string name="media_play">Play</string>

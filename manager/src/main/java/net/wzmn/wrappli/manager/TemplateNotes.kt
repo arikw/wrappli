@@ -28,6 +28,7 @@ object TemplateNotes {
         Note(14, "Selected text can be searched on the web, and sent to other apps (Translate…), as in the browser."),
         Note(15, "Find in page, in the menu: looks for words on the page you are reading, match by match."),
         Note(16, "The app reads its site's name and icon from its start page only, so other pages' titles are no longer offered as a new name."),
+        Note(17, "A site whose certificate is not trusted (a device at home) asks what to do also on the app's first page, instead of a black screen: continue this time, or trust that certificate until it expires."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
