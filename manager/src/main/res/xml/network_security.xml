@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Certificates: Android's own, and those the user installed on the phone (a home certificate
+  authority), as the apps trust them, so Wrappli can read a site at home that the apps can open.
+  No plain http (the manager checks http sites with a bare socket, see UrlInput).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
