@@ -44,13 +44,20 @@ class ShellLinkProvider : ContentProvider() {
      */
     private fun status(ctx: Context, record: AppRecord): Bundle {
         val out = Bundle()
-        val p = AppStore.pending(ctx).firstOrNull { it.packageName == record.packageName }
+        var p = AppStore.pending(ctx).firstOrNull { it.packageName == record.packageName }
+        // Waiting from before, and changing nothing visible (the same icon at a new address): take it quietly.
+        if (p != null && siteChanges(record, p.site, AppStore.sameAsSiteIcon(ctx, record.packageName, AppStore.pendingIcon(ctx, record.packageName))).isEmpty()) {
+            AppStore.save(ctx, record.copy(site = p.site), siteIconPng = AppStore.pendingIcon(ctx, record.packageName))
+            AppStore.deletePending(ctx, record.packageName)
+            p = null
+        }
         if (p != null) {
             val o = record.overrides
             out.putString("kind", "site")
             out.putString("id", "site")
             p.site.label?.takeIf { it != record.label && Field.LABEL !in o }?.let { out.putString("newLabel", it) }
-            val newIcon = p.site.iconUrl != record.site.iconUrl && Field.ICON !in o
+            val newIcon = p.site.iconUrl != record.site.iconUrl && Field.ICON !in o &&
+                !AppStore.sameAsSiteIcon(ctx, record.packageName, AppStore.pendingIcon(ctx, record.packageName))
             out.putBoolean("newIcon", newIcon)
             // Before and after, to show (launcher previews as drawn now).
             if (newIcon) {
@@ -125,7 +132,7 @@ class ShellLinkProvider : ContentProvider() {
         // Only what would change in the app, and that the user did not set by hand, is worth asking
         // about. (A background color alone, under an icon background the user chose, changed
         // nothing visible, and the card said only "The site sent its details": math-center.org.)
-        val worthAsking = siteChanges(record, reported).isNotEmpty()
+        val worthAsking = siteChanges(record, reported, AppStore.sameAsSiteIcon(ctx, caller, icon)).isNotEmpty()
         if (worthAsking) {
             AppStore.savePending(ctx, PendingUpdate(caller, reported, extras.getBoolean("iconMaskable")), icon.takeIf { iconUrl != null })
         } else {

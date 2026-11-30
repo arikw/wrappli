@@ -11,6 +11,8 @@
     <!-- "Now playing" card while the page plays (MediaService). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Notifications from the site (WebPush), only after the user allows that site. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
@@ -19,6 +21,10 @@
     <queries>
         <package android:name="net.wzmn.wrappli" />
         <package android:name="net.wzmn.wrappli.smoke" />
+        <!-- The UnifiedPush app (ntfy…) that delivers the site's push messages. -->
+        <intent>
+            <action android:name="org.unifiedpush.android.distributor.REGISTER" />
+        </intent>
     </queries>
 
     <!-- android:label is a literal on purpose: the engine patches it in the binary manifest. -->
@@ -42,6 +48,18 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="net.wzmn.wrappli.shell.action.READ_SITE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The site's push messages and subscription address, from the UnifiedPush app. -->
+        <receiver
+            android:name="net.wzmn.wrappli.shell.PushReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT" />
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
             </intent-filter>
         </receiver>
 

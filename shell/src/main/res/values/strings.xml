@@ -77,4 +77,7 @@
     <string name="open_image">Open image</string>
     <string name="copy_image_address">Copy image address</string>
     <string name="manager_missing">Wrappli is not installed.</string>
+    <string name="perm_notifications">notifications</string>
+    <string name="push_channel">Notifications from the site</string>
+    <string name="perm_allow">Allow</string>
 </resources>

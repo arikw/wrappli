@@ -27,7 +27,7 @@ import net.wzmn.wrappli.webmanifest.CssColor
 import net.wzmn.wrappli.webmanifest.LinkHandler
 
 class AppRow(val record: AppRecord, val installed: Boolean, val icon: Bitmap?)
-class PendingRow(val update: PendingUpdate, val record: AppRecord, val icon: Bitmap?)
+class PendingRow(val update: PendingUpdate, val record: AppRecord, val icon: Bitmap?, val changes: List<String> = emptyList())
 
 /** The new-app form, filled from the site when it could be read. */
 /** What the app that shared a link sent with it. */
@@ -120,6 +120,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         private set
     var draft by mutableStateOf<Draft?>(null)
         private set
+    /** The Notifications screen is open. */
+    var showNotifications by mutableStateOf(false)
+    /** Apps whose sites send notifications (the home screen's card). */
+    var pushApps by mutableStateOf(0)
+        private set
     var edit by mutableStateOf<EditState?>(null)
         private set
     var busy by mutableStateOf(false)
@@ -152,18 +157,24 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 val pend = AppStore.pending(ctx).mapNotNull { u ->
                     val r = byPkg[u.packageName]?.takeIf { u.packageName in installedPkgs } ?: return@mapNotNull null
                     // Waiting from before it was checked, and changing nothing visible: take it quietly.
-                    if (siteChanges(r, u.site).isEmpty()) {
+                    val changes = siteChanges(r, u.site, AppStore.sameAsSiteIcon(ctx, u.packageName, AppStore.pendingIcon(ctx, u.packageName)))
+                    if (changes.isEmpty()) {
                         AppStore.save(ctx, r.copy(site = u.site), siteIconPng = AppStore.pendingIcon(ctx, u.packageName))
                         AppStore.deletePending(ctx, u.packageName)
                         return@mapNotNull null
                     }
-                    PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale))
+                    PendingRow(u, r, iconPreview(AppStore.pendingIcon(ctx, u.packageName) ?: AppStore.icon(ctx, u.packageName), u.iconMaskable, r.iconBackground ?: u.site.backgroundColor, r.iconShape, r.iconBackground != null, r.iconScale), changes)
                 }
                 val current = AppFactory.templateVersion(ctx)
                 Triple(rows, pend, rows.filter { it.installed && it.record.templateVersion != current }.map { it.record })
             }.let { (rows, pend, old) -> outdated = old; rows to pend }
             apps = a
             pending = p
+            // Notifications: apps no longer on the phone are dropped; the rest are counted.
+            withContext(Dispatchers.IO) {
+                MozillaPush.registrations(ctx).map { it.app }.distinct().filter { !PushListenerService.isInstalled(ctx, it) }.forEach { MozillaPush.forgetApp(ctx, it) }
+            }
+            pushApps = MozillaPush.registrations(ctx).filter { it.endpoint != null }.map { it.app }.distinct().size
             val hidden = Backups.hiddenMissing(ctx)
             // Installed again: a later removal should be noticed again.
             a.filter { it.installed && it.record.packageName in hidden }.forEach { Backups.setMissingHidden(ctx, it.record.packageName, false) }
@@ -305,8 +316,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             versionCode = (existing?.versionCode ?: 0) + 1,
             // Ask the app to send what the manager could not see: a site behind a VPN or login.
             needsMetadata = d.fetchError != null || d.iconPng == null || d.redirectedAway,
+            // Not sure the page read was the site itself: its details are not taken as the site's. But
+            // the icon used is remembered with its address, so a later report of the same icon is not
+            // "new" and a different one is.
             site = SiteSnapshot(d.siteLabel, d.iconUrl, theme, d.backgroundColor).takeIf { d.fetchError == null && !d.redirectedAway }
-                ?: SiteSnapshot(null, null, null, null),
+                ?: SiteSnapshot(null, d.iconUrl?.takeIf { d.iconPng != null }, null, null),
             overrides = overrides,
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
@@ -562,6 +576,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         )
         edit = null
         // A copy keeps the original's site icon too, for "Reset to site".
+        // Notifications turned off for this app: its subscription ends now (the app forgets it on its next start).
+        if ("notifications" in record.blockedPermissions) MozillaPush.forgetApp(ctx, record.packageName)
         buildAndInstall(record, e.iconPng, siteIconPng = e.newSiteIcon ?: e.copiedFrom?.let { AppStore.siteIcon(ctx, it) })
     }
 

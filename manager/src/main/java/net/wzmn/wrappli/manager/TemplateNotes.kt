@@ -19,6 +19,7 @@ object TemplateNotes {
         Note(5, "An app whose address is plain http (a device at home, with unencrypted connections allowed) keeps that address and reads its own name and icon."),
         Note(6, "The floating menu button shows on phones set to a right-to-left language (Hebrew, Arabic)."),
         Note(7, "The floating menu button hides while a video is in full screen."),
+        Note(8, "Sites can send notifications, also while the app is closed, once you allow them. Wrappli lists them in its Notifications screen."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

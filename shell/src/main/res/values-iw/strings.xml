@@ -27,4 +27,7 @@
     <string name="update_failed">אין חיבור ל-Wrappli. אפשר לעדכן את האפליקציה מתוך Wrappli.</string>
     <string name="manage">ניהול ב-Wrappli</string>
     <string name="manager_missing">Wrappli לא מותקנת.</string>
+    <string name="perm_notifications">התראות</string>
+    <string name="push_channel">התראות מהאתר</string>
+    <string name="perm_allow">לאפשר</string>
 </resources>

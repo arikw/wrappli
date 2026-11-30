@@ -54,6 +54,28 @@ Android Keystore itself: it is kept as a PKCS#12 encrypted with AES-256-GCM unde
 - **Manager → app:** the manager finds its apps through an intent filter with a manager-specific
   action (no `QUERY_ALL_PACKAGES`), and asks an app to read its site through an explicit broadcast.
 
+## Push notifications
+
+WebView has neither the Notification API nor Web Push, so the apps provide them:
+
+- **The page** gets `Notification`, `PushManager` and `registration.pushManager` from a
+  document-start script (shell `WebPush`), talking to the app through a web message listener
+  limited to the app's own origins. Subscribing asks the user per site (`SitePermissions`).
+- **The address** comes from a UnifiedPush distributor. The manager is one, for its own apps only
+  (`PushDistributorReceiver`, callers checked by signature): `MozillaPush` keeps one WebSocket
+  (`TinyWebSocket`) to Mozilla's autopush server, in a foreground service that runs only after the
+  user turned it on (`PushSetupActivity`) and while some app is registered. Unlike other
+  distributors it passes on the `Encryption` / `Crypto-Key` headers, so the older `aesgcm` format
+  can be read as well as `aes128gcm` (`WebPushCrypto`, pure JVM, tested with RFC 8291's example).
+- **A message** arrives as a broadcast (`PushReceiver`), is decrypted, and is posted to the site's
+  own service worker by a hidden WebView (`PushDelivery`). The service worker's script is fetched
+  by the app with a small part in front of it (recognized by the `Service-Worker: script` request
+  header), which turns its `push`, `notificationclick` and `pushsubscriptionchange` events and
+  `showNotification` / `clients.openWindow` into the app's own (requests to `/__wrappli__/…`
+  that the app answers itself).
+- The manager's **Notifications** screen lists the registrations; "Stop" ends one and blocks the
+  site in that app.
+
 ## Build
 
 Builds run in a container (`docker/builder.Containerfile`: a JDK and the Android command-line

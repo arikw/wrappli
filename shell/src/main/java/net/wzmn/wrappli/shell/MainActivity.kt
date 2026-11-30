@@ -165,12 +165,9 @@ open class MainActivity : Activity() {
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { refresh.isEnabled })
-        if (config.plainHttp == PlainHttp.LOCAL) {
-            // Requests made by the site's service worker do not pass through the WebViewClient.
-            ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
-                override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? = LocalNetwork.filter(request)
-            })
-        }
+        // Requests made by the site's service worker do not pass through the WebViewClient: the
+        // home-network filter, and the app's part of push notifications (WebPush).
+        WebPush.installServiceWorkerClient(this, config)
         configureWebView()
         registerForContextMenu(web)
 
@@ -182,7 +179,10 @@ open class MainActivity : Activity() {
             return
         }
         Thread { SiteActions.ensureManageShortcut(this) }.start()
-        val opened = linkFrom(intent)
+        // Notifications turned off for this app in Wrappli: no subscription stays behind.
+        if (!config.permissionAllowed("notifications")) WebPush.unsubscribeAll(this)
+        WebPush.openWindow = ::openFromServiceWorker
+        val opened = linkFrom(intent) ?: notificationClick(intent)
         if (intent?.action == SiteActions.ACTION_MANAGE_SELF) openManager()
         if (handleShare(intent)) {
             // Loaded by handleShare.
@@ -197,6 +197,12 @@ open class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (intent.action == SiteActions.ACTION_MANAGE_SELF) { openManager(); return }
         if (handleShare(intent)) return
+        if (intent.action == WebPush.ACTION_NOTIFICATION_CLICK) {
+            val target = notificationClick(intent)
+            if (target != null) { popups.close(); web.loadUrl(target.toString()) }
+            else web.url?.let { url -> if (config.inScope(Uri.parse(url))) dispatchPendingClick() }
+            return
+        }
         linkFrom(intent)?.let {
             popups.close()
             web.loadUrl(it.toString())
@@ -256,6 +262,31 @@ open class MainActivity : Activity() {
      * A link opened from another app (see the VIEW intent filters in the manifest): a link to the
      * site itself, or another kind of link the site takes (`tg:`…), turned into its site address.
      */
+    /** A notification of the site was tapped: the service worker hears of it once a page of the site is up. */
+    private var pendingClick: String? = null
+
+    /** The page a tapped notification names (on the app's site), or null to stay where the app is. */
+    private fun notificationClick(intent: Intent?): Uri? {
+        if (intent?.action != WebPush.ACTION_NOTIFICATION_CLICK) return null
+        pendingClick = intent.getStringExtra(WebPush.EXTRA_NOTIFICATION)
+        return intent.data?.takeIf { config.inScope(it) }
+    }
+
+    private fun dispatchPendingClick() {
+        val n = pendingClick ?: return
+        pendingClick = null
+        WebPush.dispatchClick(web, n)
+    }
+
+    /** clients.openWindow() from the service worker: the page, unless it is the one already shown. */
+    private fun openFromServiceWorker(url: String) = runOnUiThread {
+        if (isDestroyed) return@runOnUiThread
+        val now = web.url?.substringBefore('#')
+        if (now == url.substringBefore('#')) return@runOnUiThread
+        popups.close()
+        web.loadUrl(url)
+    }
+
     private fun linkFrom(intent: Intent?): Uri? {
         if (intent?.action != Intent.ACTION_VIEW) return null
         val url = intent.data ?: return null
@@ -383,6 +414,7 @@ open class MainActivity : Activity() {
     @Deprecated("Activity result API is AndroidX; the shell has no AndroidX activity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        WebPush.onActivityResult(requestCode, resultCode)
         if (requestCode != REQUEST_FILES) return
         val cb = fileCallback ?: return
         fileCallback = null
@@ -441,6 +473,7 @@ open class MainActivity : Activity() {
         // As Chrome on Android, not as an in-app WebView (user agent and client hints).
         Identity.apply(w, config)
         Appearance.applyTo(w, config)
+        WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -524,7 +557,8 @@ open class MainActivity : Activity() {
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
+            WebPush.intercept(this@MainActivity, config, request)
+                ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
             installWindowClose(view)
@@ -542,6 +576,7 @@ open class MainActivity : Activity() {
             scrollWatch?.attach(view)
             mediaWatch.attach(view)
             if (url != null && !isWindow) reporter.maybeReport(view, url)
+            if (url != null && !isWindow && config.inScope(Uri.parse(url))) dispatchPendingClick()
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
@@ -737,6 +772,7 @@ open class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (WebPush.openWindow == ::openFromServiceWorker) WebPush.openWindow = null
         if (media != null) MediaService.stop(this)
         popups.close()
         updates.close()

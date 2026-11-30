@@ -63,6 +63,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.focus.focusRequester
@@ -93,6 +94,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
         const val EXTRA_PACKAGE = "net.wzmn.wrappli.extra.PACKAGE"
         const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
+        /** The listener's notification: open the Notifications screen. */
+        const val ACTION_NOTIFICATIONS = "net.wzmn.wrappli.action.NOTIFICATIONS"
     }
 
     private lateinit var controller: ManagerController
@@ -116,7 +119,9 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) { Installer.events.collect(controller::onInstallEvent) }
                     val draft = controller.draft
                     val edit = controller.edit
-                    if (draft != null) {
+                    if (controller.showNotifications) {
+                        NotificationsScreen(controller) { controller.showNotifications = false }
+                    } else if (draft != null) {
                         BackHandler { controller.cancelDraft() }
                         DraftScreen(controller, draft)
                     } else if (edit != null) {
@@ -142,6 +147,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShare(intent: Intent?) {
+        if (intent?.action == ACTION_NOTIFICATIONS) { controller.showNotifications = true; return }
         if (intent?.action == ACTION_MANAGE) {
             intent.getStringExtra(EXTRA_PACKAGE)?.let { controller.startEditFromApp(it, intent.getStringExtra(EXTRA_URL)) }
             return
@@ -253,6 +259,8 @@ private fun HomeScreen(c: ManagerController) {
                                     enabled = !c.busy, onClick = { menu = false; startBackup() })
                                 DropdownMenuItem(text = { Text("Restore…") }, leadingIcon = { Icon(UiIcons.Restore, null) },
                                     enabled = !c.busy, onClick = { menu = false; openFrom.launch(arrayOf("*/*")) })
+                                DropdownMenuItem(text = { Text("Notifications…") }, leadingIcon = { Icon(UiIcons.Bell, null) },
+                                    onClick = { menu = false; c.showNotifications = true })
                                 DropdownMenuItem(text = { Text("Theme…") }, leadingIcon = { Icon(UiIcons.Theme, null) },
                                     onClick = { menu = false; themeDialog = true })
                             }
@@ -311,6 +319,10 @@ private fun HomeScreen(c: ManagerController) {
                 }
             }
 
+            if (c.pushApps > 0) {
+                item(key = "push") { NotificationsCard(c) }
+            }
+
             if (c.pending.isNotEmpty()) {
                 item { Text("Updates from your apps", style = MaterialTheme.typography.titleMedium) }
                 items(c.pending, key = { "p:" + it.update.packageName }) { row -> PendingCard(c, row) }
@@ -328,6 +340,38 @@ private fun HomeScreen(c: ManagerController) {
                 onClick = { adding = true },
                 modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
             ) { Text("+  Add app") }
+        }
+    }
+}
+
+/** Apps whose sites send notifications: how many, and whether Wrappli is listening. Opens the screen. */
+@Composable
+private fun NotificationsCard(c: ManagerController) {
+    val ctx = LocalContext.current
+    val connection by MozillaPush.connection.collectAsState()
+    val on = MozillaPush.enabled(ctx)
+    val trouble = !on || !PushListenerService.mayRunInBackground(ctx)
+    Card(
+        Modifier.fillMaxWidth().clip(CardDefaults.shape).clickable { c.showNotifications = true },
+        colors = CardDefaults.cardColors(containerColor = if (trouble) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(if (on) UiIcons.Bell else UiIcons.BellOff, contentDescription = null)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (c.pushApps == 1) "Notifications from 1 app" else "Notifications from ${c.pushApps} apps",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    when {
+                        !on -> "Listening is off"
+                        !PushListenerService.mayRunInBackground(ctx) -> "Android may stop listening. Tap to fix."
+                        connection == MozillaPush.Connection.CONNECTED -> "Listening"
+                        else -> "Connecting…"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }
@@ -415,7 +459,7 @@ private fun StatusLine(c: ManagerController) {
 }
 
 @Composable
-private fun AppIcon(bitmap: android.graphics.Bitmap?, size: Int = 48) {
+internal fun AppIcon(bitmap: android.graphics.Bitmap?, size: Int = 48) {
     if (bitmap != null) {
         Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(size.dp))
     } else {
@@ -485,7 +529,7 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
                 AppIcon(row.icon)
                 Column(Modifier.weight(1f)) {
                     Text(row.record.label, style = MaterialTheme.typography.titleSmall)
-                    val changes = siteChanges(row.record, s)
+                    val changes = row.changes
                     Text(
                         if (changes.isEmpty()) "The site sent its details." else "The site suggests " + changes.joinToString(", "),
                         style = MaterialTheme.typography.bodySmall,
@@ -619,7 +663,7 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
                 "Each site asks the first time, and you decide for that site only. Turn a kind off here and no site in this app can even ask.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            for ((kind, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "drm" to "Protected content (DRM)")) {
+            for ((kind, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")) {
                 SwitchRow(label, null, kind !in e.blockedPermissions) { on ->
                     e.blockedPermissions = if (on) e.blockedPermissions - kind else e.blockedPermissions + kind
                 }
@@ -663,7 +707,7 @@ private fun AppIdRow(id: String) {
 
 /** Back arrow, title, and an optional ⋮ menu whose items get a function that closes it. */
 @Composable
-private fun TopBar(title: String, onBack: () -> Unit, menu: (@Composable (close: () -> Unit) -> Unit)? = null) {
+internal fun TopBar(title: String, onBack: () -> Unit, menu: (@Composable (close: () -> Unit) -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(UiIcons.Back, contentDescription = "Back") }
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
@@ -704,7 +748,7 @@ private fun IconAndName(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
 }
 

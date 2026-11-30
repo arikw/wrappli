@@ -25,6 +25,10 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
         MICROPHONE("microphone", R.string.perm_microphone, arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.MODIFY_AUDIO_SETTINGS)),
         LOCATION("location", R.string.perm_location, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)),
         PROTECTED_MEDIA("drm", R.string.perm_drm, emptyArray()),
+        NOTIFICATIONS(
+            "notifications", R.string.perm_notifications,
+            if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray(),
+        ),
     }
 
     private val prefs = activity.getSharedPreferences("sitePermissions", Activity.MODE_PRIVATE)
@@ -83,15 +87,17 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
         val message = activity.getString(R.string.perm_question, Html.escapeHtml(host), names) +
             if (own) "" else "<br><br>" + activity.getString(R.string.perm_other_site, Html.escapeHtml(config.startUrl.host ?: ""))
         // Closing it without choosing (outside, Back) refuses this time only; nothing is kept.
-        ChoiceDialog.show(activity, null, message, listOf(
-            ChoiceDialog.Choice(R.string.perm_always) {
+        // Notifications arrive when the app is closed, so "this time" means nothing for them.
+        val onceMeansSomething = ask.any { it != Kind.NOTIFICATIONS }
+        ChoiceDialog.show(activity, null, message, listOfNotNull(
+            ChoiceDialog.Choice(if (onceMeansSomething) R.string.perm_always else R.string.perm_allow) {
                 prefs.edit().apply { ask.forEach { putString(key(origin, it), ALLOW) } }.apply()
                 withAndroid(allowed + ask, done)
             },
             ChoiceDialog.Choice(R.string.perm_once) {
                 ask.forEach { thisTime += key(origin, it) }
                 withAndroid(allowed + ask, done)
-            },
+            }.takeIf { onceMeansSomething },
             ChoiceDialog.Choice(R.string.perm_never) {
                 prefs.edit().apply { ask.forEach { putString(key(origin, it), DENY) } }.apply()
                 withAndroid(allowed, done)
@@ -135,7 +141,13 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
             .setItems(labels) { _, i ->
                 AlertDialog.Builder(activity)
                     .setMessage(activity.getString(R.string.perm_forget, labels[i]))
-                    .setPositiveButton(R.string.perm_forget_yes) { _, _ -> prefs.edit().remove(entries[i].key).apply(); showList() }
+                    .setPositiveButton(R.string.perm_forget_yes) { _, _ ->
+                        prefs.edit().remove(entries[i].key).apply()
+                        // Forgetting notifications also ends the site's push subscription.
+                        val (origin, kindKey) = entries[i].key.split('|', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                        if (kindKey == Kind.NOTIFICATIONS.key) WebPush.unsubscribeOrigin(activity, origin)
+                        showList()
+                    }
                     .setNegativeButton(R.string.cancel, null)
                     .show()
             }
@@ -143,12 +155,28 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
             .show()
     }
 
+    /** The page's Notification.permission for [origin]: "granted", "denied" or "default". */
+    fun notificationState(origin: String): String = when {
+        !config.permissionAllowed(Kind.NOTIFICATIONS.key) -> "denied"
+        prefs.getString(key(origin, Kind.NOTIFICATIONS), null) == DENY -> "denied"
+        prefs.getString(key(origin, Kind.NOTIFICATIONS), null) == ALLOW || key(origin, Kind.NOTIFICATIONS) in thisTime -> "granted"
+        else -> "default"
+    }
+
+    /** The site asks to send notifications (subscribing to push asks too). */
+    fun askNotifications(origin: String, done: (Boolean) -> Unit) =
+        decide(origin, listOf(Kind.NOTIFICATIONS)) { allowed -> done(Kind.NOTIFICATIONS in allowed) }
+
     private fun originOf(url: String): String = Uri.parse(url).let { "${it.scheme}://${it.authority}" }
     private fun key(origin: String, k: Kind) = "$origin|${k.key}"
 
-    private companion object {
-        const val ALLOW = "allow"
-        const val DENY = "deny"
-        const val REQUEST_CODE = 42
+    companion object {
+        private const val ALLOW = "allow"
+        private const val DENY = "deny"
+        private const val REQUEST_CODE = 42
+
+        /** Blocks [kind] for [origin] from outside the page (Wrappli's Notifications screen, "Stop"). */
+        fun block(ctx: android.content.Context, origin: String, kind: Kind) =
+            ctx.getSharedPreferences("sitePermissions", Activity.MODE_PRIVATE).edit().putString("$origin|${kind.key}", DENY).apply()
     }
 }

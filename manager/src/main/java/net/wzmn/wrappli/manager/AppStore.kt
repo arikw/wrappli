@@ -101,10 +101,15 @@ fun backgroundShows(r: AppRecord, s: SiteSnapshot): Boolean =
  * What a site report would change in the app, in words; empty = nothing visible (then it is
  * not worth asking the user). Fields the user set by hand are left out.
  */
-fun siteChanges(r: AppRecord, s: SiteSnapshot): List<String> = buildList {
+/**
+ * What a site's report would change in the app. [sameIcon]: the reported icon is the very image
+ * the app already has from the site (only its address is new, or was not known: an app made while
+ * Wrappli could not read the site), so it is not a new icon.
+ */
+fun siteChanges(r: AppRecord, s: SiteSnapshot, sameIcon: Boolean = false): List<String> = buildList {
     val o = r.overrides
     if (s.label != null && s.label != r.label && Field.LABEL !in o) add("name: ${s.label}")
-    if (s.iconUrl != r.site.iconUrl && Field.ICON !in o) add("new icon")
+    if (!sameIcon && s.iconUrl != r.site.iconUrl && Field.ICON !in o) add("new icon")
     if (s.themeColor != null && s.themeColor != r.themeColor && Field.COLOR !in o) add("color ${CssColor.toHex(s.themeColor)}")
     else if (backgroundShows(r, s)) add("background color ${CssColor.toHex(s.backgroundColor!!)}")
 }
@@ -154,6 +159,10 @@ object AppStore {
 
     fun siteIcon(ctx: Context, pkg: String): ByteArray? =
         File(dir(ctx), "$pkg.site.png").takeIf { it.exists() }?.readBytes() ?: icon(ctx, pkg)
+
+    /** [png] (a normalized icon) is byte for byte the site icon the app already has. */
+    fun sameAsSiteIcon(ctx: Context, pkg: String, png: ByteArray?): Boolean =
+        png != null && siteIcon(ctx, pkg)?.contentEquals(png) == true
 
     @Synchronized fun delete(ctx: Context, pkg: String) {
         File(dir(ctx), "$pkg.json").delete()

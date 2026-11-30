@@ -55,6 +55,12 @@ home-screen shortcut:
 - Camera, microphone, location and protected content (DRM): only after the site asks and you
   allow it, per site ("every visit" or "this time"), with a list in the menu to take it back.
   Each kind can be turned off for the whole app.
+- **Notifications**, also while the app is closed: sites that offer push notifications can send
+  them once you allow it (per site). Wrappli asks once to listen in the background: it keeps one
+  connection to Mozilla's push server (the one Firefox uses) for all your apps, and each message
+  is encrypted for the app on your phone. Wrappli's **Notifications** screen shows which apps send
+  them, when they last did, and stops any of them. A notification can also be turned off for a
+  whole app in its settings.
 - Theme per app (like the phone, light or dark) and darkening of sites without a dark design.
 - Connection safety: plain `http://` is blocked or upgraded to https, unless you allow it for the
   app (everywhere or on the local network only). For a site with a certificate the phone does not
@@ -76,9 +82,9 @@ home-screen shortcut:
 
 They are WebView apps, not full Progressive Web Apps:
 
-- **No notifications.** WebView has neither web notifications nor Web Push (no push service
-  without Google Play Services). Background sync, badging and similar PWA APIs are not available
-  either.
+- **Notifications only from sites that send them.** A site must offer push notifications itself
+  (Telegram Web does, for example). Some sites offer them only in a desktop browser, and Gmail's
+  mobile site has none. Background sync, badging and similar PWA APIs are not available.
 - Shared files are not passed to sites yet, only text and links.
 - Not yet: sites that ask for a password in a browser dialog (HTTP authentication).
 - The floating video window does not work well with every site.
