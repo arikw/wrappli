@@ -60,7 +60,13 @@ class ConnectionProblems(
     fun onSslError(view: WebView, handler: SslErrorHandler, error: SslError, pageHost: String?, requestedHost: String? = null) {
         val host = Uri.parse(error.url).host
         val fingerprint = fingerprint(error)
-        if (host != null && (host.lowercase() in proceeded || (fingerprint != null && trusted(prefs, host)?.fingerprint == fingerprint))) { handler.proceed(); return }
+        val kept = host?.let { trusted(prefs, it) }
+        if (kept != null && fingerprint != null) {
+            // Noted for the list: when it was last shown, or that the site now shows another one.
+            if (kept.fingerprint == fingerprint) save(prefs, kept.copy(lastSeen = System.currentTimeMillis(), replaced = false))
+            else if (!kept.replaced) save(prefs, kept.copy(replaced = true))
+        }
+        if (host != null && (host.lowercase() in proceeded || (fingerprint != null && kept?.fingerprint == fingerprint))) { handler.proceed(); return }
         val ownPage = host != null && (pageHost == null || host.equals(pageHost, ignoreCase = true) || host.equals(requestedHost, ignoreCase = true))
         if (!ownPage) { handler.cancel(); return }
         val reason = activity.getString(
@@ -84,7 +90,7 @@ class ConnectionProblems(
         )
         if (fingerprint != null) choices += ChoiceDialog.Choice(R.string.ssl_always) {
             val until = runCatching { error.certificate.validNotAfterDate?.time }.getOrNull() ?: 0L
-            prefs.edit().putString(KEY_PREFIX + host.lowercase(), "$fingerprint|$until|${issuer(error) ?: ""}").apply()
+            save(prefs, Trusted(host.lowercase(), fingerprint, until, issuer(error).orEmpty(), System.currentTimeMillis(), false))
             handler.proceed()
         }
         // Closed without a choice: refused, as "Go back" without going back.
@@ -114,7 +120,13 @@ class ConnectionProblems(
     }
 
     /** A certificate the user chose to trust for [host], until [until] (ms; 0 = not known). */
-    class Trusted(val host: String, val fingerprint: String, val until: Long, val issuer: String)
+    data class Trusted(
+        val host: String, val fingerprint: String, val until: Long, val issuer: String,
+        /** When the site last showed it (ms; 0 = not known). */
+        val lastSeen: Long = 0,
+        /** Since then the site has shown a different certificate: this one is probably no longer used. */
+        val replaced: Boolean = false,
+    )
 
     companion object {
         private const val KEY_PREFIX = "trustedCert:"
@@ -124,8 +136,16 @@ class ConnectionProblems(
 
         private fun parse(host: String, value: String): Trusted {
             // Before 2026-11-30 (evening) only the fingerprint was kept.
-            val p = value.split('|', limit = 3)
-            return Trusted(host, p[0], p.getOrNull(1)?.toLongOrNull() ?: 0L, p.getOrNull(2).orEmpty())
+            val p = value.split('|')
+            return Trusted(
+                host, p[0], p.getOrNull(1)?.toLongOrNull() ?: 0L, p.getOrNull(2).orEmpty(),
+                p.getOrNull(3)?.toLongOrNull() ?: 0L, p.getOrNull(4) == "1",
+            )
+        }
+
+        private fun save(prefs: android.content.SharedPreferences, t: Trusted) {
+            val issuer = t.issuer.replace('|', '/')
+            prefs.edit().putString(KEY_PREFIX + t.host, "${t.fingerprint}|${t.until}|$issuer|${t.lastSeen}|${if (t.replaced) 1 else 0}").apply()
         }
 
         /** The certificate trusted for [host], or null; one past its date is forgotten here. */

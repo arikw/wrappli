@@ -101,4 +101,7 @@
     <string name="cert_this_time">trusted until the app closes</string>
     <string name="cert_forget">Stop trusting the certificate of %1$s? The app will ask again the next time it opens.</string>
     <string name="cert_forget_yes">Stop trusting</string>
+    <string name="cert_last_seen">The site last showed it %1$s</string>
+    <string name="cert_replaced">The site now shows a different certificate: this one can probably be removed</string>
+    <string name="cert_just_now">just now</string>
 </resources>

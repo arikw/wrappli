@@ -29,7 +29,7 @@ object TemplateNotes {
         Note(15, "Find in page, in the menu: looks for words on the page you are reading, match by match."),
         Note(16, "The app reads its site's name and icon from its start page only, so other pages' titles are no longer offered as a new name."),
         Note(17, "A site whose certificate is not trusted (a device at home) asks what to do also on the app's first page, instead of a black screen: continue this time, or trust that certificate until it expires."),
-        Note(18, "Certificates you chose to trust are listed under Site permissions in the menu, where you can stop trusting one. A trusted certificate is no longer accepted once it expires."),
+        Note(18, "Certificates you chose to trust are listed under Site permissions in the menu, with when the site last showed each one and whether it now shows a different one; you can stop trusting one there. A trusted certificate is no longer accepted once it expires."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

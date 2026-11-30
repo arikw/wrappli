@@ -141,7 +141,13 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
         val dateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
         val certLabels = certs.map { c ->
             val until = if (c.until > 0) activity.getString(R.string.cert_until, dateFormat.format(java.util.Date(c.until))) else activity.getString(R.string.cert_trusted)
-            "${c.host}: ${activity.getString(R.string.cert_kind)}, $until" + if (c.issuer.isNotBlank()) " (${c.issuer})" else ""
+            val seen = when {
+                c.replaced -> activity.getString(R.string.cert_replaced)
+                c.lastSeen > System.currentTimeMillis() - 60_000 -> activity.getString(R.string.cert_last_seen, activity.getString(R.string.cert_just_now))
+                c.lastSeen > 0 -> activity.getString(R.string.cert_last_seen, android.text.format.DateUtils.getRelativeTimeSpanString(c.lastSeen, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS))
+                else -> null
+            }
+            "${c.host}: ${activity.getString(R.string.cert_kind)}, $until" + (if (c.issuer.isNotBlank()) " (${c.issuer})" else "") + (seen?.let { "\n$it" } ?: "")
         } + certsNow.map { h -> "$h: ${activity.getString(R.string.cert_kind)}, ${activity.getString(R.string.cert_this_time)}" }
         val certHosts = certs.map { it.host } + certsNow
         val all = (labels + certLabels).toTypedArray()

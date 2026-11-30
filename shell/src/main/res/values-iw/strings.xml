@@ -63,4 +63,7 @@
     <string name="cert_this_time">מהימנה עד סגירת האפליקציה</string>
     <string name="cert_forget">להפסיק לסמוך על התעודה של %1$s? האפליקציה תשאל שוב בפעם הבאה שתיפתח.</string>
     <string name="cert_forget_yes">להפסיק לסמוך</string>
+    <string name="cert_last_seen">האתר הציג אותה לאחרונה %1$s</string>
+    <string name="cert_replaced">האתר מציג עכשיו תעודה אחרת: כנראה אפשר למחוק את זו</string>
+    <string name="cert_just_now">ממש עכשיו</string>
 </resources>
