@@ -2,6 +2,12 @@ package net.wzmn.wrappli.manager
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
@@ -99,6 +105,36 @@ private fun Swatch(color: Int?, size: Int, selected: Boolean = false, onClick: (
         .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
     if (onClick != null) m = m.clickable(onClick = onClick)
     Box(m)
+}
+
+/**
+ * Swatches in one line that scrolls sideways; an edge fades out where more colors are hidden, so
+ * it shows there is more to scroll.
+ */
+@Composable
+private fun SwatchRow(content: @Composable () -> Unit) {
+    val scroll = rememberScrollState()
+    val fade = 28.dp
+    Row(
+        Modifier.fillMaxWidth()
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
+                drawContent()
+                val w = fade.toPx()
+                // Scroll positions run from the start side (the right one in right-to-left).
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                val moreAtStart = scroll.value > 0
+                val moreAtEnd = scroll.value < scroll.maxValue
+                val moreLeft = if (rtl) moreAtEnd else moreAtStart
+                val moreRight = if (rtl) moreAtStart else moreAtEnd
+                if (moreLeft) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = w), size = Size(w, size.height), blendMode = BlendMode.DstIn)
+                if (moreRight) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - w, endX = size.width), topLeft = Offset(size.width - w, 0f), size = Size(w, size.height), blendMode = BlendMode.DstIn)
+            }
+            .horizontalScroll(scroll)
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { content() }
 }
 
 /** A swatch for "transparent": a grey and white checkerboard. */
@@ -235,7 +271,7 @@ private fun ColorPickerDialog(
                     Text(blend.modes.firstOrNull { it.first == IconTintMode.base(mode) }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     IconTintMode.kept(mode)?.let { kept ->
                         Text("Color to keep (the image's colors, most used first)", style = MaterialTheme.typography.labelMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SwatchRow {
                             val choices = (blend.keepColors.map { it or 0xff000000.toInt() } + kept).distinct()
                             for (c in choices) Swatch(c, 28, selected = (c and 0xffffff) == (kept and 0xffffff)) { mode = IconTintMode.keep(c) }
                         }
@@ -266,7 +302,7 @@ private fun ColorPickerDialog(
                 fun Swatches(label: String?, colors: List<Int>, withTransparent: Boolean = false) {
                     if (colors.isEmpty()) return
                     if (label != null) Text(label, style = MaterialTheme.typography.labelMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SwatchRow {
                         // "No color at all" comes first among the plain colors, as a checkerboard.
                         if (withTransparent) TransparentSwatch(28, selected = clear) { none = false; clear = true; hexText = "transparent" }
                         for (c in colors) Swatch(c, 28, selected = !none && !clear && (c and 0xffffff) == (current and 0xffffff)) { set(c) }
