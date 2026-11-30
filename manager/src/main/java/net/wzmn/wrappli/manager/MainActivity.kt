@@ -667,6 +667,19 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             // Without its own color the app shows the background color there; show what the user sees.
             ColorField("App color", d.themeHex.ifEmpty { d.backgroundColor?.let(CssColor::toHex).orEmpty() }, { d.themeHex = it }, siteColors, logoColors = logo)
             if (d.iconPng != null) IconRow(d.preview) { iconScreen = true }
+            // Everything else, folded away so a new app is not a wall of settings.
+            var more by rememberSaveable { mutableStateOf(false) }
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { more = !more }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("More settings", style = MaterialTheme.typography.bodyLarge)
+                    Text("Site permissions, theme, background play, links and more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (more) AppSettings(d, android.net.Uri.parse(d.startUrl).host)
         }
         if (!d.fetching) {
             Button(
@@ -738,25 +751,7 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
                 onReset = if (e.colorIsOwn) ({ c.resetColor(e) }) else null)
             IconRow(e.preview) { iconScreen = true }
             DesktopSwitch(e.desktop) { e.desktop = it }
-            PlainHttpChoice(e.plainHttp) { e.plainHttp = it }
-            LinkTypes(e.linkHandlers, android.net.Uri.parse(e.startUrl).host) { e.linkHandlers = it }
-            AppThemeChoice(e.theme) { e.theme = it }
-            SwitchRow("Darken sites without a dark design", "When the app is dark, sites with no dark look of their own are darkened", e.darkenSites) { e.darkenSites = it }
-            SwitchRow("Keep playing in the background", "Audio and video go on when you leave the app", e.backgroundPlay) { e.backgroundPlay = it }
-            SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", e.pictureInPicture) { e.pictureInPicture = it }
-            SectionLabel("Site permissions")
-            Text(
-                "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            for ((kind, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")) {
-                val mayAsk = kind !in e.blockedPermissions
-                SwitchRow(label, if (mayAsk) "Ask when a site needs it" else "Blocked: sites cannot ask", mayAsk) { on ->
-                    e.blockedPermissions = if (on) e.blockedPermissions - kind else e.blockedPermissions + kind
-                }
-            }
-            SectionLabel("Advanced")
-            UserAgentChoice(e.userAgentMode, e.userAgentCustom, { e.userAgentMode = it }, { e.userAgentCustom = it })
+            AppSettings(e, android.net.Uri.parse(e.startUrl).host)
             if (!e.isNewCopy) AppIdRow(e.record.packageName)
             if (!e.isNewCopy && c.apps.any { it.record.packageName == e.record.packageName && it.installed }) {
                 SectionLabel("System integration")
@@ -772,6 +767,30 @@ private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
             onClick = { c.saveEdit() },
         ) { Text(if (e.isNewCopy) "Create copy" else "Save") }
     }
+}
+
+/** The app's settings beyond its look: in the edit form, and under "More settings" for a new app. */
+@Composable
+private fun AppSettings(s: AppSettingsState, host: String?) {
+    PlainHttpChoice(s.plainHttp) { s.plainHttp = it }
+    LinkTypes(s.linkHandlers, host) { s.linkHandlers = it }
+    AppThemeChoice(s.theme) { s.theme = it }
+    SwitchRow("Darken sites without a dark design", "When the app is dark, sites with no dark look of their own are darkened", s.darkenSites) { s.darkenSites = it }
+    SwitchRow("Keep playing in the background", "Audio and video go on when you leave the app", s.backgroundPlay) { s.backgroundPlay = it }
+    SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", s.pictureInPicture) { s.pictureInPicture = it }
+    SectionLabel("Site permissions")
+    Text(
+        "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    for ((kind, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")) {
+        val mayAsk = kind !in s.blockedPermissions
+        SwitchRow(label, if (mayAsk) "Ask when a site needs it" else "Blocked: sites cannot ask", mayAsk) { on ->
+            s.blockedPermissions = if (on) s.blockedPermissions - kind else s.blockedPermissions + kind
+        }
+    }
+    SectionLabel("Advanced")
+    UserAgentChoice(s.userAgentMode, s.userAgentCustom, { s.userAgentMode = it }, { s.userAgentCustom = it })
 }
 
 /** The app's Android ID (package name), with a copy button: password managers match apps by it. */

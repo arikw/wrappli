@@ -33,7 +33,21 @@ class PendingRow(val update: PendingUpdate, val record: AppRecord, val icon: Bit
 /** What the app that shared a link sent with it. */
 class Shared(val name: String?, val picture: Uri?)
 
-class Draft(val inputUrl: String) {
+/** The settings both the new-app form and the edit form offer ([AppSettings]). */
+interface AppSettingsState {
+    var desktop: Boolean
+    var plainHttp: String
+    var linkHandlers: List<LinkHandler>
+    var theme: String
+    var darkenSites: Boolean
+    var backgroundPlay: Boolean
+    var pictureInPicture: Boolean
+    var blockedPermissions: Set<String>
+    var userAgentMode: String
+    var userAgentCustom: String
+}
+
+class Draft(val inputUrl: String) : AppSettingsState {
     var fetching by mutableStateOf(true)
     /** The reading's current step (a known longest wait shows as a progress bar), and since when. */
     var step by mutableStateOf<SiteFetcher.Step?>(null)
@@ -63,13 +77,20 @@ class Draft(val inputUrl: String) {
     var iconTintHex by mutableStateOf("")
     var iconTintMode by mutableStateOf(IconTintMode.FILL)
     var menuStyle by mutableStateOf(MenuStyle.HEADER)
-    var desktop by mutableStateOf(false)
-    var linkHandlers by mutableStateOf<List<LinkHandler>>(emptyList())
-    var plainHttp by mutableStateOf(PlainHttp.OFF)
+    override var desktop by mutableStateOf(false)
+    override var linkHandlers by mutableStateOf<List<LinkHandler>>(emptyList())
+    override var plainHttp by mutableStateOf(PlainHttp.OFF)
+    override var theme by mutableStateOf("system")
+    override var darkenSites by mutableStateOf(false)
+    override var backgroundPlay by mutableStateOf(false)
+    override var pictureInPicture by mutableStateOf(true)
+    override var blockedPermissions by mutableStateOf(emptySet<String>())
+    override var userAgentMode by mutableStateOf(UserAgents.MODE_CHROME)
+    override var userAgentCustom by mutableStateOf("")
 }
 
 /** The edit form of an existing app. */
-class EditState(val record: AppRecord, icon: ByteArray?, val copiedFrom: String? = null) {
+class EditState(val record: AppRecord, icon: ByteArray?, val copiedFrom: String? = null) : AppSettingsState {
     val isNewCopy: Boolean get() = copiedFrom != null
     var label by mutableStateOf(record.label)
     var startUrl by mutableStateOf(record.startUrl)
@@ -84,16 +105,16 @@ class EditState(val record: AppRecord, icon: ByteArray?, val copiedFrom: String?
     var iconTintHex by mutableStateOf(record.iconTint?.let(CssColor::toHex).orEmpty())
     var iconTintMode by mutableStateOf(record.iconTintMode)
     var menuStyle by mutableStateOf(record.menuStyle)
-    var desktop by mutableStateOf(record.desktop)
-    var plainHttp by mutableStateOf(record.plainHttp)
-    var userAgentMode by mutableStateOf(record.userAgentMode)
-    var userAgentCustom by mutableStateOf(record.userAgentCustom.orEmpty())
-    var blockedPermissions by mutableStateOf(record.blockedPermissions)
-    var theme by mutableStateOf(record.theme)
-    var darkenSites by mutableStateOf(record.darkenSites)
-    var backgroundPlay by mutableStateOf(record.backgroundPlay)
-    var pictureInPicture by mutableStateOf(record.pictureInPicture)
-    var linkHandlers by mutableStateOf(record.linkHandlers)
+    override var desktop by mutableStateOf(record.desktop)
+    override var plainHttp by mutableStateOf(record.plainHttp)
+    override var userAgentMode by mutableStateOf(record.userAgentMode)
+    override var userAgentCustom by mutableStateOf(record.userAgentCustom.orEmpty())
+    override var blockedPermissions by mutableStateOf(record.blockedPermissions)
+    override var theme by mutableStateOf(record.theme)
+    override var darkenSites by mutableStateOf(record.darkenSites)
+    override var backgroundPlay by mutableStateOf(record.backgroundPlay)
+    override var pictureInPicture by mutableStateOf(record.pictureInPicture)
+    override var linkHandlers by mutableStateOf(record.linkHandlers)
     var preview by mutableStateOf<Bitmap?>(null)
     /** Fields to stop treating as the user's own, after "use the site's details". */
     var reset by mutableStateOf(emptySet<String>())
@@ -330,6 +351,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             desktop = d.desktop,
             linkHandlers = d.linkHandlers,
             plainHttp = d.plainHttp,
+            theme = d.theme,
+            darkenSites = d.darkenSites,
+            backgroundPlay = d.backgroundPlay,
+            pictureInPicture = d.pictureInPicture,
+            blockedPermissions = d.blockedPermissions,
+            userAgentMode = if (d.userAgentMode == UserAgents.MODE_CUSTOM && d.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else d.userAgentMode,
+            userAgentCustom = d.userAgentCustom.trim().takeIf { d.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
             versionCode = (existing?.versionCode ?: 0) + 1,
             // Ask the app to send what the manager could not see: a site behind a VPN or login.
             needsMetadata = d.fetchError != null || d.iconPng == null || d.redirectedAway,
