@@ -95,4 +95,10 @@
     <string name="done">Done</string>
     <string name="reset">Reset</string>
     <string name="block_ads">Block ads</string>
+    <string name="cert_kind">certificate</string>
+    <string name="cert_until">trusted until %1$s</string>
+    <string name="cert_trusted">trusted</string>
+    <string name="cert_this_time">trusted until the app closes</string>
+    <string name="cert_forget">Stop trusting the certificate of %1$s? The app will ask again the next time it opens.</string>
+    <string name="cert_forget_yes">Stop trusting</string>
 </resources>

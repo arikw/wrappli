@@ -391,7 +391,7 @@ open class MainActivity : Activity() {
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
             R.string.update_app -> updates.confirmFromMenu()
             R.string.manage -> openManager()
-            R.string.site_permissions -> sitePermissions.showList()
+            R.string.site_permissions -> sitePermissions.showList { web.clearSslPreferences(); popups.webView?.clearSslPreferences() }
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
             R.string.find_in_page -> find.open(popups.webView ?: web)

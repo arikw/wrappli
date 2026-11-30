@@ -124,9 +124,11 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
     }
 
     /** "Site permissions" in the menu: what was decided, tap one to forget it. */
-    fun showList() {
+    fun showList(onCertForgotten: () -> Unit = {}) {
         val entries = prefs.all.entries.filter { it.value == ALLOW || it.value == DENY }.sortedBy { it.key }
-        if (entries.isEmpty()) {
+        val certs = ConnectionProblems.trustedList(activity)
+        val certsNow = ConnectionProblems.trustedThisTime().filter { h -> certs.none { it.host == h } }
+        if (entries.isEmpty() && certs.isEmpty() && certsNow.isEmpty()) {
             AlertDialog.Builder(activity).setTitle(R.string.site_permissions).setMessage(R.string.perm_none).setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -135,18 +137,34 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
             val kind = Kind.entries.firstOrNull { it.key == kindKey }?.let { activity.getString(it.label) } ?: kindKey
             val state = activity.getString(if (e.value == ALLOW) R.string.perm_state_allowed else R.string.perm_state_blocked)
             "${Uri.parse(origin).host ?: origin}: $kind, $state"
-        }.toTypedArray()
+        }
+        val dateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+        val certLabels = certs.map { c ->
+            val until = if (c.until > 0) activity.getString(R.string.cert_until, dateFormat.format(java.util.Date(c.until))) else activity.getString(R.string.cert_trusted)
+            "${c.host}: ${activity.getString(R.string.cert_kind)}, $until" + if (c.issuer.isNotBlank()) " (${c.issuer})" else ""
+        } + certsNow.map { h -> "$h: ${activity.getString(R.string.cert_kind)}, ${activity.getString(R.string.cert_this_time)}" }
+        val certHosts = certs.map { it.host } + certsNow
+        val all = (labels + certLabels).toTypedArray()
         AlertDialog.Builder(activity)
             .setTitle(R.string.site_permissions)
-            .setItems(labels) { _, i ->
+            .setItems(all) { _, i ->
+                if (i >= labels.size) {
+                    val host = certHosts[i - labels.size]
+                    AlertDialog.Builder(activity)
+                        .setMessage(activity.getString(R.string.cert_forget, host))
+                        .setPositiveButton(R.string.cert_forget_yes) { _, _ -> ConnectionProblems.forget(activity, host); onCertForgotten(); showList(onCertForgotten) }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                    return@setItems
+                }
                 AlertDialog.Builder(activity)
-                    .setMessage(activity.getString(R.string.perm_forget, labels[i]))
+                    .setMessage(activity.getString(R.string.perm_forget, all[i]))
                     .setPositiveButton(R.string.perm_forget_yes) { _, _ ->
                         prefs.edit().remove(entries[i].key).apply()
                         // Forgetting notifications also ends the site's push subscription.
                         val (origin, kindKey) = entries[i].key.split('|', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                         if (kindKey == Kind.NOTIFICATIONS.key) WebPush.unsubscribeOrigin(activity, origin)
-                        showList()
+                        showList(onCertForgotten)
                     }
                     .setNegativeButton(R.string.cancel, null)
                     .show()

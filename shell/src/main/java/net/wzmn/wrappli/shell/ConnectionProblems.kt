@@ -21,8 +21,6 @@ class ConnectionProblems(
     private val openExternally: (Uri) -> Unit,
     private val openManager: () -> Unit,
 ) {
-    /** Hosts the user chose to continue to despite a certificate problem, until the app closes. */
-    private val proceeded = mutableSetOf<String>()
     private var showing: AlertDialog? = null
 
     /** Plain http may load as is: the app allows unencrypted connections there. */
@@ -62,7 +60,7 @@ class ConnectionProblems(
     fun onSslError(view: WebView, handler: SslErrorHandler, error: SslError, pageHost: String?, requestedHost: String? = null) {
         val host = Uri.parse(error.url).host
         val fingerprint = fingerprint(error)
-        if (host != null && (host in proceeded || (fingerprint != null && trusted(host) == fingerprint))) { handler.proceed(); return }
+        if (host != null && (host.lowercase() in proceeded || (fingerprint != null && trusted(prefs, host)?.fingerprint == fingerprint))) { handler.proceed(); return }
         val ownPage = host != null && (pageHost == null || host.equals(pageHost, ignoreCase = true) || host.equals(requestedHost, ignoreCase = true))
         if (!ownPage) { handler.cancel(); return }
         val reason = activity.getString(
@@ -77,15 +75,16 @@ class ConnectionProblems(
         )
         var message = activity.getString(R.string.ssl_message, Html.escapeHtml(host), reason)
         details(error)?.let { message += "<br><br>$it" }
-        if (trusted(host) != null) message += "<br><br>" + activity.getString(R.string.ssl_changed)
+        if (trusted(prefs, host) != null) message += "<br><br>" + activity.getString(R.string.ssl_changed)
         showing?.dismiss()
         val choices = mutableListOf(
             ChoiceDialog.Choice(R.string.go_back) { handler.cancel(); if (view.canGoBack()) view.goBack() },
             ChoiceDialog.Choice(R.string.open_in_browser) { handler.cancel(); openExternally(Uri.parse(error.url)) },
-            ChoiceDialog.Choice(R.string.ssl_continue) { proceeded += host; handler.proceed() },
+            ChoiceDialog.Choice(R.string.ssl_continue) { proceeded += host.lowercase(); handler.proceed() },
         )
         if (fingerprint != null) choices += ChoiceDialog.Choice(R.string.ssl_always) {
-            prefs.edit().putString(KEY_PREFIX + host.lowercase(), fingerprint).apply()
+            val until = runCatching { error.certificate.validNotAfterDate?.time }.getOrNull() ?: 0L
+            prefs.edit().putString(KEY_PREFIX + host.lowercase(), "$fingerprint|$until|${issuer(error) ?: ""}").apply()
             handler.proceed()
         }
         // Closed without a choice: refused, as "Go back" without going back.
@@ -95,15 +94,17 @@ class ConnectionProblems(
     /** Who issued the certificate and until when it is valid, or null. */
     private fun details(error: SslError): String? = runCatching {
         val c = error.certificate
-        val issuer = c.issuedBy?.let { it.cName?.takeIf(String::isNotBlank) ?: it.oName?.takeIf(String::isNotBlank) ?: it.dName }
+        val issuer = issuer(error)
         val until = c.validNotAfterDate?.let { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(it) }
         if (issuer == null && until == null) null
         else activity.getString(R.string.ssl_details, Html.escapeHtml(issuer ?: "?"), until ?: "?")
     }.getOrNull()
 
-    private val prefs = activity.getSharedPreferences("wrappli", Activity.MODE_PRIVATE)
+    private fun issuer(error: SslError): String? = runCatching {
+        error.certificate.issuedBy?.let { it.cName?.takeIf(String::isNotBlank) ?: it.oName?.takeIf(String::isNotBlank) ?: it.dName?.takeIf(String::isNotBlank) }
+    }.getOrNull()
 
-    private fun trusted(host: String): String? = prefs.getString(KEY_PREFIX + host.lowercase(), null)
+    private val prefs = activity.getSharedPreferences("wrappli", Activity.MODE_PRIVATE)
 
     private fun fingerprint(error: SslError): String? = try {
         val der = error.certificate.x509Certificate?.encoded ?: return null
@@ -112,8 +113,45 @@ class ConnectionProblems(
         null
     }
 
-    private companion object {
-        const val KEY_PREFIX = "trustedCert:"
+    /** A certificate the user chose to trust for [host], until [until] (ms; 0 = not known). */
+    class Trusted(val host: String, val fingerprint: String, val until: Long, val issuer: String)
+
+    companion object {
+        private const val KEY_PREFIX = "trustedCert:"
+
+        /** Hosts the user chose to continue to despite a certificate problem, until the app closes. */
+        private val proceeded = mutableSetOf<String>()
+
+        private fun parse(host: String, value: String): Trusted {
+            // Before 2026-11-30 (evening) only the fingerprint was kept.
+            val p = value.split('|', limit = 3)
+            return Trusted(host, p[0], p.getOrNull(1)?.toLongOrNull() ?: 0L, p.getOrNull(2).orEmpty())
+        }
+
+        /** The certificate trusted for [host], or null; one past its date is forgotten here. */
+        private fun trusted(prefs: android.content.SharedPreferences, host: String): Trusted? {
+            val key = KEY_PREFIX + host.lowercase()
+            val t = parse(host.lowercase(), prefs.getString(key, null) ?: return null)
+            if (t.until in 1 until System.currentTimeMillis()) { prefs.edit().remove(key).apply(); return null }
+            return t
+        }
+
+        private fun prefs(ctx: android.content.Context) = ctx.getSharedPreferences("wrappli", Activity.MODE_PRIVATE)
+
+        /** Certificates trusted until they expire (expired ones dropped), by host. */
+        fun trustedList(ctx: android.content.Context): List<Trusted> {
+            val p = prefs(ctx)
+            return p.all.keys.filter { it.startsWith(KEY_PREFIX) }.mapNotNull { trusted(p, it.removePrefix(KEY_PREFIX)) }.sortedBy { it.host }
+        }
+
+        /** Hosts trusted "this time" (until the app closes). */
+        fun trustedThisTime(): List<String> = proceeded.sorted()
+
+        /** Stop trusting [host]'s certificate: the site asks again on its next page. */
+        fun forget(ctx: android.content.Context, host: String) {
+            proceeded -= host.lowercase()
+            prefs(ctx).edit().remove(KEY_PREFIX + host.lowercase()).apply()
+        }
     }
 
     private fun show(b: AlertDialog.Builder) {

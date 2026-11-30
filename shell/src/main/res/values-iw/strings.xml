@@ -57,4 +57,10 @@
     <string name="done">סיום</string>
     <string name="reset">איפוס</string>
     <string name="block_ads">חסימת פרסומות</string>
+    <string name="cert_kind">תעודה</string>
+    <string name="cert_until">מהימנה עד %1$s</string>
+    <string name="cert_trusted">מהימנה</string>
+    <string name="cert_this_time">מהימנה עד סגירת האפליקציה</string>
+    <string name="cert_forget">להפסיק לסמוך על התעודה של %1$s? האפליקציה תשאל שוב בפעם הבאה שתיפתח.</string>
+    <string name="cert_forget_yes">להפסיק לסמוך</string>
 </resources>
