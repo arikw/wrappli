@@ -48,11 +48,26 @@ class MetadataReporter(
     fun maybeReport(web: WebView, pageUrl: String) {
         if (doneThisRun) return
         if (!config.inScope(Uri.parse(pageUrl))) return
+        // Only the app's start page (also when it redirected): other pages of the site have other
+        // titles, and a site without a manifest got its name from whichever page was open, so the
+        // manager offered one name, then the other (rotter.net: "רוטר.נט" and a section's title).
+        // An app that has no details yet takes any page of its site.
+        val original = runCatching { web.copyBackForwardList().currentItem?.originalUrl }.getOrNull()
+        if (!config.needsMetadata && !isStartPage(pageUrl) && (original == null || !isStartPage(original))) return
         val last = prefs.getLong(KEY_LAST, 0)
         if (!config.needsMetadata && actions.upToDate && System.currentTimeMillis() - last < INTERVAL_MS) return
         doneThisRun = true
         // A bot check in front of the site: read the next page instead, once it has passed.
         read(web) { reported -> if (!reported) doneThisRun = false }
+    }
+
+    /** The app's start address: same site (with or without www), path (a final "/" aside) and query. */
+    private fun isStartPage(url: String): Boolean {
+        val u = Uri.parse(url)
+        val s = config.startUrl
+        fun bare(h: String?) = h?.lowercase()?.removePrefix("www.")
+        fun path(p: String?) = p.orEmpty().trimEnd('/')
+        return bare(u.host) == bare(s.host) && path(u.path) == path(s.path) && u.query.orEmpty() == s.query.orEmpty()
     }
 
     /**
