@@ -1,6 +1,6 @@
 package net.wzmn.wrappli.manager
 
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.zIndex
@@ -253,6 +253,9 @@ private fun HomeScreen(c: ManagerController) {
     }
 
     val drag = remember { AppDrag() }
+    // "Reorder apps" (⋮): every app card can be dragged until Done (or Back).
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    if (arranging) BackHandler { arranging = false }
     val haptics = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize()) {
         val pushApps = livePushApps(c)
@@ -281,6 +284,8 @@ private fun HomeScreen(c: ManagerController) {
                                     onClick = { menu = false; c.showAdBlock = true })
                                 DropdownMenuItem(text = { Text("Theme…") }, leadingIcon = { Icon(UiIcons.Theme, null) },
                                     onClick = { menu = false; themeDialog = true })
+                                if (c.apps.size > 1) DropdownMenuItem(text = { Text("Reorder apps") }, leadingIcon = { Icon(UiIcons.DragHandle, null) },
+                                    onClick = { menu = false; arranging = true })
                             }
                         }
                     }
@@ -348,18 +353,27 @@ private fun HomeScreen(c: ManagerController) {
             }
 
             if (c.apps.isNotEmpty()) {
-                item { Text("Your apps", style = MaterialTheme.typography.titleMedium) }
+                item {
+                    if (arranging) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Reorder apps", style = MaterialTheme.typography.titleMedium)
+                            Text("Drag the apps into the order you want.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Button(onClick = { arranging = false }) { Text("Done") }
+                    } else Text("Your apps", style = MaterialTheme.typography.titleMedium)
+                }
                 items(c.apps, key = { it.record.packageName }) { row ->
                     val key = row.record.packageName
                     val dragging = drag.key == key
                     AppCard(
-                        c, row,
+                        c, row, arranging,
                         Modifier
                             .zIndex(if (dragging) 1f else 0f)
                             .graphicsLayer { if (dragging) { translationY = drag.offset; scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 16f } }
                             .let { if (dragging) it else it.animateItem() }
-                            .pointerInput(key) {
-                                detectDragGesturesAfterLongPress(
+                            .pointerInput(key, arranging) {
+                                if (!arranging) return@pointerInput
+                                detectDragGestures(
                                     onDragStart = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); drag.key = key; drag.offset = 0f },
                                     onDrag = { change, amount -> change.consume(); drag.by(amount.y, list, c) },
                                     onDragEnd = { drag.key = null; drag.offset = 0f; c.saveOrder() },
@@ -372,7 +386,7 @@ private fun HomeScreen(c: ManagerController) {
                 item { Box(Modifier.size(72.dp)) }
             }
         }
-        if (!showInput) {
+        if (!showInput && !arranging) {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
                 modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
@@ -515,12 +529,12 @@ internal fun AppIcon(bitmap: android.graphics.Bitmap?, size: Int = 48) {
 
 /** Tapping the card opens the app; everything else is in its ⋮ menu. */
 @Composable
-private fun AppCard(c: ManagerController, row: AppRow, modifier: Modifier = Modifier) {
+private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modifier: Modifier = Modifier) {
     val r = row.record
     var menu by remember { mutableStateOf(false) }
     Card(
         modifier.fillMaxWidth().clip(CardDefaults.shape)
-            .clickable(enabled = row.installed || !c.busy) { if (row.installed) c.open(r.packageName) else c.reinstall(r) },
+            .clickable(enabled = !arranging && (row.installed || !c.busy)) { if (row.installed) c.open(r.packageName) else c.reinstall(r) },
     ) {
         Row(
             Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
@@ -538,7 +552,8 @@ private fun AppCard(c: ManagerController, row: AppRow, modifier: Modifier = Modi
                     Text("Not installed · tap to install", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
-            Box {
+            if (arranging) Icon(UiIcons.DragHandle, contentDescription = "Drag to move", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
+            else Box {
                 IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = "More options") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (row.installed) {
@@ -1155,6 +1170,16 @@ private class AppDrag {
         val items = list.layoutInfo.visibleItemsInfo
         val me = items.firstOrNull { it.key == k } ?: return
         val middle = me.offset + offset + me.size / 2f
+        // Near the top or bottom edge the list scrolls along (cards fill it, so it cannot be
+        // scrolled by hand while reordering).
+        val edge = me.size / 2f
+        val info = list.layoutInfo
+        val scroll = when {
+            middle > info.viewportEndOffset - edge -> dy.coerceAtLeast(0f) + 8f
+            middle < info.viewportStartOffset + edge -> dy.coerceAtMost(0f) - 8f
+            else -> 0f
+        }
+        if (scroll != 0f) offset += list.dispatchRawDelta(scroll)
         val target = items.firstOrNull { it.key != k && it.key is String && c.apps.any { a -> a.record.packageName == it.key } &&
             middle > it.offset && middle < it.offset + it.size } ?: return
         val from = c.apps.indexOfFirst { it.record.packageName == k }
