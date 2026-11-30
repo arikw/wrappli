@@ -33,7 +33,7 @@ object TemplateNotes {
         Note(19, "Most settings changed in Wrappli (address on the same site, colors, theme, darkening, background play, permissions, user agent) reach the app without installing it again; only the name, icon, other kinds of links and unencrypted connections still need a reinstall."),
         Note(20, "A Settings screen in each app's menu, with its settings in groups. New: what pulling the page down does (refresh, reader view or nothing). The header bar, the address and ad blocking moved there, and Add to home screen puts the app's own icon there."),
         Note(21, "The app's Settings also show what you allowed each site and the certificates you trusted (and can forget them), and set text size and zoom."),
-        Note(22, "The header bar, the pull-down gesture and ad blocking are back in the app's menu as quick on/off switches; Wrappli's settings keep the same choice."),
+        Note(22, "The header bar, the pull-down gesture, ad blocking and desktop site are in the app's menu as quick on/off switches; Wrappli's settings keep the same choice."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

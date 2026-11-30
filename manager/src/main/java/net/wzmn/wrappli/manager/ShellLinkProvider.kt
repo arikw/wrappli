@@ -140,7 +140,7 @@ class ShellLinkProvider : ContentProvider() {
     }
 
     /**
-     * An on/off from the app's own menu (header bar, pulling down, ad blocking): kept here like a
+     * An on/off from the app's own menu (header bar, pulling down, ad blocking, desktop site): kept here like a
      * change in the settings screen. Answers with the app's settings as they are now.
      */
     private fun setSetting(ctx: Context, record: AppRecord, extras: Bundle?): Bundle? {
@@ -151,6 +151,7 @@ class ShellLinkProvider : ContentProvider() {
             "headerShown" -> record.copy(headerShown = on)
             "pullOn" -> record.copy(pullOn = on, pullAction = record.pullAction?.takeIf { it != PullAction.NONE } ?: PullAction.REFRESH)
             "blockAds" -> record.copy(blockAds = on)
+            "desktop" -> record.copy(desktop = on)
             else -> return null
         }.copy(updatedAt = System.currentTimeMillis())
         AppStore.save(ctx, r)

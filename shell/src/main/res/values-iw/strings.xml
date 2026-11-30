@@ -69,4 +69,5 @@
     <string name="app_settings">הגדרות</string>
     <string name="pin_unsupported">מסך הבית הזה לא מאפשר לאפליקציות להוסיף סמלים.</string>
     <string name="header_bar">שורת כותרת</string>
+    <string name="desktop_site">אתר למחשב</string>
 </resources>

@@ -144,7 +144,14 @@ open class MainActivity : Activity() {
             web.reload()
             keepInWrappli("blockAds", on)
         }
-        val toggles = { listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }) }
+        // Desktop site: Wrappli keeps it (the app has no say of its own); the page loads again as
+        // the new kind of browser. Only with Wrappli there to keep it.
+        val desktopToggle = HeaderBar.Toggle(PageMenu.DESKTOP, { config.desktop }) { on ->
+            keepInWrappli("desktop", on) {
+                listOfNotNull(web, popups.webView).forEach { applyDesktop(it); it.reload() }
+            }
+        }
+        val toggles = { listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
@@ -477,7 +484,7 @@ open class MainActivity : Activity() {
      * app's settings as they are now: kept without making the screen again, since the change is
      * already on screen. With pulling down turned on, Wrappli also says what it does.
      */
-    private fun keepInWrappli(key: String, on: Boolean) {
+    private fun keepInWrappli(key: String, on: Boolean, then: () -> Unit = {}) {
         val app = applicationContext
         kotlin.concurrent.thread(name = "wrappli-setting") {
             val live = link.call("setSetting", Bundle().apply { putString("key", key); putBoolean("on", on) })?.getString("config")
@@ -487,6 +494,7 @@ open class MainActivity : Activity() {
                 ShellConfig.storeLive(app, live)
                 config = ShellConfig.load(app)
                 refresh.isEnabled = pullAction() != ShellConfig.PULL_NONE
+                then()
             }
         }
     }
@@ -547,8 +555,6 @@ open class MainActivity : Activity() {
         w.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             downloads.start(w, url, userAgent, contentDisposition, mimeType)
         }
-        // As Chrome on Android, not as an in-app WebView (user agent and client hints).
-        Identity.apply(w, config)
         Appearance.applyTo(w, config)
         TextAndZoom.applyTo(w)
         AdBlocker.install(w)
@@ -567,6 +573,16 @@ open class MainActivity : Activity() {
             setSupportMultipleWindows(true)
             javaScriptCanOpenWindowsAutomatically = false
             mediaPlaybackRequiresUserGesture = true
+        }
+        applyDesktop(w)
+    }
+
+    /** Desktop site on or off: the user agent (as Chrome, not as an in-app WebView) and the page's width. */
+    private fun applyDesktop(w: WebView) {
+        // Android's own user agent: back to it, in case the desktop one was set before.
+        if (config.userAgentMode == net.wzmn.wrappli.webmanifest.UserAgents.MODE_WEBVIEW) w.settings.userAgentString = null
+        Identity.apply(w, config)
+        w.settings.apply {
             if (config.desktop) {
                 // The user's own string wins over the desktop one.
                 if (config.userAgentMode != net.wzmn.wrappli.webmanifest.UserAgents.MODE_CUSTOM) userAgentString = desktopUserAgent(WebSettings.getDefaultUserAgent(this@MainActivity))
@@ -576,6 +592,9 @@ open class MainActivity : Activity() {
                 setSupportZoom(true)
                 builtInZoomControls = true
                 displayZoomControls = false
+            } else {
+                useWideViewPort = false
+                loadWithOverviewMode = false
             }
         }
     }

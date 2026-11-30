@@ -38,4 +38,5 @@ object PageMenu {
     val PULL_TO_REFRESH = Item(R.string.pull_to_refresh, R.drawable.ic_arrow_downward)
     /** Off: the bar goes and the floating menu button ([MenuTab]) takes its place. */
     val HEADER_BAR = Item(R.string.header_bar, R.drawable.ic_header)
+    val DESKTOP = Item(R.string.desktop_site, R.drawable.ic_desktop)
 }
