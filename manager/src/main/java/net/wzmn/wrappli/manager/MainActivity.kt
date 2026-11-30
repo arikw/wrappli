@@ -1,5 +1,14 @@
 package net.wzmn.wrappli.manager
 
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -244,6 +253,8 @@ private fun HomeScreen(c: ManagerController) {
         )
     }
 
+    val drag = remember { AppDrag() }
+    val haptics = LocalHapticFeedback.current
     Box(Modifier.fillMaxSize()) {
         val pushApps = livePushApps(c)
         LazyColumn(
@@ -339,7 +350,25 @@ private fun HomeScreen(c: ManagerController) {
 
             if (c.apps.isNotEmpty()) {
                 item { Text("Your apps", style = MaterialTheme.typography.titleMedium) }
-                items(c.apps, key = { it.record.packageName }) { row -> AppCard(c, row) }
+                items(c.apps, key = { it.record.packageName }) { row ->
+                    val key = row.record.packageName
+                    val dragging = drag.key == key
+                    AppCard(
+                        c, row,
+                        Modifier
+                            .zIndex(if (dragging) 1f else 0f)
+                            .graphicsLayer { if (dragging) { translationY = drag.offset; scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 16f } }
+                            .let { if (dragging) it else it.animateItem() }
+                            .pointerInput(key) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); drag.key = key; drag.offset = 0f },
+                                    onDrag = { change, amount -> change.consume(); drag.by(amount.y, list, c) },
+                                    onDragEnd = { drag.key = null; drag.offset = 0f; c.saveOrder() },
+                                    onDragCancel = { drag.key = null; drag.offset = 0f; c.saveOrder() },
+                                )
+                            },
+                    )
+                }
                 // Room so the last card is not hidden behind the add button.
                 item { Box(Modifier.size(72.dp)) }
             }
@@ -487,12 +516,13 @@ internal fun AppIcon(bitmap: android.graphics.Bitmap?, size: Int = 48) {
 
 /** Tapping the card opens the app; everything else is in its ⋮ menu. */
 @Composable
-private fun AppCard(c: ManagerController, row: AppRow) {
+private fun AppCard(c: ManagerController, row: AppRow, modifier: Modifier = Modifier) {
     val r = row.record
     var menu by remember { mutableStateOf(false) }
+    // A tap opens the app's settings; the ▶ button opens the app itself.
     Card(
-        Modifier.fillMaxWidth().clip(CardDefaults.shape)
-            .clickable(enabled = row.installed || !c.busy) { if (row.installed) c.open(r.packageName) else c.reinstall(r) },
+        modifier.fillMaxWidth().clip(CardDefaults.shape)
+            .clickable(enabled = !c.busy) { if (row.installed) c.startEdit(r) else c.reinstall(r) },
     ) {
         Row(
             Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
@@ -510,10 +540,15 @@ private fun AppCard(c: ManagerController, row: AppRow) {
                     Text("Not installed · tap to install", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
+            if (row.installed) {
+                FilledTonalIconButton(onClick = { c.open(r.packageName) }) { Icon(UiIcons.Play, contentDescription = "Open " + r.label) }
+            }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = "More options") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (row.installed) {
+                        DropdownMenuItem(text = { Text("Open") }, leadingIcon = { Icon(UiIcons.Play, null) },
+                            onClick = { menu = false; c.open(r.packageName) })
                         DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(UiIcons.Edit, null) },
                             enabled = !c.busy, onClick = { menu = false; c.startEdit(r) })
                         DropdownMenuItem(text = { Text("Make a copy") }, leadingIcon = { Icon(UiIcons.Copy, null) },
@@ -1110,5 +1145,30 @@ private fun IconShapeChoice(value: String, onChange: (String) -> Unit) {
                 FilterChip(selected = value == shape, onClick = { onChange(shape) }, label = { Text(label) })
             }
         }
+    }
+}
+
+/**
+ * An app card being dragged on the main screen (long press, then move): it follows the finger,
+ * and passing over the middle of a neighbour swaps the two.
+ */
+private class AppDrag {
+    var key by mutableStateOf<String?>(null)
+    var offset by mutableFloatStateOf(0f)
+
+    fun by(dy: Float, list: LazyListState, c: ManagerController) {
+        offset += dy
+        val k = key ?: return
+        val items = list.layoutInfo.visibleItemsInfo
+        val me = items.firstOrNull { it.key == k } ?: return
+        val middle = me.offset + offset + me.size / 2f
+        val target = items.firstOrNull { it.key != k && it.key is String && c.apps.any { a -> a.record.packageName == it.key } &&
+            middle > it.offset && middle < it.offset + it.size } ?: return
+        val from = c.apps.indexOfFirst { it.record.packageName == k }
+        val to = c.apps.indexOfFirst { it.record.packageName == target.key }
+        if (from < 0 || to < 0) return
+        // The card is now laid out at the target's place: keep it under the finger.
+        offset += me.offset - target.offset
+        c.moveApp(from, to)
     }
 }

@@ -161,7 +161,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             val (a, p) = withContext(Dispatchers.IO) {
                 val records = AppStore.all(ctx)
                 AppsWidget.refresh(ctx)
-                val rows = records.map { r -> AppRow(r, isInstalled(r.packageName), iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode)) }
+                val rows = AppOrder.sort(ctx, records) { it.packageName }.map { r -> AppRow(r, isInstalled(r.packageName), iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode)) }
                 val byPkg = records.associateBy { it.packageName }
                 // An app removed from the phone has nothing to update: its card waits until it is back.
                 val installedPkgs = rows.filter { it.installed }.map { it.record.packageName }.toSet()
@@ -629,6 +629,14 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     }
 
     // ---- existing apps ----
+
+    /** Moves an app on the main screen (while dragging); [saveOrder] keeps it. */
+    fun moveApp(from: Int, to: Int) {
+        if (from == to || from !in apps.indices || to !in apps.indices) return
+        apps = apps.toMutableList().apply { add(to, removeAt(from)) }
+    }
+
+    fun saveOrder() = AppOrder.set(ctx, apps.map { it.record.packageName })
 
     fun open(pkg: String) {
         ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
