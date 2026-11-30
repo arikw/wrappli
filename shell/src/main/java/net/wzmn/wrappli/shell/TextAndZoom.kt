@@ -29,6 +29,14 @@ internal object TextAndZoom {
     fun textZoom(ctx: Context) = prefs(ctx).getInt(KEY_TEXT, 100)
     fun forceZoom(ctx: Context) = prefs(ctx).getBoolean(KEY_FORCE, true)
 
+    /** From Wrappli's settings for this app ([SiteDataProvider]); the page takes it on return. */
+    fun set(ctx: Context, textZoom: Int?, forceZoom: Boolean?) {
+        val e = prefs(ctx).edit()
+        textZoom?.let { e.putInt(KEY_TEXT, it.coerceIn(50, 200)) }
+        forceZoom?.let { e.putBoolean(KEY_FORCE, it) }
+        e.apply()
+    }
+
     fun applyTo(w: WebView) {
         w.settings.apply {
             // Pinch to zoom (built-in zoom without the old +/- buttons).

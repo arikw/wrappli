@@ -195,8 +195,9 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
     private fun key(origin: String, k: Kind) = "$origin|${k.key}"
 
     companion object {
-        private const val ALLOW = "allow"
-        private const val DENY = "deny"
+        internal const val ALLOW = "allow"
+        internal const val DENY = "deny"
+        internal const val PREFS = "sitePermissions"
         private const val REQUEST_CODE = 42
 
         /** Blocks [kind] for [origin] from outside the page (Wrappli's Notifications screen, "Stop"). */

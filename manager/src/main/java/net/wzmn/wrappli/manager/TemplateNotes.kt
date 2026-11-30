@@ -32,6 +32,7 @@ object TemplateNotes {
         Note(18, "Certificates you chose to trust are listed under Site permissions in the menu, with when the site last showed each one and whether it now shows a different one; you can stop trusting one there. A trusted certificate is no longer accepted once it expires."),
         Note(19, "Most settings changed in Wrappli (address on the same site, colors, theme, darkening, background play, permissions, user agent) reach the app without installing it again; only the name, icon, other kinds of links and unencrypted connections still need a reinstall."),
         Note(20, "A Settings screen in each app's menu, with its settings in groups. New: what pulling the page down does (refresh, reader view or nothing). The header bar, the address and ad blocking moved there, and Add to home screen puts the app's own icon there."),
+        Note(21, "The app's Settings also show what you allowed each site and the certificates you trusted (and can forget them), and set text size and zoom."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

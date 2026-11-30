@@ -50,6 +50,7 @@ open class MainActivity : Activity() {
     }
 
     private lateinit var config: ShellConfig
+    private var siteDataSeen = SiteDataProvider.changes.get()
     private lateinit var web: ShellWebView
     private lateinit var refresh: PageRefreshLayout
     /** Thin line at the top of the page while it loads. */
@@ -766,6 +767,12 @@ open class MainActivity : Activity() {
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
         if (ShellConfig.liveText(this) != config.live && reloadConfig()) return
+        // Changed in Wrappli's settings meanwhile: text size and zoom, forgotten certificates.
+        val changes = SiteDataProvider.changes.get()
+        if (changes != siteDataSeen) {
+            siteDataSeen = changes
+            listOfNotNull(web, popups.webView).forEach { TextAndZoom.applyTo(it); it.clearSslPreferences() }
+        }
         updates.check()
     }
 

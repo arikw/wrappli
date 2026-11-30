@@ -78,6 +78,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateOf
@@ -853,7 +856,7 @@ private fun SettingsGroup(
                 Column {
                     Text(
                         "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask." +
-                            if (forNewApp) "" else " What you allowed for each site is in the app's menu, under Site permissions.",
+                            if (forNewApp) "" else " What you allowed each site is listed below.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     for ((kind, label) in PERMISSION_KINDS) {
@@ -882,6 +885,84 @@ private fun SettingsGroup(
         SettingsPage.LINKS -> {
             LinkTypes(s.linkHandlers, host) { s.linkHandlers = it; changed("linkHandlers") }
             PlainHttpChoice(s.plainHttp) { s.plainHttp = it; changed("plainHttp") }
+        }
+        else -> {}
+    }
+}
+
+/**
+ * What the app keeps itself, read from it ([AppSiteData]): text size and zoom (Appearance), what
+ * was allowed for each site and the certificates trusted (Privacy), each with a way to undo.
+ */
+@Composable
+private fun AppDataSection(page: SettingsPage, pkg: String) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var data by remember { mutableStateOf<AppSiteData.Data?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+    var version by remember { mutableIntStateOf(0) }
+    LaunchedEffect(version) {
+        data = withContext(Dispatchers.IO) { AppSiteData.load(ctx, pkg) }
+        loaded = true
+    }
+    if (!loaded) return
+    val d = data
+    if (d == null) {
+        Text("The app did not answer, so what it keeps itself cannot be shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    fun change(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() }; version++ }
+    val small = MaterialTheme.typography.bodySmall
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    when (page) {
+        SettingsPage.LOOK -> {
+            SectionLabel("Text and zoom")
+            var zoom by remember(d) { mutableFloatStateOf(d.textZoom.toFloat()) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Text size", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text("${Math.round(zoom)}%", style = MaterialTheme.typography.bodyMedium, color = dim)
+            }
+            Slider(
+                value = zoom, onValueChange = { zoom = it }, valueRange = 50f..200f, steps = 14,
+                onValueChangeFinished = { val z = Math.round(zoom); change { AppSiteData.setText(ctx, pkg, textZoom = z) } },
+            )
+            SwitchRow("Force allow zoom", "Pinch to zoom also on sites that turn it off", d.forceZoom) { on -> change { AppSiteData.setText(ctx, pkg, forceZoom = on) } }
+        }
+        SettingsPage.PRIVACY -> {
+            SectionLabel("What you allowed each site")
+            if (d.permissions.isEmpty()) Text("No site has asked yet.", style = small, color = dim)
+            for (p in d.permissions) {
+                val kind = PERMISSION_KINDS.firstOrNull { it.first == p.kind }?.second ?: p.kind
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(android.net.Uri.parse(p.origin).host ?: p.origin, style = MaterialTheme.typography.bodyLarge)
+                        Text("$kind: " + if (p.allowed) "allowed" else "not allowed", style = small, color = dim)
+                    }
+                    TextButton(onClick = { change { AppSiteData.forgetPermission(ctx, pkg, p.key) } }) { Text("Forget") }
+                }
+            }
+            SectionLabel("Trusted certificates")
+            if (d.certs.isEmpty()) Text("None. A site whose certificate is not trusted asks first.", style = small, color = dim)
+            val dates = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+            for (c in d.certs) {
+                val lines = buildList {
+                    add(if (c.thisTimeOnly) "Until the app closes" else if (c.until > 0) "Until " + dates.format(java.util.Date(c.until)) else "Trusted")
+                    if (c.issuer.isNotBlank()) add("issued by ${c.issuer}")
+                }.joinToString(", ")
+                val seen = when {
+                    c.replaced -> "The site now shows a different certificate: this one can probably go."
+                    c.lastSeen > 0 -> "Last shown " + android.text.format.DateUtils.getRelativeTimeSpanString(c.lastSeen, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)
+                    else -> null
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(c.host, style = MaterialTheme.typography.bodyLarge)
+                        Text(lines, style = small, color = dim)
+                        seen?.let { Text(it, style = small, color = if (c.replaced) MaterialTheme.colorScheme.primary else dim) }
+                    }
+                    TextButton(onClick = { change { AppSiteData.forgetCert(ctx, pkg, c.host) } }) { Text("Stop trusting") }
+                }
+            }
         }
         else -> {}
     }
@@ -1052,6 +1133,11 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     },
                     appId = if (e.isNewCopy) null else r.packageName,
                 )
+                if (installed && (p == SettingsPage.LOOK || p == SettingsPage.PRIVACY)) {
+                    Gated(gate, SettingVersions.SITE_DATA, if (p == SettingsPage.LOOK) "Text size and zoom" else "What you allowed each site, trusted certificates") {
+                        AppDataSection(p, r.packageName)
+                    }
+                }
             }
         }
     }

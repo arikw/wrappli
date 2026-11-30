@@ -581,6 +581,19 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         }
         updateEditPreview(e)
     }
+    /** After a save: the form shows [saved] as the app's state, with nothing left to save. */
+    private fun settled(e: EditState, saved: AppRecord) {
+        e.record = saved
+        e.label = saved.label
+        e.startUrl = saved.startUrl
+        e.iconChanged = false
+        e.reset = e.reset.filter { it == Field.COLOR }.toSet()
+        e.site = saved.site
+        e.siteBackground = saved.backgroundColor
+        e.newSiteIcon = null
+        e.askApp = false
+    }
+
     /** Leaving "App details" without saving: its fields go back to the app as saved. */
     fun discardDetails(e: EditState) {
         val r = e.record
@@ -680,7 +693,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         )
         val rebuild = needsNewApk(e, record)
         if (rebuild && !ensureInstallPermission()) return
-        edit = null
+        // The settings screen stays open (with the install's progress); a new copy is done with it.
+        if (e.isNewCopy) edit = null
         // A copy keeps the original's site icon too, for "Reset to site".
         // Notifications turned off for this app: its subscription ends now (the app forgets it on its next start).
         if ("notifications" in record.blockedPermissions) MozillaPush.forgetApp(ctx, record.packageName)
@@ -690,9 +704,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             return
         }
         // Only settings the app takes from Wrappli: no new APK, no install.
-        AppStore.save(ctx, record.copy(versionCode = r.versionCode), siteIconPng = siteIcon)
+        val saved = record.copy(versionCode = r.versionCode)
+        AppStore.save(ctx, saved, siteIconPng = siteIcon)
         sendSettings(record.packageName)
-        message = "Saved. ${record.label} uses it the next time it opens."
+        settled(e, saved)
+        message = "Saved."
         returnTo?.takeIf { it.first == record.packageName }?.let { (pkg, _) ->
             returnTo = null
             // Back to the app as it was; it makes its screen again with the new settings.
@@ -912,7 +928,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     message = "Installed."
                     justInstalled = e.packageName
                     // The settings screen of that app goes on with what was just installed.
-                    edit?.takeIf { it.record.packageName == e.packageName }?.let { ed -> AppStore.get(ctx, ed.record.packageName)?.let { ed.record = it } }
+                    edit?.takeIf { it.record.packageName == e.packageName }?.let { ed -> AppStore.get(ctx, ed.record.packageName)?.let { settled(ed, it) } }
                     returnTo?.takeIf { it.first == e.packageName }?.let { (pkg, url) ->
                         returnTo = null
                         AppStore.get(ctx, pkg)?.let { AppLauncher.reopen(ctx, pkg, it.startUrl, url) }
