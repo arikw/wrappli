@@ -341,7 +341,12 @@ private fun HomeScreen(c: ManagerController) {
                         val notes = remember(c.outdated) { TemplateNotes.since(c.outdated.minOf { it.notesSeen }) }
                         if (notes.isNotEmpty()) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("What's new", style = MaterialTheme.typography.labelLarge)
-                            for (n in notes) Text("• $n", style = MaterialTheme.typography.bodySmall)
+                            // Many notes (an app several versions behind): they scroll, in at most
+                            // half the screen, so the list of apps stays in view.
+                            val maxHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 2).dp
+                            Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                for (n in notes) Text("• $n", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
