@@ -816,11 +816,12 @@ private fun SettingsGroup(
 ) {
     when (page) {
         SettingsPage.BEHAVIOR -> {
-            Gated(g, "pullAction", "Pull to refresh") {
+            Gated(g, "pullAction", "Pull-down gesture") {
                 Column(Modifier.fillMaxWidth()) {
-                    // Named after what it does, as in the app's menu; what it does is chosen below.
-                    SwitchRow(if (s.pullAction == PullAction.READER) "Pull for reader view" else "Pull to refresh", "Pulling the page down from its top", s.pullOn) { s.pullOn = it; changed("pullOn") }
-                    if (s.pullOn) {
+                    // A neutral name, and the choices always in view: named after one action, a
+                    // switch that is off looked like a feature the user did not want.
+                    SwitchRow("Pull-down gesture", if (s.pullOn) "On: pulling the page down from its top " + pullLabel(s.pullAction).lowercase() else "Off: pulling the page down does nothing", s.pullOn) { s.pullOn = it; changed("pullOn") }
+                    run {
                         Text("What pulling down does", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         var missing = false
                         Column(Modifier.selectableGroup().padding(start = 8.dp)) {
@@ -829,7 +830,10 @@ private fun SettingsGroup(
                                 if (!ok) missing = true
                                 Row(
                                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                        .selectable(selected = s.pullAction == v, enabled = ok, role = androidx.compose.ui.semantics.Role.RadioButton) { s.pullAction = v; changed("pullAction") },
+                                        .selectable(selected = s.pullAction == v, enabled = ok, role = androidx.compose.ui.semantics.Role.RadioButton) {
+                                            // Choosing what it does means wanting it: on, too.
+                                            s.pullAction = v; if (!s.pullOn) { s.pullOn = true }; changed("pullOn"); changed("pullAction")
+                                        },
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     RadioButton(selected = s.pullAction == v, onClick = null, enabled = ok)
