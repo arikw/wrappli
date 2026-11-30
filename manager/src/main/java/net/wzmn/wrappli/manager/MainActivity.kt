@@ -1076,6 +1076,7 @@ private fun IconTintField(hex: String, mode: String, logo: List<Int>, preview: @
         IconTintMode.FILL to ("Whole image" to "The image in the color, its shape kept."),
         IconTintMode.NOT_LIGHTEST to ("All but the lightest" to "Everything takes the color except the image's lightest color."),
         IconTintMode.NOT_DARKEST to ("All but the darkest" to "Everything takes the color except the image's darkest color."),
+        IconTintMode.KEEP to ("All but one color" to "Everything takes the color except the color you pick below."),
         IconTintMode.MULTIPLY to ("Light parts" to "Light parts take the color, dark ones stay (Multiply)."),
         IconTintMode.SCREEN to ("Dark parts" to "Dark parts take the color, light ones stay (Screen)."),
         IconTintMode.OVERLAY to ("Overlay" to "The color mixed in, light and dark kept (Overlay)."),
@@ -1084,11 +1085,12 @@ private fun IconTintField(hex: String, mode: String, logo: List<Int>, preview: @
     ColorField(
         "Icon image color overlay", hex, onChange, suggestions = listOf(0xffffffff.toInt(), 0xff000000.toInt()), allowNone = true, logoColors = logo,
         onReset = if (hex.isNotEmpty()) ({ onChange("") }) else null,
-        blend = BlendChoice(modes, mode.ifEmpty { IconTintMode.FILL }, onMode, preview),
+        blend = BlendChoice(modes, mode.ifEmpty { IconTintMode.FILL }, onMode, preview, keepColors = logo),
     )
     Text(
         if (hex.isEmpty()) "Off: the image keeps its own colors."
-        else "How it blends: " + (modes.firstOrNull { it.first == mode } ?: modes.first()).second.first,
+        else "How it blends: " + (modes.firstOrNull { it.first == IconTintMode.base(mode) } ?: modes.first()).second.first +
+            (IconTintMode.kept(mode)?.let { " (" + CssColor.toHex(it) + ")" } ?: ""),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

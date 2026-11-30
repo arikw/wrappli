@@ -272,6 +272,7 @@ object Icons {
 
     private fun tinted(b: Bitmap, color: Int, mode: String): Bitmap {
         if (mode == IconTintMode.NOT_LIGHTEST || mode == IconTintMode.NOT_DARKEST) return tintedButExtreme(b, color, mode == IconTintMode.NOT_LIGHTEST)
+        IconTintMode.kept(mode)?.let { return tintedBut(b, color, it) }
         val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val blend = when (mode) {
@@ -316,6 +317,30 @@ object Icons {
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
+
+    /**
+     * Every pixel in [color] except those near [keep] (the user's pick), with a soft step so the
+     * edges between them stay smooth.
+     */
+    private fun tintedBut(b: Bitmap, color: Int, keep: Int): Bitmap {
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
+        val kr = (keep shr 16) and 0xff; val kg = (keep shr 8) and 0xff; val kb = keep and 0xff
+        val cr = (color shr 16) and 0xff; val cg = (color shr 8) and 0xff; val cb = color and 0xff
+        for (i in px.indices) {
+            val p = px[i]
+            if ((p ushr 24) == 0) continue
+            val r = (p shr 16) and 0xff; val g = (p shr 8) and 0xff; val bl = p and 0xff
+            val d = Math.sqrt(((r - kr) * (r - kr) + (g - kg) * (g - kg) + (bl - kb) * (bl - kb)).toDouble()).toFloat()
+            val t = ((d - KEEP_NEAR) / KEEP_BAND).coerceIn(0f, 1f)
+            if (t == 0f) continue
+            fun mix(a: Int, c: Int) = (a + (c - a) * t).toInt().coerceIn(0, 255)
+            px[i] = (p and 0xff000000.toInt()) or (mix(r, cr) shl 16) or (mix(g, cg) shl 8) or mix(bl, cb)
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+    private const val KEEP_NEAR = 30f
+    private const val KEEP_BAND = 50f
 
     /** The opposite color: each channel inverted (white ↔ black, blue ↔ orange). */
     fun inverse(c: Int): Int = (c xor 0x00ffffff) or 0xff000000.toInt()

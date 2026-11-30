@@ -223,9 +223,31 @@ private fun ColorPickerDialog(
                 if (blend != null) {
                     Text("How it blends", style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((key, label) in blend.modes) androidx.compose.material3.FilterChip(selected = mode == key, onClick = { mode = key }, label = { Text(label.first) })
+                        for ((key, label) in blend.modes) androidx.compose.material3.FilterChip(
+                            selected = IconTintMode.base(mode) == key,
+                            onClick = {
+                                // "All but one color" starts with the icon's main color as the one kept.
+                                mode = if (key == IconTintMode.KEEP) IconTintMode.kept(mode)?.let(IconTintMode::keep) ?: IconTintMode.keep(blend.keepColors.firstOrNull() ?: 0xffffffff.toInt()) else key
+                            },
+                            label = { Text(label.first) },
+                        )
                     }
-                    Text(blend.modes.firstOrNull { it.first == mode }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(blend.modes.firstOrNull { it.first == IconTintMode.base(mode) }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconTintMode.kept(mode)?.let { kept ->
+                        Text("Color to keep", style = MaterialTheme.typography.labelMedium)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val choices = (blend.keepColors.map { it or 0xff000000.toInt() } + listOf(0xffffffff.toInt(), 0xff000000.toInt(), kept)).distinct()
+                            for (c in choices) Swatch(c, 28, selected = (c and 0xffffff) == (kept and 0xffffff)) { mode = IconTintMode.keep(c) }
+                        }
+                        var keepText by remember(kept) { mutableStateOf(CssColor.toHex(kept)) }
+                        OutlinedTextField(
+                            value = keepText,
+                            onValueChange = { t -> keepText = t; CssColor.parse(t)?.takeUnless(CssColor::isTransparent)?.let { mode = IconTintMode.keep(it) } },
+                            label = { Text("Color to keep, e.g. #ffffff") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
 
                 Text("Hue", style = MaterialTheme.typography.labelMedium)
@@ -283,6 +305,8 @@ class BlendChoice(
     val initial: String,
     val onPick: (String) -> Unit,
     val preview: @Composable (Int?, String) -> IconOnColor?,
+    /** Colors offered as the one to keep ("All but one color"): the icon's own. */
+    val keepColors: List<Int> = emptyList(),
 )
 
 /** The icon with the blended color (its own background behind), and the color as a badge. */

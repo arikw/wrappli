@@ -59,6 +59,16 @@ object IconTintMode {
     const val NOT_LIGHTEST = "notLightest"
     /** Everything in the color except the image's darkest color. */
     const val NOT_DARKEST = "notDarkest"
+    /**
+     * Everything in the color except one color of the image the user picked. Kept in the mode
+     * itself, as "keep:#rrggbb", so it travels wherever the mode does.
+     */
+    const val KEEP = "keep"
+    fun keep(color: Int) = "$KEEP:" + String.format("#%06x", color and 0xffffff)
+    /** The color kept by a [KEEP] mode, else null. */
+    fun kept(mode: String): Int? = mode.takeIf { it.startsWith("$KEEP:#") }?.substring(KEEP.length + 2)?.toIntOrNull(16)?.or(0xff000000.toInt())
+    /** The mode without its color ("keep:#ffffff" → "keep"). */
+    fun base(mode: String) = mode.substringBefore(':')
 }
 
 /** Values of the shell's `menuStyle` setting. */
