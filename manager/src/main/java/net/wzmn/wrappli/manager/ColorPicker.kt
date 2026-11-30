@@ -164,7 +164,9 @@ private fun ColorPickerDialog(
         confirmButton = { TextButton(onClick = { if (blend != null && !none) blend.onPick(mode); onPick(if (clear) CssColor.TRANSPARENT else if (none) null else current) }) { Text("OK") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Before and after stay in sight; only the controls below them scroll.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // A color laid over the icon: the icon as it comes out, before and now, and how it blends.
                 if (blend != null) {
                     val before = blend.preview(initial, blend.initial)
@@ -173,11 +175,6 @@ private fun ColorPickerDialog(
                         BlendShown(before, initial, "Before") { if (initial == null) none = true else set(initial); mode = blend.initial }
                         BlendShown(now, if (none) null else current, "New", null)
                     }
-                    Text("How it blends", style = MaterialTheme.typography.labelMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((key, label) in blend.modes) androidx.compose.material3.FilterChip(selected = mode == key, onClick = { mode = key }, label = { Text(label.first) })
-                    }
-                    Text(blend.modes.firstOrNull { it.first == mode }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 // The icon itself on the color, before and now, so the choice is made by eye.
                 else if (icon != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -221,6 +218,15 @@ private fun ColorPickerDialog(
                         contentAlignment = Alignment.Center,
                     ) { Text(if (clear) "Transparent" else if (!none) "New" else if (allowNone) "None" else "Automatic", color = labelColor(if (none || clear) null else current), style = MaterialTheme.typography.labelMedium) }
                 }
+            }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (blend != null) {
+                    Text("How it blends", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((key, label) in blend.modes) androidx.compose.material3.FilterChip(selected = mode == key, onClick = { mode = key }, label = { Text(label.first) })
+                    }
+                    Text(blend.modes.firstOrNull { it.first == mode }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
 
                 Text("Hue", style = MaterialTheme.typography.labelMedium)
                 Box(
@@ -262,6 +268,7 @@ private fun ColorPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (allowNone) TextButton(onClick = { none = true }) { Text("No color") }
+            }
             }
         },
     )
