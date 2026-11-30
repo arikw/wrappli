@@ -36,6 +36,7 @@ object PageMenu {
     val BLOCK_ADS = Item(R.string.block_ads, R.drawable.ic_shield)
     val SHOW_ADDRESS = Item(R.string.show_address, R.drawable.ic_link)
     val PULL_TO_REFRESH = Item(R.string.pull_to_refresh, R.drawable.ic_arrow_downward)
+    val PULL_TO_READER = Item(R.string.pull_to_reader, R.drawable.ic_arrow_downward)
     /** Off: the bar goes and the floating menu button ([MenuTab]) takes its place. */
     val HEADER_BAR = Item(R.string.header_bar, R.drawable.ic_header)
     val DESKTOP = Item(R.string.desktop_site, R.drawable.ic_desktop)

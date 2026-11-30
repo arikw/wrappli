@@ -816,11 +816,12 @@ private fun SettingsGroup(
 ) {
     when (page) {
         SettingsPage.BEHAVIOR -> {
-            Gated(g, "pullAction", "Pull-down gesture") {
+            Gated(g, "pullAction", "Pull to refresh") {
                 Column(Modifier.fillMaxWidth()) {
-                    SwitchRow("Pull-down gesture", "Pulling the page down from its top", s.pullOn) { s.pullOn = it; changed("pullOn") }
-                    // What it does, while it is on: one choice of a few, as radio buttons.
+                    // Named after what it does, as in the app's menu; what it does is chosen below.
+                    SwitchRow(if (s.pullAction == PullAction.READER) "Pull for reader view" else "Pull to refresh", "Pulling the page down from its top", s.pullOn) { s.pullOn = it; changed("pullOn") }
                     if (s.pullOn) {
+                        Text("What pulling down does", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         var missing = false
                         Column(Modifier.selectableGroup().padding(start = 8.dp)) {
                             for (v in PullAction.ACTIONS) {

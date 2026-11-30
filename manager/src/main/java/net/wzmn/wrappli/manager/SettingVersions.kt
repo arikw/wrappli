@@ -17,18 +17,15 @@ object SettingVersions {
     val LIVE_KEYS = setOf(
         "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
         "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-        "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds",
+        "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
     )
-
-    /** The app can put itself on the home screen (asked from Wrappli's settings). */
-    const val PIN_SELF = "pinSelf"
 
     /** What the app keeps itself (site permissions, certificates, text size) is shown in Wrappli. */
     const val SITE_DATA = "siteData"
 
     /** Since which note: settings (and features) newer than [LIVE]. */
     val SINCE = mapOf(
-        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, PIN_SELF to 20,
+        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22,
         SITE_DATA to 21,
     )
 

@@ -132,10 +132,14 @@ open class MainActivity : Activity() {
         headerShown = config.headerShown ?: prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
         // Quick on/off in the menu: they take effect here at once and are kept in Wrappli, like
         // the same switches in the settings screen.
-        val pullToggle = HeaderBar.Toggle(PageMenu.PULL_TO_REFRESH, { refresh.isEnabled }) { on ->
-            refresh.isEnabled = on
-            prefs.edit().putBoolean(KEY_PULL_TO_REFRESH, on).apply()
-            keepInWrappli("pullOn", on)
+        // Named after what pulling down does: "Pull to refresh" or "Pull for reader view".
+        val pullToggle = {
+            val reader = (config.pullKind ?: pullAction()) == ShellConfig.PULL_READER
+            HeaderBar.Toggle(if (reader) PageMenu.PULL_TO_READER else PageMenu.PULL_TO_REFRESH, { refresh.isEnabled }) { on ->
+                refresh.isEnabled = on
+                prefs.edit().putBoolean(KEY_PULL_TO_REFRESH, on).apply()
+                keepInWrappli("pullOn", on)
+            }
         }
         val headerToggle = HeaderBar.Toggle(PageMenu.HEADER_BAR, { headerShown }) { on -> setHeaderShown(on); keepInWrappli("headerShown", on) }
         val adsToggle = HeaderBar.Toggle(PageMenu.BLOCK_ADS, { AdBlocker.active }) { on ->
@@ -151,7 +155,7 @@ open class MainActivity : Activity() {
                 listOfNotNull(web, popups.webView).forEach { applyDesktop(it); it.reload() }
             }
         }
-        val toggles = { listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }, desktopToggle.takeIf { !localToggles }) }
+        val toggles = { listOfNotNull(headerToggle, pullToggle(), adsToggle.takeIf { AdBlocker.available }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))

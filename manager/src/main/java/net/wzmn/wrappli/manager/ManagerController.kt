@@ -787,14 +787,6 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean =
         !isInstalled(r.packageName) || SettingVersions.supported(r.notesSeen, key, value)
 
-    /** Android's own home screen request, asked by the app itself when it can (its icon, no Wrappli mark). */
-    fun addToHomeScreenFromApp(r: AppRecord): Boolean {
-        if (!isInstalled(r.packageName) || !SettingVersions.supported(r.notesSeen, SettingVersions.PIN_SELF)) return false
-        return runCatching {
-            ctx.startActivity(Intent().setClassName(r.packageName, "net.wzmn.wrappli.shell.PinSelfActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.isSuccess
-    }
-
     /** Tells the app its settings changed; it fetches them from [ShellLinkProvider]. */
     private fun sendSettings(pkg: String) {
         runCatching {
@@ -804,8 +796,6 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** Android's "Open by default" page of the app, where the user lets it open the site's links. */
     fun addToHomeScreen(r: AppRecord) {
-        // The app asks for its own icon when it can: no Wrappli mark, and it goes with the app.
-        if (addToHomeScreenFromApp(r)) { message = ""; return }
         message = if (HomeScreen.request(ctx, r)) {
             "This adds a shortcut, with a small Wrappli mark. For the app's own icon, drag it from the app list."
         } else {

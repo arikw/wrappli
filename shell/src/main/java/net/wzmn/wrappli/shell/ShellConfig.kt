@@ -53,6 +53,8 @@ data class ShellConfig(
     val showAddress: Boolean? = null,
     val pullAction: String? = null,
     val blockAds: Boolean? = null,
+    /** What pulling down does when it is on (refresh or reader), also while it is off. */
+    val pullKind: String? = null,
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
@@ -95,7 +97,7 @@ data class ShellConfig(
         val LIVE_KEYS = setOf(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-            "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds",
+            "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -175,6 +177,7 @@ data class ShellConfig(
                 // A value this version does not know (from a newer Wrappli): as if unset.
                 pullAction = (json["pullAction"] as? String)?.takeIf { it in listOf(PULL_REFRESH, PULL_READER, PULL_NONE) },
                 blockAds = json["blockAds"] as? Boolean,
+                pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 live = liveText,
             )
         }

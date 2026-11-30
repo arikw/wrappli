@@ -84,6 +84,8 @@ object AppFactory {
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,
+        // What pulling down does when on (also while off): the menu names its switch after it.
+        "pullKind" to record.pullAction?.takeIf { it != PullAction.NONE },
         "blockAds" to record.blockAds,
         "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
     )

@@ -23,7 +23,7 @@
     <string name="reload">רענון</string>
     <string name="home">דף הבית</string>
     <string name="show_address">הצגת הכתובת</string>
-    <string name="pull_to_refresh">מחוות משיכה למטה</string>
+    <string name="pull_to_refresh">משיכה לרענון</string>
     <string name="update_app">עדכון האפליקציה</string>
     <string name="page_menu_update">תפריט הדף, יש עדכון</string>
     <string name="update_title">לעדכן את %1$s?</string>
@@ -67,7 +67,7 @@
     <string name="cert_replaced">האתר מציג עכשיו תעודה אחרת: כנראה אפשר למחוק את זו</string>
     <string name="cert_just_now">ממש עכשיו</string>
     <string name="app_settings">הגדרות</string>
-    <string name="pin_unsupported">מסך הבית הזה לא מאפשר לאפליקציות להוסיף סמלים.</string>
     <string name="header_bar">שורת כותרת</string>
     <string name="desktop_site">אתר למחשב</string>
+    <string name="pull_to_reader">משיכה לתצוגת קריאה</string>
 </resources>
