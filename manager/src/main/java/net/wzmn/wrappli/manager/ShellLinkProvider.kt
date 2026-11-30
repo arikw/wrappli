@@ -37,6 +37,7 @@ class ShellLinkProvider : ContentProvider() {
                 status(ctx, r).apply { putString("config", AppFactory.liveConfig(ctx, r)) }
             }
             "prepareSettings" -> prepareSettings(ctx, record, extras?.getString("url"))
+            "setSetting" -> setSetting(ctx, record, extras)
             // Settings that need no new APK, after Wrappli told the app they changed.
             "config" -> Bundle().apply { putString("config", AppFactory.liveConfig(ctx, record)) }
             "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
@@ -129,11 +130,31 @@ class ShellLinkProvider : ContentProvider() {
         val r = record.copy(
             headerShown = record.headerShown ?: extras.takeIf { it.containsKey("headerShown") }?.getBoolean("headerShown"),
             showAddress = record.showAddress ?: extras.takeIf { it.containsKey("showAddress") }?.getBoolean("showAddress"),
-            pullAction = record.pullAction ?: extras.getString("pullAction")?.takeIf { it in PullAction.ALL },
+            pullAction = record.pullAction ?: extras.getString("pullAction")?.takeIf { it in PullAction.ALL }
+                ?.let { if (it == PullAction.NONE) PullAction.REFRESH else it },
+            pullOn = record.pullOn ?: extras.getString("pullAction")?.takeIf { record.pullAction == null }?.let { it != PullAction.NONE },
             blockAds = record.blockAds ?: extras.takeIf { it.containsKey("blockAds") }?.getBoolean("blockAds"),
         )
         if (r != record) AppStore.save(ctx, r)
         return r
+    }
+
+    /**
+     * An on/off from the app's own menu (header bar, pulling down, ad blocking): kept here like a
+     * change in the settings screen. Answers with the app's settings as they are now.
+     */
+    private fun setSetting(ctx: Context, record: AppRecord, extras: Bundle?): Bundle? {
+        val key = extras?.getString("key") ?: return null
+        if (!extras.containsKey("on")) return null
+        val on = extras.getBoolean("on")
+        val r = when (key) {
+            "headerShown" -> record.copy(headerShown = on)
+            "pullOn" -> record.copy(pullOn = on, pullAction = record.pullAction?.takeIf { it != PullAction.NONE } ?: PullAction.REFRESH)
+            "blockAds" -> record.copy(blockAds = on)
+            else -> return null
+        }.copy(updatedAt = System.currentTimeMillis())
+        AppStore.save(ctx, r)
+        return Bundle().apply { putString("config", AppFactory.liveConfig(ctx, r)) }
     }
 
     /**

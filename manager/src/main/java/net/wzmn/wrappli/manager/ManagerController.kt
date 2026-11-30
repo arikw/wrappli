@@ -48,6 +48,7 @@ interface AppSettingsState {
     var headerShown: Boolean
     var showAddress: Boolean
     var pullAction: String
+    var pullOn: Boolean
     var blockAds: Boolean
 }
 
@@ -94,6 +95,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var headerShown by mutableStateOf(true)
     override var showAddress by mutableStateOf(false)
     override var pullAction by mutableStateOf(PullAction.REFRESH)
+    override var pullOn by mutableStateOf(true)
     override var blockAds by mutableStateOf(true)
 }
 
@@ -129,7 +131,8 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     // and kept only once changed here ([touched]).
     override var headerShown by mutableStateOf(record.headerShown ?: (record.menuStyle == MenuStyle.HEADER))
     override var showAddress by mutableStateOf(record.showAddress ?: false)
-    override var pullAction by mutableStateOf(record.pullAction ?: PullAction.REFRESH)
+    override var pullAction by mutableStateOf(record.pullAction?.takeIf { it != PullAction.NONE } ?: PullAction.REFRESH)
+    override var pullOn by mutableStateOf(record.pullOn ?: (record.pullAction != PullAction.NONE))
     override var blockAds by mutableStateOf(record.blockAds ?: true)
     /** Settings changed in this form (for those the app may still hold itself). */
     var touched by mutableStateOf(emptySet<String>())
@@ -379,6 +382,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             headerShown = d.headerShown,
             showAddress = d.showAddress,
             pullAction = d.pullAction,
+            pullOn = d.pullOn,
             blockAds = d.blockAds,
             versionCode = (existing?.versionCode ?: 0) + 1,
             // Ask the app to send what the manager could not see: a site behind a VPN or login.
@@ -682,6 +686,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             headerShown = if ("headerShown" in e.touched || r.headerShown != null || e.isNewCopy) e.headerShown else null,
             showAddress = if ("showAddress" in e.touched || r.showAddress != null || e.isNewCopy) e.showAddress else null,
             pullAction = if ("pullAction" in e.touched || r.pullAction != null || e.isNewCopy) e.pullAction else null,
+            pullOn = if ("pullOn" in e.touched || r.pullOn != null || e.isNewCopy) e.pullOn else null,
             blockAds = if ("blockAds" in e.touched || r.blockAds != null || e.isNewCopy) e.blockAds else null,
             linkHandlers = e.linkHandlers,
             versionCode = r.versionCode + 1,
@@ -764,7 +769,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             userAgentCustom = if (e.userAgentMode == UserAgents.MODE_CUSTOM) e.userAgentCustom.trim().takeIf { it.isNotEmpty() } ?: r.userAgentCustom else null,
             headerShown = kept("headerShown", e.headerShown, r.headerShown),
             showAddress = kept("showAddress", e.showAddress, r.showAddress),
-            pullAction = kept("pullAction", e.pullAction, r.pullAction),
+            pullAction = kept("pullAction", e.pullAction, r.pullAction?.takeIf { it != PullAction.NONE } ?: r.pullAction?.let { PullAction.REFRESH }),
+            pullOn = kept("pullOn", e.pullOn, r.pullOn ?: r.pullAction?.let { it != PullAction.NONE }),
             blockAds = kept("blockAds", e.blockAds, r.blockAds),
         )
         if (record == r) return

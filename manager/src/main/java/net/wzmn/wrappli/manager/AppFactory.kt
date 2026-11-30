@@ -83,7 +83,7 @@ object AppFactory {
         "pictureInPicture" to record.pictureInPicture,
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
-        "pullAction" to record.pullAction,
+        "pullAction" to record.effectivePull,
         "blockAds" to record.blockAds,
         "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
     )

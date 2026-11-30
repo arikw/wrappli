@@ -24,6 +24,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -358,7 +360,7 @@ private fun HomeScreen(c: ManagerController) {
             if (c.apps.isNotEmpty()) {
                 item {
                     if (arranging) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f).padding(end = 16.dp)) {
                             Text("Reorder apps", style = MaterialTheme.typography.titleMedium)
                             Text("Drag the apps into the order you want.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -684,7 +686,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { more = !more }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
                     Text("More settings", style = MaterialTheme.typography.bodyLarge)
                     Text("Site permissions, pulling down, theme, background play, links and more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -728,7 +730,7 @@ private fun Gated(g: Gate, key: String, label: String, content: @Composable () -
 @Composable
 private fun NeedsUpdateRow(label: String, onUpdate: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Needs an update of the app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -743,7 +745,7 @@ private fun NavRow(title: String, summary: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -788,7 +790,7 @@ private val PERMISSION_KINDS = listOf("camera" to "Camera", "microphone" to "Mic
 private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
     SettingsPage.DETAILS -> "Name, address, icon and links"
     SettingsPage.LINKS -> "Other kinds of links, unencrypted connections"
-    SettingsPage.BEHAVIOR -> "Pulling down: ${pullLabel(s.pullAction).lowercase()} · " + if (s.headerShown) "header bar" else "menu button"
+    SettingsPage.BEHAVIOR -> "Pulling down: " + (if (s.pullOn) pullLabel(s.pullAction).lowercase() else "off") + " · " + if (s.headerShown) "header bar" else "menu button"
     SettingsPage.LOOK -> "Theme: ${themeLabel(s.theme).lowercase()}" + if (s.darkenSites) " · darkens sites" else ""
     SettingsPage.MEDIA -> listOf(
         if (s.backgroundPlay) "Plays in the background" else "Stops in the background",
@@ -814,18 +816,29 @@ private fun SettingsGroup(
 ) {
     when (page) {
         SettingsPage.BEHAVIOR -> {
-            Gated(g, "pullAction", "Pulling the page down") {
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Pulling the page down", style = MaterialTheme.typography.bodyLarge)
-                    var missing = false
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (v in PullAction.ALL) {
-                            val ok = g.supported("pullAction", v)
-                            if (!ok) missing = true
-                            FilterChip(selected = s.pullAction == v, enabled = ok, onClick = { s.pullAction = v; changed("pullAction") }, label = { Text(pullLabel(v)) })
+            Gated(g, "pullAction", "Pull-down gesture") {
+                Column(Modifier.fillMaxWidth()) {
+                    SwitchRow("Pull-down gesture", "Pulling the page down from its top", s.pullOn) { s.pullOn = it; changed("pullOn") }
+                    // What it does, while it is on: one choice of a few, as radio buttons.
+                    if (s.pullOn) {
+                        var missing = false
+                        Column(Modifier.selectableGroup().padding(start = 8.dp)) {
+                            for (v in PullAction.ACTIONS) {
+                                val ok = g.supported("pullAction", v)
+                                if (!ok) missing = true
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                        .selectable(selected = s.pullAction == v, enabled = ok, role = androidx.compose.ui.semantics.Role.RadioButton) { s.pullAction = v; changed("pullAction") },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(selected = s.pullAction == v, onClick = null, enabled = ok)
+                                    Text(pullLabel(v), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp),
+                                        color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
+                        if (missing) NeedsUpdateRow("Greyed out", g.onUpdate)
                     }
-                    if (missing) NeedsUpdateRow("Greyed out", g.onUpdate)
                 }
             }
             Gated(g, "headerShown", "Header bar") {
@@ -933,8 +946,8 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
             if (d.permissions.isEmpty()) Text("No site has asked yet.", style = small, color = dim)
             for (p in d.permissions) {
                 val kind = PERMISSION_KINDS.firstOrNull { it.first == p.kind }?.second ?: p.kind
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(end = 16.dp)) {
                         Text(android.net.Uri.parse(p.origin).host ?: p.origin, style = MaterialTheme.typography.bodyLarge)
                         Text("$kind: " + if (p.allowed) "allowed" else "not allowed", style = small, color = dim)
                     }
@@ -954,8 +967,8 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
                     c.lastSeen > 0 -> "Last shown " + android.text.format.DateUtils.getRelativeTimeSpanString(c.lastSeen, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)
                     else -> null
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(end = 16.dp)) {
                         Text(c.host, style = MaterialTheme.typography.bodyLarge)
                         Text(lines, style = small, color = dim)
                         seen?.let { Text(it, style = small, color = if (c.replaced) MaterialTheme.colorScheme.primary else dim) }
@@ -1148,7 +1161,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
 private fun AppIdRow(id: String) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text("App ID", style = MaterialTheme.typography.bodyLarge)
             Text(id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1236,7 +1249,7 @@ private fun IconRow(preview: android.graphics.Bitmap?, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         AppIcon(preview, 40)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text("Icon", style = MaterialTheme.typography.bodyLarge)
             Text("Image, background, size and shape", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1274,10 +1287,11 @@ internal fun SectionLabel(text: String) {
 @Composable
 private fun SwitchRow(label: String, supporting: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        // Room between the words and the switch.
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1354,7 +1368,7 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, onChange: (List<Li
     )
     for (h in list) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = 16.dp)) {
                 Text("${h.scheme}:", style = MaterialTheme.typography.bodyLarge)
                 Text(h.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

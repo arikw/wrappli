@@ -53,7 +53,7 @@
     <string name="reload">Reload</string>
     <string name="home">Home page</string>
     <string name="show_address">Show address</string>
-    <string name="pull_to_refresh">Pull to refresh</string>
+    <string name="pull_to_refresh">Pull-down gesture</string>
     <string name="update_app">Update app</string>
     <string name="page_menu_update">Page menu, update available</string>
     <string name="update_title">Update %1$s?</string>

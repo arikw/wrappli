@@ -78,7 +78,7 @@ fun ColorField(label: String, hex: String, onChange: (String) -> Unit, suggestio
         Modifier.fillMaxWidth().clickable { open = true }.heightIn(min = 56.dp).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 16.dp))
         if (color == null || CssColor.isTransparent(color)) {
             Text(if (color == null) "Automatic" else "Transparent", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))

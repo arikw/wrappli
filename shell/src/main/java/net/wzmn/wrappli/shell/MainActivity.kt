@@ -113,17 +113,15 @@ open class MainActivity : Activity() {
 
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
-        // What pulling down does: set in Wrappli's settings, else the app's own earlier on/off.
-        val pull = config.pullAction ?: if (prefs.getBoolean(KEY_PULL_TO_REFRESH, true)) ShellConfig.PULL_REFRESH else ShellConfig.PULL_NONE
         refresh = PageRefreshLayout(this, web).apply {
             setOnRefreshListener {
-                if (pull == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
+                if (pullAction() == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
             }
             setColorSchemeColors(midAccent())
-            isEnabled = pull != ShellConfig.PULL_NONE
+            isEnabled = pullAction() != ShellConfig.PULL_NONE
         }
-        // The on/off items in the menu moved to the settings screen; they stay in the menu only
-        // when Wrappli is not there to open it.
+        // "Show address" moved to the settings screen; it stays in the menu only when Wrappli is
+        // not there to open it.
         val localToggles = !link.isGenuine()
         val root = FrameLayout(this)
         // Header (optional) above the page; pop-ups and the floating button go on top in root.
@@ -132,17 +130,21 @@ open class MainActivity : Activity() {
         // menu and kept per app. The manager's setting is only where a new app starts.
         val barColor = config.themeColor ?: config.backgroundColor
         headerShown = config.headerShown ?: prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
+        // Quick on/off in the menu: they take effect here at once and are kept in Wrappli, like
+        // the same switches in the settings screen.
         val pullToggle = HeaderBar.Toggle(PageMenu.PULL_TO_REFRESH, { refresh.isEnabled }) { on ->
             refresh.isEnabled = on
             prefs.edit().putBoolean(KEY_PULL_TO_REFRESH, on).apply()
+            keepInWrappli("pullOn", on)
         }
-        val headerToggle = HeaderBar.Toggle(PageMenu.HEADER_BAR, { headerShown }, ::setHeaderShown)
+        val headerToggle = HeaderBar.Toggle(PageMenu.HEADER_BAR, { headerShown }) { on -> setHeaderShown(on); keepInWrappli("headerShown", on) }
         val adsToggle = HeaderBar.Toggle(PageMenu.BLOCK_ADS, { AdBlocker.active }) { on ->
             AdBlocker.setSiteOn(this, on)
             AdBlocker.install(web)
             web.reload()
+            keepInWrappli("blockAds", on)
         }
-        val toggles = { if (!localToggles) emptyList() else listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }) }
+        val toggles = { listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
@@ -186,7 +188,7 @@ open class MainActivity : Activity() {
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
-            pullToRefresh = { pull == ShellConfig.PULL_REFRESH },
+            pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             showMenu = { anchor ->
                 PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true) { onPageMenu(it.label) }
             })
@@ -464,6 +466,29 @@ open class MainActivity : Activity() {
             else WebChromeClient.FileChooserParams.parseResult(resultCode, data)
         }
         cb.onReceiveValue(uris)
+    }
+
+    /** What pulling down does: set in Wrappli's settings, else the app's own earlier on/off. */
+    private fun pullAction(): String = config.pullAction
+        ?: if (getSharedPreferences("wrappli", MODE_PRIVATE).getBoolean(KEY_PULL_TO_REFRESH, true)) ShellConfig.PULL_REFRESH else ShellConfig.PULL_NONE
+
+    /**
+     * An on/off from the menu, kept in Wrappli (its settings screen and backup). Its answer is the
+     * app's settings as they are now: kept without making the screen again, since the change is
+     * already on screen. With pulling down turned on, Wrappli also says what it does.
+     */
+    private fun keepInWrappli(key: String, on: Boolean) {
+        val app = applicationContext
+        kotlin.concurrent.thread(name = "wrappli-setting") {
+            val live = link.call("setSetting", Bundle().apply { putString("key", key); putBoolean("on", on) })?.getString("config")
+                ?: return@thread
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                ShellConfig.storeLive(app, live)
+                config = ShellConfig.load(app)
+                refresh.isEnabled = pullAction() != ShellConfig.PULL_NONE
+            }
+        }
     }
 
     /**

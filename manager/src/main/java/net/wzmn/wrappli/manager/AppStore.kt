@@ -135,6 +135,8 @@ data class AppRecord(
     val headerShown: Boolean? = null,
     val showAddress: Boolean? = null,
     val pullAction: String? = null,
+    /** Pulling down does something at all; [pullAction] is what ("none" from before: off). */
+    val pullOn: Boolean? = null,
     val blockAds: Boolean? = null,
     /** Other kinds of links the app opens (`tg:`…) and the site address each goes to. */
     val linkHandlers: List<LinkHandler> = emptyList(),
@@ -308,7 +310,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -345,6 +347,7 @@ object AppStore {
         headerShown = m["headerShown"] as? Boolean,
         showAddress = m["showAddress"] as? Boolean,
         pullAction = (m["pullAction"] as? String)?.takeIf { it in PullAction.ALL },
+        pullOn = m["pullOn"] as? Boolean,
         blockAds = m["blockAds"] as? Boolean,
         linkHandlers = LinkHandler.fromJson(m["linkHandlers"]),
         versionCode = (m["versionCode"] as Double).toInt(),
@@ -362,6 +365,17 @@ object AppStore {
 object PullAction {
     const val REFRESH = "refresh"
     const val READER = "reader"
+    /** Sent to the apps when pulling down is off. */
     const val NONE = "none"
     val ALL = listOf(REFRESH, READER, NONE)
+    /** What can be chosen while it is on. */
+    val ACTIONS = listOf(REFRESH, READER)
 }
+
+/** What the app is told pulling down does: "none" when off; null when Wrappli does not know yet. */
+val AppRecord.effectivePull: String?
+    get() = when {
+        pullOn == false || pullAction == PullAction.NONE -> PullAction.NONE
+        pullOn == null && pullAction == null -> null
+        else -> pullAction ?: PullAction.REFRESH
+    }
