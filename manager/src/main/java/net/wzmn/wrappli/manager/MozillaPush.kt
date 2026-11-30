@@ -112,8 +112,9 @@ object MozillaPush {
     }
 
     /**
-     * "Stop" on the Notifications screen: the registration ends, and the app blocks notifications
-     * for that site, so it cannot quietly subscribe again on its next visit.
+     * "Stop" on the Notifications screen: the registration ends, and the app forgets the site's
+     * permission (back to "ask"), so it cannot quietly subscribe again on its next visit; it may
+     * ask, and the user chooses.
      */
     fun stopApp(ctx: Context, r: Registration) {
         drop(ctx, r)

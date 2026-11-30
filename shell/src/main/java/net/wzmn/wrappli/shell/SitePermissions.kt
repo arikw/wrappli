@@ -200,8 +200,8 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
         internal const val PREFS = "sitePermissions"
         private const val REQUEST_CODE = 42
 
-        /** Blocks [kind] for [origin] from outside the page (Wrappli's Notifications screen, "Stop"). */
-        fun block(ctx: android.content.Context, origin: String, kind: Kind) =
-            ctx.getSharedPreferences("sitePermissions", Activity.MODE_PRIVATE).edit().putString("$origin|${kind.key}", DENY).apply()
+        /** Forgets what was decided on [kind] for [origin], from outside the page (Wrappli's Notifications screen, "Stop"). */
+        fun forget(ctx: android.content.Context, origin: String, kind: Kind) =
+            ctx.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit().remove("$origin|${kind.key}").apply()
     }
 }

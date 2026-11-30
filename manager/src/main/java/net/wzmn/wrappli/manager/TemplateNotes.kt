@@ -34,6 +34,7 @@ object TemplateNotes {
         Note(20, "A Settings screen in each app's menu, with its settings in groups. New: what pulling the page down does (refresh, reader view or nothing). The header bar, the address and ad blocking moved there."),
         Note(21, "The app's Settings also show what you allowed each site and the certificates you trusted (and can forget them), and set text size and zoom."),
         Note(22, "The header bar, pulling down (named for what it does: Pull to refresh or Pull for reader view), ad blocking and desktop site are in the app's menu as quick on/off switches; Wrappli's settings keep the same choice."),
+        Note(23, "Stop on Wrappli's Notifications screen no longer blocks the site: it forgets its permission, so the site can ask again and you choose."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

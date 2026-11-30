@@ -152,7 +152,7 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
             onDismissRequest = { stopping = null },
             icon = { Icon(UiIcons.BellOff, contentDescription = null) },
             title = { Text("Stop notifications from $label?") },
-            text = { Text("The site is blocked from sending notifications to this app. To get them again: in the app's menu, Site permissions, remove the block; then turn them on in the site.") },
+            text = { Text("Its notifications stop, and the site loses its permission to send them. To get them again, turn them on in the site: the app will ask you.") },
             confirmButton = { TextButton(onClick = { MozillaPush.stopApp(ctx, r.app); stopping = null }) { Text("Stop") } },
             dismissButton = { TextButton(onClick = { stopping = null }) { Text("Cancel") } },
         )

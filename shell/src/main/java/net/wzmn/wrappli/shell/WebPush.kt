@@ -131,8 +131,11 @@ object WebPush {
         val s = byToken(ctx, token) ?: return
         prefs(ctx).edit().remove("sub:${s.scope}").apply()
         if (block) {
+            // "Stop" in Wrappli: the site's permission is forgotten, not refused. Without it the
+            // site cannot quietly subscribe again (it could while still allowed); it may ask, and
+            // the user chooses then.
             val u = Uri.parse(s.scope)
-            SitePermissions.block(ctx, "${u.scheme}://${u.authority}", SitePermissions.Kind.NOTIFICATIONS)
+            SitePermissions.forget(ctx, "${u.scheme}://${u.authority}", SitePermissions.Kind.NOTIFICATIONS)
         }
     }
 
