@@ -192,7 +192,7 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     // Each choice says what happens, so "Stop" is not a guess between the two.
                     if (perm != null && perm.allowed && canSet) Choice("Block", "No notifications, and the site cannot ask again.") {
-                        act { AppSiteData.setPermission(ctx, pkg, perm.key, false) }
+                        act { AppSiteData.setPermission(ctx, pkg, perm.key, false); MozillaPush.endSite(ctx, pkg, perm.origin) }
                     }
                     if (perm != null && !perm.allowed && canSet) Choice("Allow", "The site may send notifications again. It subscribes the next time you open the app.") {
                         act { AppSiteData.setPermission(ctx, pkg, perm.key, true) }
@@ -200,9 +200,10 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                     if (perm != null) Choice(
                         "Forget",
                         if (r.push != null) "No notifications now. The site can ask again, and you choose then." else "As if it never asked: it can ask again, and you choose then.",
-                    ) { act { AppSiteData.forgetPermission(ctx, pkg, perm.key) } }
+                    ) { act { AppSiteData.forgetPermission(ctx, pkg, perm.key); MozillaPush.endSite(ctx, pkg, perm.origin) } }
                     // An app too old to be asked about its decisions: only its subscription ends.
-                    if (perm == null) Choice("Stop", "No notifications now. Update the app to choose between blocking and forgetting.") {
+                    val old = r.row == null || !SettingVersions.supported(r.row.record.notesSeen, SettingVersions.SITE_DATA)
+                    if (perm == null) Choice("Stop", if (old) "No notifications now. Update the app to choose between blocking and forgetting." else "No notifications now.") {
                         act { MozillaPush.stopApp(ctx, pkg) }
                     }
                 }

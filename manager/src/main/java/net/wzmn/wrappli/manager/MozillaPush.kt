@@ -124,6 +124,18 @@ object MozillaPush {
         )
     }
 
+    /**
+     * Blocked or forgotten in Wrappli's Notifications screen: this app's registrations for
+     * [origin] end here too. The app unsubscribes what it knows of, but a registration can be left
+     * over from a subscription the app no longer has (seen 2026-11-30: Telegram stayed "Receiving").
+     */
+    fun endSite(ctx: Context, app: String, origin: String) {
+        registrations(ctx).filter { it.app == app && (it.scope == null || it.scope.startsWith("$origin/") || it.scope == origin) }.forEach { r ->
+            drop(ctx, r)
+            ctx.sendBroadcast(Intent("org.unifiedpush.android.connector.UNREGISTERED").setPackage(r.app).putExtra("token", r.token))
+        }
+    }
+
     /** "Stop" for every site of one app. */
     fun stopApp(ctx: Context, app: String) = registrations(ctx).filter { it.app == app }.forEach { stopApp(ctx, it) }
 

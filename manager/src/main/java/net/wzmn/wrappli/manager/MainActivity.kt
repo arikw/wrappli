@@ -964,7 +964,12 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
                         Text(android.net.Uri.parse(p.origin).host ?: p.origin, style = MaterialTheme.typography.bodyLarge)
                         Text("$kind: " + if (p.allowed) "allowed" else "not allowed", style = small, color = dim)
                     }
-                    TextButton(onClick = { change { AppSiteData.forgetPermission(ctx, pkg, p.key) } }) { Text("Forget") }
+                    TextButton(onClick = {
+                        change {
+                            AppSiteData.forgetPermission(ctx, pkg, p.key)
+                            if (p.kind == "notifications") MozillaPush.endSite(ctx, pkg, p.origin)
+                        }
+                    }) { Text("Forget") }
                 }
             }
             SectionLabel("Trusted certificates")
