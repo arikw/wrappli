@@ -33,6 +33,8 @@ object AppSiteData {
     }
 
     fun forgetPermission(ctx: Context, pkg: String, key: String) = call(ctx, pkg, "forgetPermission", key) != null
+    fun setPermission(ctx: Context, pkg: String, key: String, allow: Boolean) =
+        call(ctx, pkg, "setPermission", key, Bundle().apply { putBoolean("allow", allow) }) != null
     fun forgetCert(ctx: Context, pkg: String, host: String) = call(ctx, pkg, "forgetCert", host) != null
     fun setText(ctx: Context, pkg: String, textZoom: Int? = null, forceZoom: Boolean? = null) =
         call(ctx, pkg, "setText", extras = Bundle().apply {

@@ -36,6 +36,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 
 /**
  * Wrappli's push notifications at a glance: the listener (on or off, and how it is doing), the
@@ -61,6 +66,23 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
     }
     val apps = c.apps.associateBy { it.record.packageName }
     var stopping by remember { mutableStateOf<AppPush?>(null) }
+
+    // Every site that ever asked to send notifications, in each app, with what was decided: kept
+    // by the apps themselves ([AppSiteData]), so read from each (apps new enough to answer).
+    val scope = rememberCoroutineScope()
+    var decisionsVersion by remember { mutableIntStateOf(0) }
+    var decisions by remember { mutableStateOf<List<Decision>>(emptyList()) }
+    LaunchedEffect(changes, resumed, decisionsVersion, c.apps) {
+        val installed = c.apps.filter { it.installed && SettingVersions.supported(it.record.notesSeen, SettingVersions.SITE_DATA) }
+        decisions = withContext(Dispatchers.IO) {
+            installed.flatMap { row ->
+                AppSiteData.load(ctx, row.record.packageName)?.permissions.orEmpty()
+                    .filter { it.kind == "notifications" }
+                    .map { Decision(row, it) }
+            }
+        }
+    }
+    fun decide(d: Decision, block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() }; decisionsVersion++ }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar("Notifications", onBack)
@@ -134,6 +156,40 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                 }
             }
 
+            if (decisions.isNotEmpty()) {
+                item { SectionLabel("Sites that asked") }
+                items(decisions, key = { it.row.record.packageName + "|" + it.permission.key }) { d ->
+                    val pkg = d.row.record.packageName
+                    val receiving = d.permission.allowed && pkg in perApp.map { it.app }
+                    val canSet = SettingVersions.supported(d.row.record.notesSeen, SettingVersions.SET_PERMISSION)
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AppIcon(d.row.icon, 40)
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(d.row.record.label, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        (Uri.parse(d.permission.origin).host ?: d.permission.origin) + " · " + when {
+                                            receiving -> "Receiving notifications"
+                                            d.permission.allowed -> "Allowed"
+                                            else -> "Blocked"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                if (canSet) {
+                                    TextButton(enabled = !d.permission.allowed, onClick = { decide(d) { AppSiteData.setPermission(ctx, pkg, d.permission.key, true) } }) { Text("Allow") }
+                                    TextButton(enabled = d.permission.allowed, onClick = { decide(d) { AppSiteData.setPermission(ctx, pkg, d.permission.key, false) } }) { Text("Block") }
+                                }
+                                TextButton(onClick = { decide(d) { AppSiteData.forgetPermission(ctx, pkg, d.permission.key) } }) { Text("Forget") }
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 Text(
                     "Wrappli keeps one connection to Mozilla's push server, the one Firefox uses, for all your apps. " +
@@ -172,3 +228,6 @@ private fun statusLine(enabled: Boolean, anyApp: Boolean, connection: MozillaPus
 private fun ago(time: Long, now: Long): String =
     if (now - time < 60_000) "just now"
     else DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString().lowercase()
+
+/** A site's notification permission in one app, as the app keeps it. */
+private class Decision(val row: AppRow, val permission: AppSiteData.Permission)

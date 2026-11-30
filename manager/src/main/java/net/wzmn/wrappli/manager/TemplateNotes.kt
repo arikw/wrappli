@@ -35,6 +35,7 @@ object TemplateNotes {
         Note(21, "The app's Settings also show what you allowed each site and the certificates you trusted (and can forget them), and set text size and zoom."),
         Note(22, "The header bar, pulling down (named for what it does: Pull to refresh or Pull for reader view), ad blocking and desktop site are in the app's menu as quick on/off switches; Wrappli's settings keep the same choice."),
         Note(23, "Stop on Wrappli's Notifications screen no longer blocks the site: it forgets its permission, so the site can ask again and you choose."),
+        Note(24, "Wrappli's Notifications screen lists every site that asked to send notifications, and can allow, block or forget each one."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

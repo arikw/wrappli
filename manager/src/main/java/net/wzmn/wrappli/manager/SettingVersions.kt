@@ -23,10 +23,13 @@ object SettingVersions {
     /** What the app keeps itself (site permissions, certificates, text size) is shown in Wrappli. */
     const val SITE_DATA = "siteData"
 
+    /** Wrappli can allow or block a site's permission in the app (not only forget it). */
+    const val SET_PERMISSION = "setPermission"
+
     /** Since which note: settings (and features) newer than [LIVE]. */
     val SINCE = mapOf(
         "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22,
-        SITE_DATA to 21,
+        SITE_DATA to 21, SET_PERMISSION to 24,
     )
 
     /** Since which note: values added to a setting later than the setting itself ("key:value"). */

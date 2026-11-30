@@ -14,7 +14,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * certificates trusted, text size and zoom. Only Wrappli may call (the manager named in the
  * config, signed with the certificate recorded there); everyone else gets nothing.
  *
- * Methods: "list"; "forgetPermission" (arg "origin|kind"); "forgetCert" (arg host);
+ * Methods: "list"; "forgetPermission" (arg "origin|kind"); "setPermission" (arg "origin|kind",
+ * extras "allow"); "forgetCert" (arg host);
  * "setText" (extras "textZoom", "forceZoom").
  */
 class SiteDataProvider : ContentProvider() {
@@ -41,6 +42,17 @@ class SiteDataProvider : ContentProvider() {
                 perms.edit().remove(key).apply()
                 val (origin, kind) = key.split('|', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                 if (kind == SitePermissions.Kind.NOTIFICATIONS.key) WebPush.unsubscribeOrigin(ctx, origin)
+                changes.incrementAndGet()
+                Bundle()
+            }
+            "setPermission" -> {
+                val key = arg?.takeIf { it.contains('|') } ?: return null
+                if (extras?.containsKey("allow") != true) return null
+                val allow = extras.getBoolean("allow")
+                perms.edit().putString(key, if (allow) SitePermissions.ALLOW else SitePermissions.DENY).apply()
+                val (origin, kind) = key.split('|', limit = 2).let { it[0] to it[1] }
+                // Blocked: a subscription it has ends now.
+                if (!allow && kind == SitePermissions.Kind.NOTIFICATIONS.key) WebPush.unsubscribeOrigin(ctx, origin)
                 changes.incrementAndGet()
                 Bundle()
             }
