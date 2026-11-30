@@ -112,18 +112,25 @@ open class MainActivity : Activity() {
 
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
+        // What pulling down does: set in Wrappli's settings, else the app's own earlier on/off.
+        val pull = config.pullAction ?: if (prefs.getBoolean(KEY_PULL_TO_REFRESH, true)) ShellConfig.PULL_REFRESH else ShellConfig.PULL_NONE
         refresh = PageRefreshLayout(this, web).apply {
-            setOnRefreshListener { web.reload() }
+            setOnRefreshListener {
+                if (pull == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
+            }
             setColorSchemeColors(midAccent())
-            isEnabled = prefs.getBoolean(KEY_PULL_TO_REFRESH, true)
+            isEnabled = pull != ShellConfig.PULL_NONE
         }
+        // The on/off items in the menu moved to the settings screen; they stay in the menu only
+        // when Wrappli is not there to open it.
+        val localToggles = !link.isGenuine()
         val root = FrameLayout(this)
         // Header (optional) above the page; pop-ups and the floating button go on top in root.
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         // The header bar or, while it is hidden, the floating menu button: chosen in the app's own
         // menu and kept per app. The manager's setting is only where a new app starts.
         val barColor = config.themeColor ?: config.backgroundColor
-        headerShown = prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
+        headerShown = config.headerShown ?: prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
         val pullToggle = HeaderBar.Toggle(PageMenu.PULL_TO_REFRESH, { refresh.isEnabled }) { on ->
             refresh.isEnabled = on
             prefs.edit().putBoolean(KEY_PULL_TO_REFRESH, on).apply()
@@ -134,9 +141,9 @@ open class MainActivity : Activity() {
             AdBlocker.install(web)
             web.reload()
         }
-        val toggles = { listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }) }
+        val toggles = { if (!localToggles) emptyList() else listOfNotNull(headerToggle, pullToggle, adsToggle.takeIf { AdBlocker.available }) }
         // The site's main color, else its background color, so the bar matches the page.
-        val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles)
+        val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
         // The page inside Android's pull-to-refresh, with the loading line over its top edge.
@@ -146,7 +153,7 @@ open class MainActivity : Activity() {
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
-            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + null + toggles.map { it.item }
+            val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
                 alignEnd = tab?.edge == MenuTab.Edge.RIGHT) { item ->
                 val toggle = toggles.firstOrNull { it.item === item }
@@ -171,14 +178,14 @@ open class MainActivity : Activity() {
         setContentView(root)
         find = FindInPage(this, root, ::updateBackCallback)
 
-        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, ::recreate)
+        updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
         popups = PopupHost(this, root, config.themeColor, ::applySettings, ::openExternally, ::updateBackCallback, ::chooseFiles, { sitePermissions },
             intercept = { AdBlocker.intercept(it, null) ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(it) else null },
             openAsScreen = ::openWindowScreen,
             httpAllowed = { problems.httpAllowed(it) },
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
-            pullToRefresh = { refresh.isEnabled },
+            pullToRefresh = { pull == ShellConfig.PULL_REFRESH },
             showMenu = { anchor ->
                 PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true) { onPageMenu(it.label) }
             })
@@ -390,7 +397,7 @@ open class MainActivity : Activity() {
             R.string.reload -> if (popups.isOpen) popups.reload() else web.reload()
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
             R.string.update_app -> updates.confirmFromMenu()
-            R.string.manage -> openManager()
+            R.string.app_settings -> updates.openSettings(::openManager)
             R.string.site_permissions -> sitePermissions.showList { web.clearSslPreferences(); popups.webView?.clearSslPreferences() }
             R.string.text_and_zoom -> TextAndZoom.show(this) { listOfNotNull(web, popups.webView) }
             // In the pop-up when one is open (its page), else the main page.
@@ -456,6 +463,18 @@ open class MainActivity : Activity() {
             else WebChromeClient.FileChooserParams.parseResult(resultCode, data)
         }
         cb.onReceiveValue(uris)
+    }
+
+    /**
+     * Settings from Wrappli changed: the screen is made again with them, the page and its history
+     * kept (onSaveInstanceState). The same settings in another form (an app's own earlier choices
+     * now kept by Wrappli) change nothing. @return true if the screen is being made again.
+     */
+    private fun reloadConfig(): Boolean {
+        val fresh = ShellConfig.load(this)
+        if (fresh.copy(live = "") == config.copy(live = "")) { config = fresh; return false }
+        recreate()
+        return true
     }
 
     /** Header bar on, or off with the floating menu button in its place. Kept per app. */
@@ -746,7 +765,7 @@ open class MainActivity : Activity() {
         web.onResume()
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
-        if (ShellConfig.liveText(this) != config.live) { recreate(); return }
+        if (ShellConfig.liveText(this) != config.live && reloadConfig()) return
         updates.check()
     }
 

@@ -44,6 +44,15 @@ data class ShellConfig(
     val pictureInPicture: Boolean = true,
     /** Other kinds of links the app opens, and the site address each one goes to. */
     val linkHandlers: List<LinkHandler> = emptyList(),
+    /**
+     * Set in Wrappli's settings for this app; null: not set there yet, the app's own earlier choice
+     * (its prefs) holds. The header bar, the address in it, what pulling down does ([PULL_REFRESH]…),
+     * ad blocking in this app.
+     */
+    val headerShown: Boolean? = null,
+    val showAddress: Boolean? = null,
+    val pullAction: String? = null,
+    val blockAds: Boolean? = null,
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
@@ -68,6 +77,9 @@ data class ShellConfig(
     companion object {
         private const val ASSET = "wrapp.json"
         const val MENU_HEADER = "header"
+        const val PULL_REFRESH = "refresh"
+        const val PULL_READER = "reader"
+        const val PULL_NONE = "none"
         const val MENU_NONE = "none"
         /** A floating half-circle button on the top / bottom edge of the page ([MenuTab]). */
         const val MENU_TAB_TOP = "tabTop"
@@ -83,7 +95,7 @@ data class ShellConfig(
         val LIVE_KEYS = setOf(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-            "backgroundPlay", "pictureInPicture",
+            "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -158,6 +170,11 @@ data class ShellConfig(
                 userAgentMode = json["userAgentMode"] as? String ?: net.wzmn.wrappli.webmanifest.UserAgents.MODE_CHROME,
                 userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } },
                 linkHandlers = LinkHandler.fromJson(json["linkHandlers"]),
+                headerShown = json["headerShown"] as? Boolean,
+                showAddress = json["showAddress"] as? Boolean,
+                // A value this version does not know (from a newer Wrappli): as if unset.
+                pullAction = (json["pullAction"] as? String)?.takeIf { it in listOf(PULL_REFRESH, PULL_READER, PULL_NONE) },
+                blockAds = json["blockAds"] as? Boolean,
                 live = liveText,
             )
         }

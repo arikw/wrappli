@@ -31,7 +31,12 @@ class ShellLinkProvider : ContentProvider() {
         val record = AppStore.get(ctx, caller) ?: return null
         return when (method) {
             "report" -> extras?.let { report(ctx, caller, record, it) }
-            "status" -> { AppUsage.opened(ctx, record.packageName); status(ctx, record).apply { putString("config", AppFactory.liveConfig(ctx, record)) } }
+            "status" -> {
+                AppUsage.opened(ctx, record.packageName)
+                val r = takeLocalSettings(ctx, record, extras)
+                status(ctx, r).apply { putString("config", AppFactory.liveConfig(ctx, r)) }
+            }
+            "prepareSettings" -> prepareSettings(ctx, record, extras?.getString("url"))
             // Settings that need no new APK, after Wrappli told the app they changed.
             "config" -> Bundle().apply { putString("config", AppFactory.liveConfig(ctx, record)) }
             "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
@@ -113,6 +118,36 @@ class ShellLinkProvider : ContentProvider() {
             ?.let { b -> java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }
     } catch (_: Exception) {
         null
+    }
+
+    /**
+     * The app's own earlier choices of settings that now live here (header bar, address, pull
+     * down, ad blocking), sent until Wrappli has them: kept for those Wrappli has no value for.
+     */
+    private fun takeLocalSettings(ctx: Context, record: AppRecord, extras: Bundle?): AppRecord {
+        if (extras == null) return record
+        val r = record.copy(
+            headerShown = record.headerShown ?: extras.takeIf { it.containsKey("headerShown") }?.getBoolean("headerShown"),
+            showAddress = record.showAddress ?: extras.takeIf { it.containsKey("showAddress") }?.getBoolean("showAddress"),
+            pullAction = record.pullAction ?: extras.getString("pullAction")?.takeIf { it in PullAction.ALL },
+            blockAds = record.blockAds ?: extras.takeIf { it.containsKey("blockAds") }?.getBoolean("blockAds"),
+        )
+        if (r != record) AppStore.save(ctx, r)
+        return r
+    }
+
+    /**
+     * A one-time key to Wrappli's settings screen for this app only, opened over the app (not in
+     * a new task: Back returns to it). The screen is not exported; this is the only way in.
+     */
+    private fun prepareSettings(ctx: Context, record: AppRecord, url: String?): Bundle {
+        val intent = Intent(ctx, AppSettingsActivity::class.java).putExtra(AppSettingsActivity.EXTRA_PKG, record.packageName)
+            .putExtra(AppSettingsActivity.EXTRA_URL, url?.takeIf { it.startsWith("https://") && it.length < 8192 })
+        val pi = PendingIntent.getActivity(
+            ctx, record.packageName.hashCode() xor 0x5e77, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
+        )
+        return Bundle().apply { putParcelable("intent", pi) }
     }
 
     /**

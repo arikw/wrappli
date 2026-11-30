@@ -31,6 +31,7 @@ object TemplateNotes {
         Note(17, "A site whose certificate is not trusted (a device at home) asks what to do also on the app's first page, instead of a black screen: continue this time, or trust that certificate until it expires."),
         Note(18, "Certificates you chose to trust are listed under Site permissions in the menu, with when the site last showed each one and whether it now shows a different one; you can stop trusting one there. A trusted certificate is no longer accepted once it expires."),
         Note(19, "Most settings changed in Wrappli (address on the same site, colors, theme, darkening, background play, permissions, user agent) reach the app without installing it again; only the name, icon, other kinds of links and unencrypted connections still need a reinstall."),
+        Note(20, "A Settings screen in each app's menu, with its settings in groups. New: what pulling the page down does (refresh, reader view or nothing). The header bar, the address and ad blocking moved there, and Add to home screen puts the app's own icon there."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

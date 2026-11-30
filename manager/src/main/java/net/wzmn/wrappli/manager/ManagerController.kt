@@ -45,6 +45,10 @@ interface AppSettingsState {
     var blockedPermissions: Set<String>
     var userAgentMode: String
     var userAgentCustom: String
+    var headerShown: Boolean
+    var showAddress: Boolean
+    var pullAction: String
+    var blockAds: Boolean
 }
 
 class Draft(val inputUrl: String) : AppSettingsState {
@@ -87,10 +91,16 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var blockedPermissions by mutableStateOf(emptySet<String>())
     override var userAgentMode by mutableStateOf(UserAgents.MODE_CHROME)
     override var userAgentCustom by mutableStateOf("")
+    override var headerShown by mutableStateOf(true)
+    override var showAddress by mutableStateOf(false)
+    override var pullAction by mutableStateOf(PullAction.REFRESH)
+    override var blockAds by mutableStateOf(true)
 }
 
 /** The edit form of an existing app. */
-class EditState(val record: AppRecord, icon: ByteArray?, val copiedFrom: String? = null) : AppSettingsState {
+class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = null) : AppSettingsState {
+    /** The app as saved; settings applied at once ([ManagerController.applyLive]) move it on. */
+    var record by mutableStateOf(record0)
     val isNewCopy: Boolean get() = copiedFrom != null
     var label by mutableStateOf(record.label)
     var startUrl by mutableStateOf(record.startUrl)
@@ -115,6 +125,14 @@ class EditState(val record: AppRecord, icon: ByteArray?, val copiedFrom: String?
     override var backgroundPlay by mutableStateOf(record.backgroundPlay)
     override var pictureInPicture by mutableStateOf(record.pictureInPicture)
     override var linkHandlers by mutableStateOf(record.linkHandlers)
+    // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
+    // and kept only once changed here ([touched]).
+    override var headerShown by mutableStateOf(record.headerShown ?: (record.menuStyle == MenuStyle.HEADER))
+    override var showAddress by mutableStateOf(record.showAddress ?: false)
+    override var pullAction by mutableStateOf(record.pullAction ?: PullAction.REFRESH)
+    override var blockAds by mutableStateOf(record.blockAds ?: true)
+    /** Settings changed in this form (for those the app may still hold itself). */
+    var touched by mutableStateOf(emptySet<String>())
     var preview by mutableStateOf<Bitmap?>(null)
     /** Fields to stop treating as the user's own, after "use the site's details". */
     var reset by mutableStateOf(emptySet<String>())
@@ -358,6 +376,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             blockedPermissions = d.blockedPermissions,
             userAgentMode = if (d.userAgentMode == UserAgents.MODE_CUSTOM && d.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else d.userAgentMode,
             userAgentCustom = d.userAgentCustom.trim().takeIf { d.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
+            headerShown = d.headerShown,
+            showAddress = d.showAddress,
+            pullAction = d.pullAction,
+            blockAds = d.blockAds,
             versionCode = (existing?.versionCode ?: 0) + 1,
             // Ask the app to send what the manager could not see: a site behind a VPN or login.
             needsMetadata = d.fetchError != null || d.iconPng == null || d.redirectedAway,
@@ -619,6 +641,10 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
             userAgentCustom = e.userAgentCustom.trim().takeIf { e.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
+            headerShown = if ("headerShown" in e.touched || r.headerShown != null || e.isNewCopy) e.headerShown else null,
+            showAddress = if ("showAddress" in e.touched || r.showAddress != null || e.isNewCopy) e.showAddress else null,
+            pullAction = if ("pullAction" in e.touched || r.pullAction != null || e.isNewCopy) e.pullAction else null,
+            blockAds = if ("blockAds" in e.touched || r.blockAds != null || e.isNewCopy) e.blockAds else null,
             linkHandlers = e.linkHandlers,
             versionCode = r.versionCode + 1,
             overrides = overrides,
@@ -672,6 +698,56 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         return e.iconPng?.let { icon == null || !it.contentEquals(icon) } ?: (icon != null)
     }
 
+    /**
+     * A setting the app takes without a new APK changed in the settings screen: kept, and sent to
+     * the app at once. The app's name, address, icon and links wait for "Save" ([saveEdit]).
+     */
+    fun applyLive(e: EditState) {
+        if (e.isNewCopy) return
+        val r = e.record
+        val theme = CssColor.parse(e.themeHex)
+        val overrides = r.overrides.toMutableSet().apply {
+            if (Field.COLOR in e.reset) remove(Field.COLOR) else if (theme != r.themeColor) add(Field.COLOR)
+        }
+        fun <T> kept(key: String, value: T, old: T?): T? = if (key in e.touched || old != null) value else old
+        val record = r.copy(
+            themeColor = theme,
+            overrides = overrides,
+            theme = e.theme,
+            darkenSites = e.darkenSites,
+            backgroundPlay = e.backgroundPlay,
+            pictureInPicture = e.pictureInPicture,
+            blockedPermissions = e.blockedPermissions,
+            desktop = e.desktop,
+            userAgentMode = if (e.userAgentMode == UserAgents.MODE_CUSTOM && e.userAgentCustom.isBlank()) r.userAgentMode else e.userAgentMode,
+            userAgentCustom = if (e.userAgentMode == UserAgents.MODE_CUSTOM) e.userAgentCustom.trim().takeIf { it.isNotEmpty() } ?: r.userAgentCustom else null,
+            headerShown = kept("headerShown", e.headerShown, r.headerShown),
+            showAddress = kept("showAddress", e.showAddress, r.showAddress),
+            pullAction = kept("pullAction", e.pullAction, r.pullAction),
+            blockAds = kept("blockAds", e.blockAds, r.blockAds),
+        )
+        if (record == r) return
+        val saved = record.copy(updatedAt = System.currentTimeMillis())
+        AppStore.save(ctx, saved)
+        e.record = saved
+        // Notifications turned off for this app: its subscription ends now.
+        if ("notifications" in saved.blockedPermissions && "notifications" !in r.blockedPermissions) MozillaPush.forgetApp(ctx, saved.packageName)
+        sendSettings(saved.packageName)
+        refresh()
+    }
+
+    /** Whether [r]'s app (as installed) takes [key] (with [value]) from Wrappli without a new APK. */
+    fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean =
+        !isInstalled(r.packageName) || SettingVersions.supported(r.notesSeen, key, value)
+
+    /** Android's own home screen request, asked by the app itself when it can (its icon, no Wrappli mark). */
+    fun addToHomeScreenFromApp(r: AppRecord): Boolean {
+        if (!isInstalled(r.packageName) || !SettingVersions.supported(r.notesSeen, SettingVersions.PIN_SELF)) return false
+        return runCatching {
+            ctx.startActivity(Intent().setClassName(r.packageName, "net.wzmn.wrappli.shell.PinSelfActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+    }
+
     /** Tells the app its settings changed; it fetches them from [ShellLinkProvider]. */
     private fun sendSettings(pkg: String) {
         runCatching {
@@ -681,6 +757,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** Android's "Open by default" page of the app, where the user lets it open the site's links. */
     fun addToHomeScreen(r: AppRecord) {
+        // The app asks for its own icon when it can: no Wrappli mark, and it goes with the app.
+        if (addToHomeScreenFromApp(r)) { message = ""; return }
         message = if (HomeScreen.request(ctx, r)) {
             "This adds a shortcut, with a small Wrappli mark. For the app's own icon, drag it from the app list."
         } else {
@@ -808,6 +886,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 } else {
                     message = "Installed."
                     justInstalled = e.packageName
+                    // The settings screen of that app goes on with what was just installed.
+                    edit?.takeIf { it.record.packageName == e.packageName }?.let { ed -> AppStore.get(ctx, ed.record.packageName)?.let { ed.record = it } }
                     returnTo?.takeIf { it.first == e.packageName }?.let { (pkg, url) ->
                         returnTo = null
                         AppStore.get(ctx, pkg)?.let { AppLauncher.reopen(ctx, pkg, it.startUrl, url) }

@@ -66,4 +66,6 @@
     <string name="cert_last_seen">האתר הציג אותה לאחרונה %1$s</string>
     <string name="cert_replaced">האתר מציג עכשיו תעודה אחרת: כנראה אפשר למחוק את זו</string>
     <string name="cert_just_now">ממש עכשיו</string>
+    <string name="app_settings">הגדרות</string>
+    <string name="pin_unsupported">מסך הבית הזה לא מאפשר לאפליקציות להוסיף סמלים.</string>
 </resources>

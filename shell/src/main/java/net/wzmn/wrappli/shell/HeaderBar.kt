@@ -37,6 +37,10 @@ class HeaderBar(
     private val onItem: (Int) -> Unit,
     /** On/off items shown after the divider, besides "Show address" (asked each time the menu opens). */
     private val toggles: () -> List<Toggle> = { emptyList() },
+    /** Set in Wrappli's settings; null: the app's own earlier choice. */
+    showAddressSetting: Boolean? = null,
+    /** "Show address" is in the menu (only while Wrappli's settings cannot be opened). */
+    private val addressInMenu: Boolean = false,
 ) {
     class Toggle(val item: PageMenu.Item, val isOn: () -> Boolean, val set: (Boolean) -> Unit)
 
@@ -47,7 +51,7 @@ class HeaderBar(
     private var pageUrl: String? = null
     private var outsideScope = false
     /** Subtitle shows the page's address instead of its title. Kept per app. */
-    private var showAddress = prefs.getBoolean(KEY_SHOW_ADDRESS, false)
+    private var showAddress = showAddressSetting ?: prefs.getBoolean(KEY_SHOW_ADDRESS, false)
     private var updateAvailable = false
     private lateinit var more: ImageButton
     private var fg = 0
@@ -120,7 +124,7 @@ class HeaderBar(
 
     private fun showMenu(anchor: View) {
         val toggles = toggles()
-        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS + null + PageMenu.SHOW_ADDRESS + toggles.map { it.item }
+        val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS + (listOf(null, PageMenu.SHOW_ADDRESS).takeIf { addressInMenu }.orEmpty()) + toggles.map { it.item }
         PageMenuPopup(activity).show(
             anchor, rows,
             isOn = { item -> if (item === PageMenu.SHOW_ADDRESS) showAddress else toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },

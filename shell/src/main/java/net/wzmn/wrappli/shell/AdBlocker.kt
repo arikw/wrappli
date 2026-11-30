@@ -40,7 +40,7 @@ internal object AdBlocker {
     /** Reads the list (once per run); [onReady] runs on the main thread when ad blocking is ready. */
     fun start(ctx: Context, config: ShellConfig, link: ManagerLink, onReady: () -> Unit) {
         val app = ctx.applicationContext
-        siteOn = prefs(app).getBoolean(KEY_SITE_ON, true)
+        siteOn = config.blockAds ?: prefs(app).getBoolean(KEY_SITE_ON, true)
         if (filters != null) { onReady(); return }
         waiting += onReady
         if (started) return

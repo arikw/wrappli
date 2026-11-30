@@ -55,6 +55,15 @@
             </intent-filter>
         </activity>
 
+        <!-- One app's settings, opened from its menu into its own task; reached only through
+             ShellLinkProvider. -->
+        <activity
+            android:name=".AppSettingsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Updates one app at its own request; reached only through ShellLinkProvider. -->
         <activity
             android:name=".UpdateActivity"

@@ -1,0 +1,77 @@
+package net.wzmn.wrappli.manager
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+
+/**
+ * An app's settings, opened from its own menu and shown over it (in the app's task: Back returns
+ * to the app). Not exported: reached only through the intent [ShellLinkProvider] hands to the
+ * verified app. Settings the app takes without a new APK reach it at once; the rest are built
+ * and installed, and the app opens again.
+ */
+class AppSettingsActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_PKG = "net.wzmn.wrappli.extra.PKG"
+        const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        ThemeSetting.load(applicationContext)
+        val pkg = intent.getStringExtra(EXTRA_PKG)
+        val record = pkg?.let { AppStore.get(this, it) }
+        if (pkg == null || record == null) { finish(); return }
+        val url = intent.getStringExtra(EXTRA_URL)
+        val controller = ManagerController(applicationContext, lifecycleScope)
+        controller.refresh()
+        controller.startEdit(record)
+
+        setContent {
+            val ctx = LocalContext.current
+            MaterialTheme(colorScheme = if (ThemeSetting.isDark()) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)) {
+                Surface(Modifier.fillMaxSize()) {
+                    LaunchedEffect(Unit) {
+                        Installer.events.collect { e ->
+                            controller.onInstallEvent(e)
+                            if (e is InstallEvent.Success && e.packageName == pkg) {
+                                AppStore.get(ctx, pkg)?.let { AppLauncher.reopen(this@AppSettingsActivity, pkg, it.startUrl, url) }
+                                finish()
+                            }
+                        }
+                    }
+                    val e = controller.edit
+                    if (e != null) {
+                        EditScreen(controller, e, onBack = ::finish)
+                    } else if (controller.busy) {
+                        // Saved what needs the app built again: wait for the install, then the app opens.
+                        Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+                            CircularProgressIndicator()
+                            Text(controller.message)
+                        }
+                    } else {
+                        LaunchedEffect(Unit) { finish() }
+                    }
+                }
+            }
+        }
+    }
+}

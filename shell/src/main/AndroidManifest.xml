@@ -73,6 +73,15 @@
             </intent-filter>
         </receiver>
 
+        <!-- Asks the launcher to put this app on the home screen (Wrappli's settings start it: Android
+             lets only the app itself, while on screen, ask for its own icon). -->
+        <activity
+            android:name="net.wzmn.wrappli.shell.PinSelfActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Shell.Invisible" />
+
         <!-- Reader view: the page's article alone (Reader.kt). -->
         <activity
             android:name="net.wzmn.wrappli.shell.ReaderActivity"

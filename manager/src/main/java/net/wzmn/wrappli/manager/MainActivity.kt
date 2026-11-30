@@ -608,6 +608,13 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
 @Composable
 private fun DraftScreen(c: ManagerController, d: Draft) {
     var iconScreen by rememberSaveable { mutableStateOf(false) }
+    var draftPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    draftPage?.let { p ->
+        SettingsFrame(p.title, onBack = { draftPage = null }, note = "Used when the app is installed. Later, change them in the app's Settings.") {
+            SettingsGroup(p, d, Gate.ALL, forNewApp = true, host = android.net.Uri.parse(d.startUrl).host, changed = {})
+        }
+        return
+    }
     if (iconScreen && d.iconPng != null) {
         IconScreen(d.preview, onBack = { iconScreen = false }) {
             val siteColors = listOfNotNull(d.siteTheme, d.backgroundColor)
@@ -667,7 +674,8 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             // Without its own color the app shows the background color there; show what the user sees.
             ColorField("App color", d.themeHex.ifEmpty { d.backgroundColor?.let(CssColor::toHex).orEmpty() }, { d.themeHex = it }, siteColors, logoColors = logo)
             if (d.iconPng != null) IconRow(d.preview) { iconScreen = true }
-            // Everything else, folded away so a new app is not a wall of settings.
+            // Everything else, folded away so a new app is not a wall of settings: the same groups
+            // as the app's settings, as starting values.
             var more by rememberSaveable { mutableStateOf(false) }
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { more = !more }.padding(vertical = 8.dp),
@@ -675,11 +683,15 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("More settings", style = MaterialTheme.typography.bodyLarge)
-                    Text("Site permissions, theme, background play, links and more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Site permissions, pulling down, theme, background play, links and more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (more) AppSettings(d, android.net.Uri.parse(d.startUrl).host)
+            if (more) {
+                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.LINKS, SettingsPage.ADVANCED)) {
+                    NavRow(p.title, summary(p, d)) { draftPage = p }
+                }
+            }
         }
         if (!d.fetching) {
             Button(
@@ -691,106 +703,344 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
     }
 }
 
+/** The pages of an app's settings: the list, and one page per group. */
+private enum class SettingsPage(val title: String) {
+    MAIN("Settings"), DETAILS("App details"), BEHAVIOR("Behavior"), LOOK("Appearance"),
+    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), LINKS("Links and connections"), ICON("Icon"),
+}
+
+/**
+ * Whether the app takes a setting (or one value of it) without being built again; when it does
+ * not, the setting shows "needs an update" and [onUpdate] rebuilds it.
+ */
+private class Gate(val supported: (key: String, value: String?) -> Boolean, val onUpdate: (() -> Unit)?) {
+    companion object { val ALL = Gate({ _, _ -> true }, null) }
+}
+
 @Composable
-private fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) c.setCustomIcon(e, uri)
-    }
-    val pickIcon = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    var iconScreen by rememberSaveable { mutableStateOf(false) }
-    if (iconScreen) {
-        IconScreen(e.preview, onBack = { iconScreen = false }, actions = {
-            OutlinedButton(onClick = pickIcon) { Text("Choose image…") }
-            if (e.iconIsOwn) OutlinedButton(onClick = { c.resetIcon(e) }) { Text("Site's icon") }
-        }) {
-            val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
-            val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
-            // Show the color actually drawn behind the icon, default included.
-            ColorField("Icon background", e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
-                { e.iconBgHex = it; c.updateEditPreview(e) }, siteColors, logoColors = logo,
-                onReset = if (e.iconBgIsOwn) ({ c.resetIconBackground(e) }) else null,
-                icon = iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, e.siteBackground, e.iconCutout, CssColor.parse(e.iconTintHex), e.iconTintMode))
-            IconSizeSlider(e.iconScale, { e.iconScale = it }) { c.updateEditPreview(e) }
-            IconShapeChoice(e.iconShape) { e.iconShape = it; c.updateEditPreview(e) }
-            IconCutoutChoice(e.iconCutout, e.iconBgHex.isNotEmpty()) { e.iconCutout = it; c.updateEditPreview(e) }
-            val imageColors by produceState(emptyList<Int>(), e.iconPng, e.iconCutout, e.iconBgHex.isNotEmpty()) {
-                value = e.iconPng?.let { png -> withContext(Dispatchers.Default) { Icons.imageColors(png, e.iconCutout, e.iconBgHex.isNotEmpty()) } }.orEmpty()
-            }
-            IconTintField(e.iconTintHex, e.iconTintMode, logo, imageColors, { t, m -> iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, CssColor.parse(e.iconBgHex) ?: e.siteBackground, e.iconCutout, t, m) }, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
+private fun Gated(g: Gate, key: String, label: String, content: @Composable () -> Unit) {
+    if (g.supported(key, null)) content() else NeedsUpdateRow(label, g.onUpdate)
+}
+
+@Composable
+private fun NeedsUpdateRow(label: String, onUpdate: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Needs an update of the app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        return
+        if (onUpdate != null) TextButton(onClick = onUpdate) { Text("Update") }
     }
+}
+
+/** A line of the settings list: a group, with what is set in it now. */
+@Composable
+private fun NavRow(title: String, summary: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** One page of settings, with its own Back. */
+@Composable
+private fun SettingsFrame(
+    title: String, onBack: () -> Unit, note: String? = null,
+    menu: (@Composable (close: () -> Unit) -> Unit)? = null,
+    bottom: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar(if (e.isNewCopy) "New copy" else "Edit app", onBack = onBack) { close ->
-            DropdownMenuItem(text = { Text("Choose icon…") }, onClick = { close(); pickIcon() })
-            DropdownMenuItem(text = { Text("Reset to site") }, onClick = { close(); c.useSiteDetails(e) })
-            DropdownMenuItem(text = { Text("Read the site again") }, onClick = { close(); c.readSiteAgain(e) })
-        }
+        TopBar(title, onBack, menu)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
-            IconAndName(
-                e.preview, e.label, { e.label = it; e.reset -= Field.LABEL }, onIconClick = { iconScreen = true },
-                onLabelReset = if (e.labelIsOwn) ({ c.resetLabel(e) }) else null,
-                onIconReset = if (e.iconIsOwn) ({ c.resetIcon(e) }) else null,
-            )
-            OutlinedTextField(
-                value = e.startUrl, onValueChange = { e.startUrl = it }, label = { Text("Address") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                supportingText = if (android.net.Uri.parse(e.startUrl).host?.let { it != android.net.Uri.parse(e.record.startUrl).host } == true) {
-                    { Text("Another site. The app keeps its data and sign-ins.") }
-                } else null,
-            )
-            SectionLabel("Appearance")
-            val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
-            val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
-            ColorField("App color", e.themeHex.ifEmpty { e.siteBackground?.let(CssColor::toHex).orEmpty() }, { e.themeHex = it; e.reset -= Field.COLOR }, siteColors, logoColors = logo,
-                onReset = if (e.colorIsOwn) ({ c.resetColor(e) }) else null)
-            IconRow(e.preview) { iconScreen = true }
-            DesktopSwitch(e.desktop) { e.desktop = it }
-            AppSettings(e, android.net.Uri.parse(e.startUrl).host)
-            if (!e.isNewCopy) AppIdRow(e.record.packageName)
-            if (!e.isNewCopy && c.apps.any { it.record.packageName == e.record.packageName && it.installed }) {
-                SectionLabel("System integration")
-                if (c.homeScreenSupported) {
-                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(e.record) }) { Text("Add to home screen") }
-                }
-                OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(e.record.packageName) }) { Text("Open links in this app") }
-            }
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            content()
+            Spacer(Modifier.height(16.dp))
         }
-        Button(
-            enabled = !c.busy && e.label.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            onClick = { c.saveEdit() },
-        ) { Text(if (e.isNewCopy) "Create copy" else "Save") }
+        bottom?.invoke()
     }
 }
 
-/** The app's settings beyond its look: in the edit form, and under "More settings" for a new app. */
+private fun pullLabel(v: String) = when (v) {
+    PullAction.READER -> "Opens reader view"
+    PullAction.NONE -> "Does nothing"
+    else -> "Refreshes the page"
+}
+
+private fun themeLabel(v: String) = when (v) { "light" -> "Light"; "dark" -> "Dark"; else -> "Like the phone" }
+
+private val PERMISSION_KINDS = listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")
+
+/** What each group's line in the list says. */
+private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
+    SettingsPage.DETAILS -> "Name, address, icon and links"
+    SettingsPage.LINKS -> "Other kinds of links, unencrypted connections"
+    SettingsPage.BEHAVIOR -> "Pulling down: ${pullLabel(s.pullAction).lowercase()} · " + if (s.headerShown) "header bar" else "menu button"
+    SettingsPage.LOOK -> "Theme: ${themeLabel(s.theme).lowercase()}" + if (s.darkenSites) " · darkens sites" else ""
+    SettingsPage.MEDIA -> listOf(
+        if (s.backgroundPlay) "Plays in the background" else "Stops in the background",
+        if (s.pictureInPicture) "floating video" else "no floating video",
+    ).joinToString(" · ")
+    SettingsPage.PRIVACY -> {
+        val blocked = PERMISSION_KINDS.filter { it.first in s.blockedPermissions }.map { it.second.lowercase() }
+        (if (blocked.isEmpty()) "Sites ask before using the camera, location…" else "Blocked: " + blocked.joinToString(", ")) +
+            if (s.blockAds) " · blocks ads" else ""
+    }
+    SettingsPage.ADVANCED -> "Desktop site, browser identity"
+    else -> ""
+}
+
+/**
+ * The settings of one group, for an app being made ([forNewApp]: starting values) or one that
+ * exists. [changed] runs after each change, with the setting's key.
+ */
 @Composable
-private fun AppSettings(s: AppSettingsState, host: String?) {
-    PlainHttpChoice(s.plainHttp) { s.plainHttp = it }
-    LinkTypes(s.linkHandlers, host) { s.linkHandlers = it }
-    AppThemeChoice(s.theme) { s.theme = it }
-    SwitchRow("Darken sites without a dark design", "When the app is dark, sites with no dark look of their own are darkened", s.darkenSites) { s.darkenSites = it }
-    SwitchRow("Keep playing in the background", "Audio and video go on when you leave the app", s.backgroundPlay) { s.backgroundPlay = it }
-    SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", s.pictureInPicture) { s.pictureInPicture = it }
-    SectionLabel("Site permissions")
-    Text(
-        "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    for ((kind, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")) {
-        val mayAsk = kind !in s.blockedPermissions
-        SwitchRow(label, if (mayAsk) "Ask when a site needs it" else "Blocked: sites cannot ask", mayAsk) { on ->
-            s.blockedPermissions = if (on) s.blockedPermissions - kind else s.blockedPermissions + kind
+private fun SettingsGroup(
+    page: SettingsPage, s: AppSettingsState, g: Gate, forNewApp: Boolean, host: String?,
+    changed: (String) -> Unit, color: (@Composable () -> Unit)? = null, appId: String? = null,
+) {
+    when (page) {
+        SettingsPage.BEHAVIOR -> {
+            Gated(g, "pullAction", "Pulling the page down") {
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Pulling the page down", style = MaterialTheme.typography.bodyLarge)
+                    var missing = false
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (v in PullAction.ALL) {
+                            val ok = g.supported("pullAction", v)
+                            if (!ok) missing = true
+                            FilterChip(selected = s.pullAction == v, enabled = ok, onClick = { s.pullAction = v; changed("pullAction") }, label = { Text(pullLabel(v)) })
+                        }
+                    }
+                    if (missing) NeedsUpdateRow("Greyed out", g.onUpdate)
+                }
+            }
+            Gated(g, "headerShown", "Header bar") {
+                SwitchRow("Header bar", if (s.headerShown) "The app's name and menu above the page" else "Off: a round menu button on the edge of the page", s.headerShown) { s.headerShown = it; changed("headerShown") }
+            }
+            Gated(g, "showAddress", "Show the address") {
+                SwitchRow("Show the address", "The header bar shows the page's address instead of its title", s.showAddress) { s.showAddress = it; changed("showAddress") }
+            }
+        }
+        SettingsPage.LOOK -> {
+            color?.invoke()
+            Gated(g, "theme", "Theme") { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
+            Gated(g, "darkenSites", "Darken sites without a dark design") {
+                SwitchRow("Darken sites without a dark design", "When the app is dark, sites with no dark look of their own are darkened", s.darkenSites) { s.darkenSites = it; changed("darkenSites") }
+            }
+        }
+        SettingsPage.MEDIA -> {
+            Gated(g, "backgroundPlay", "Keep playing in the background") {
+                SwitchRow("Keep playing in the background", "Audio and video go on when you leave the app", s.backgroundPlay) { s.backgroundPlay = it; changed("backgroundPlay") }
+            }
+            Gated(g, "pictureInPicture", "Floating video window") {
+                SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
+            }
+        }
+        SettingsPage.PRIVACY -> {
+            SectionLabel("Site permissions")
+            Gated(g, "blockedPermissions", "Site permissions") {
+                Column {
+                    Text(
+                        "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask." +
+                            if (forNewApp) "" else " What you allowed for each site is in the app's menu, under Site permissions.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    for ((kind, label) in PERMISSION_KINDS) {
+                        val mayAsk = kind !in s.blockedPermissions
+                        SwitchRow(label, if (mayAsk) "Ask when a site needs it" else "Blocked: sites cannot ask", mayAsk) { on ->
+                            s.blockedPermissions = if (on) s.blockedPermissions - kind else s.blockedPermissions + kind
+                            changed("blockedPermissions")
+                        }
+                    }
+                }
+            }
+            SectionLabel("Ads")
+            Gated(g, "blockAds", "Block ads") {
+                val ctx = LocalContext.current
+                val on = remember { ctx.getSharedPreferences("adblock", android.content.Context.MODE_PRIVATE).getBoolean("enabled", false) }
+                SwitchRow("Block ads", if (on) "With the lists chosen in Wrappli's Ad blocking" else "Ad blocking is off in Wrappli: turn it on in its menu, Ad blocking", s.blockAds) { s.blockAds = it; changed("blockAds") }
+            }
+        }
+        SettingsPage.ADVANCED -> {
+            if (!forNewApp) Gated(g, "desktop", "Desktop site") { DesktopSwitch(s.desktop) { s.desktop = it; changed("desktop") } }
+            Gated(g, "userAgentMode", "User agent") {
+                UserAgentChoice(s.userAgentMode, s.userAgentCustom, { s.userAgentMode = it; changed("userAgentMode") }, { s.userAgentCustom = it; changed("userAgentCustom") })
+            }
+            appId?.let { AppIdRow(it) }
+        }
+        SettingsPage.LINKS -> {
+            LinkTypes(s.linkHandlers, host) { s.linkHandlers = it; changed("linkHandlers") }
+            PlainHttpChoice(s.plainHttp) { s.plainHttp = it; changed("plainHttp") }
+        }
+        else -> {}
+    }
+}
+
+private fun origin(url: String): String = android.net.Uri.parse(url).let { "${it.scheme}://${it.host?.lowercase()}:${it.port}" }
+
+@Composable
+internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) {
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) c.setCustomIcon(e, uri)
+    }
+    val pickIcon = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    val r = e.record
+    // A copy is made only on "Create copy"; an app that exists takes each change at once.
+    val live = !e.isNewCopy
+    val installed = live && c.apps.any { it.record.packageName == r.packageName && it.installed }
+    val gate = if (!live) Gate.ALL else Gate({ k, v -> c.takesLive(e.record, k, v) }, { c.reinstall(e.record) })
+    val changed: (String) -> Unit = { key -> if (live) { e.touched += key; c.applyLive(e) } }
+
+    when (page) {
+        SettingsPage.ICON -> {
+            IconScreen(e.preview, onBack = { page = SettingsPage.DETAILS }, actions = {
+                OutlinedButton(onClick = pickIcon) { Text("Choose image…") }
+                if (e.iconIsOwn) OutlinedButton(onClick = { c.resetIcon(e) }) { Text("Site's icon") }
+            }) {
+                val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
+                val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
+                // Show the color actually drawn behind the icon, default included.
+                ColorField("Icon background", e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
+                    { e.iconBgHex = it; c.updateEditPreview(e) }, siteColors, logoColors = logo,
+                    onReset = if (e.iconBgIsOwn) ({ c.resetIconBackground(e) }) else null,
+                    icon = iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, e.siteBackground, e.iconCutout, CssColor.parse(e.iconTintHex), e.iconTintMode))
+                IconSizeSlider(e.iconScale, { e.iconScale = it }) { c.updateEditPreview(e) }
+                IconShapeChoice(e.iconShape) { e.iconShape = it; c.updateEditPreview(e) }
+                IconCutoutChoice(e.iconCutout, e.iconBgHex.isNotEmpty()) { e.iconCutout = it; c.updateEditPreview(e) }
+                val imageColors by produceState(emptyList<Int>(), e.iconPng, e.iconCutout, e.iconBgHex.isNotEmpty()) {
+                    value = e.iconPng?.let { png -> withContext(Dispatchers.Default) { Icons.imageColors(png, e.iconCutout, e.iconBgHex.isNotEmpty()) } }.orEmpty()
+                }
+                IconTintField(e.iconTintHex, e.iconTintMode, logo, imageColors, { t, m -> iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, CssColor.parse(e.iconBgHex) ?: e.siteBackground, e.iconCutout, t, m) }, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
+            }
+        }
+        SettingsPage.DETAILS -> {
+            // What Android reads from the app itself: changed together, with "Save", and the app
+            // is built and installed again when needed (data and sign-ins kept).
+            val dirty = e.label.trim() != r.label || e.startUrl.trim() != r.startUrl || e.iconChanged || e.iconMaskable != r.iconMaskable ||
+                CssColor.parse(e.iconBgHex) != r.iconBackground || e.iconShape != r.iconShape || e.iconScale != r.iconScale ||
+                e.iconCutout != r.iconCutout || CssColor.parse(e.iconTintHex) != r.iconTint || e.iconTintMode != r.iconTintMode ||
+                e.linkHandlers != r.linkHandlers || e.plainHttp != r.plainHttp || (e.reset - Field.COLOR).isNotEmpty()
+            var confirmOrigin by remember { mutableStateOf(false) }
+            val save = { if (origin(e.startUrl.trim()) != origin(r.startUrl)) confirmOrigin = true else c.saveEdit() }
+            SettingsFrame(
+                SettingsPage.DETAILS.title, onBack = { page = SettingsPage.MAIN },
+                note = if (live) "Android reads these from the app itself: saving them installs the app again, which keeps its data and sign-ins, and the app opens again." else null,
+                menu = { close ->
+                    DropdownMenuItem(text = { Text("Choose icon…") }, onClick = { close(); pickIcon() })
+                    DropdownMenuItem(text = { Text("Reset to site") }, onClick = { close(); c.useSiteDetails(e) })
+                    DropdownMenuItem(text = { Text("Read the site again") }, onClick = { close(); c.readSiteAgain(e) })
+                },
+                bottom = if (live) ({
+                    Button(enabled = !c.busy && dirty && e.label.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = save) { Text("Save") }
+                }) else null,
+            ) {
+                if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+                IconAndName(
+                    e.preview, e.label, { e.label = it; e.reset -= Field.LABEL }, onIconClick = { page = SettingsPage.ICON },
+                    onLabelReset = if (e.labelIsOwn) ({ c.resetLabel(e) }) else null,
+                    onIconReset = if (e.iconIsOwn) ({ c.resetIcon(e) }) else null,
+                )
+                OutlinedTextField(
+                    value = e.startUrl, onValueChange = { e.startUrl = it }, label = { Text("Address") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    supportingText = if (live && origin(e.startUrl.trim()) != origin(r.startUrl)) {
+                        { Text("Another site: you will be asked to confirm.") }
+                    } else null,
+                )
+                IconRow(e.preview) { page = SettingsPage.ICON }
+                SettingsGroup(SettingsPage.LINKS, e, Gate.ALL, !live, android.net.Uri.parse(e.startUrl).host, changed = {})
+            }
+            if (confirmOrigin) {
+                AlertDialog(
+                    onDismissRequest = { confirmOrigin = false },
+                    title = { Text("Another site?") },
+                    text = {
+                        Text(
+                            "The app keeps its data and sign-ins, but they belong to the old site. On the new one:\n\n" +
+                                "• \"Open links in this app\" must be turned on again (Android allows it per site).\n" +
+                                "• You sign in again.\n" +
+                                "• Sites ask again for permissions, and certificates you trusted are asked about again.",
+                        )
+                    },
+                    confirmButton = { TextButton(onClick = { confirmOrigin = false; c.saveEdit() }) { Text("Change") } },
+                    dismissButton = { TextButton(onClick = { confirmOrigin = false }) { Text("Cancel") } },
+                )
+            }
+        }
+        SettingsPage.MAIN, SettingsPage.LINKS -> {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                TopBar(if (e.isNewCopy) "New copy" else "Settings", onBack = onBack)
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        AppIcon(e.preview, 56)
+                        Column(Modifier.weight(1f)) {
+                            Text(if (e.isNewCopy) e.label else r.label, style = MaterialTheme.typography.titleLarge)
+                            Text(android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
+                    if (installed && !SettingVersions.supported(r.notesSeen, "theme")) {
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("This app was made with an older Wrappli. Update it to change its settings here.", style = MaterialTheme.typography.bodyMedium)
+                                Button(enabled = !c.busy, onClick = { c.reinstall(r) }) { Text("Update the app") }
+                            }
+                        }
+                    }
+                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.ADVANCED)) {
+                        NavRow(p.title, summary(p, e)) { page = p }
+                    }
+                    if (installed) {
+                        SectionLabel("On this phone")
+                        if (c.homeScreenSupported) {
+                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(r) }) { Text("Add to home screen") }
+                        }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text("Open links in this app") }
+                    }
+                }
+                if (e.isNewCopy) {
+                    Button(
+                        enabled = !c.busy && e.label.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        onClick = { c.saveEdit() },
+                    ) { Text("Create copy") }
+                }
+            }
+        }
+        else -> {
+            val p = page
+            SettingsFrame(p.title, onBack = { page = SettingsPage.MAIN }) {
+                SettingsGroup(
+                    p, e, gate, forNewApp = !live, host = android.net.Uri.parse(e.startUrl).host, changed = changed,
+                    color = {
+                        val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
+                        val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
+                        Gated(gate, "themeColor", "App color") {
+                            ColorField("App color", e.themeHex.ifEmpty { e.siteBackground?.let(CssColor::toHex).orEmpty() }, { e.themeHex = it; e.reset -= Field.COLOR; changed("themeColor") }, siteColors, logoColors = logo,
+                                onReset = if (e.colorIsOwn) ({ c.resetColor(e); changed("themeColor") }) else null)
+                        }
+                    },
+                    appId = if (e.isNewCopy) null else r.packageName,
+                )
+            }
         }
     }
-    SectionLabel("Advanced")
-    UserAgentChoice(s.userAgentMode, s.userAgentCustom, { s.userAgentMode = it }, { s.userAgentCustom = it })
 }
 
 /** The app's Android ID (package name), with a copy button: password managers match apps by it. */

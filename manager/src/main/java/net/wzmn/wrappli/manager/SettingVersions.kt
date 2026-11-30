@@ -1,0 +1,40 @@
+package net.wzmn.wrappli.manager
+
+/**
+ * Which apps take which settings from Wrappli without being built again, by the number of the
+ * last [TemplateNotes] note their build had ([AppRecord.notesSeen]). An app too old for a setting
+ * (or for one value of it) shows it as needing an update; it never gets a value it would ignore.
+ *
+ * When the apps learn a new setting, or a new value of one: add a note in [TemplateNotes], and
+ * record its number here. `SettingVersionsTest` fails when a setting has no number here, or one
+ * past the last note.
+ */
+object SettingVersions {
+    /** From this note on, the apps take settings from Wrappli at all. */
+    const val LIVE = 19
+
+    /** Settings the apps take without a new APK: the keys of their live config. */
+    val LIVE_KEYS = setOf(
+        "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
+        "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
+        "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds",
+    )
+
+    /** The app can put itself on the home screen (asked from Wrappli's settings). */
+    const val PIN_SELF = "pinSelf"
+
+    /** Since which note: settings (and features) newer than [LIVE]. */
+    val SINCE = mapOf(
+        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, PIN_SELF to 20,
+    )
+
+    /** Since which note: values added to a setting later than the setting itself ("key:value"). */
+    val VALUE_SINCE = mapOf<String, Int>()
+
+    fun supported(notesSeen: Int, key: String, value: String? = null): Boolean {
+        if (notesSeen < LIVE) return false
+        if (notesSeen < (SINCE[key] ?: LIVE)) return false
+        if (value != null && notesSeen < (VALUE_SINCE["$key:$value"] ?: 0)) return false
+        return true
+    }
+}

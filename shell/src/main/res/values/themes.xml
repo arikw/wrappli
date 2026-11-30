@@ -17,4 +17,8 @@
         <item name="android:textSize">13sp</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
+    <!-- Nothing on screen: a window that only asks Android for something, then closes. -->
+    <style name="Shell.Invisible" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

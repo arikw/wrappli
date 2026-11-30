@@ -127,6 +127,15 @@ data class AppRecord(
     val backgroundPlay: Boolean = false,
     /** A full-screen video goes on in a small floating window when the app is left. */
     val pictureInPicture: Boolean = true,
+    /**
+     * Settings the apps kept themselves before they moved here (null: not known yet, the app
+     * sends its own value): the header bar, the address in it, what pulling the page down does
+     * ([PullAction]) and ad blocking in this app.
+     */
+    val headerShown: Boolean? = null,
+    val showAddress: Boolean? = null,
+    val pullAction: String? = null,
+    val blockAds: Boolean? = null,
     /** Other kinds of links the app opens (`tg:`…) and the site address each goes to. */
     val linkHandlers: List<LinkHandler> = emptyList(),
     val versionCode: Int,
@@ -299,7 +308,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -333,6 +342,10 @@ object AppStore {
         darkenSites = m["darkenSites"] == true,
         backgroundPlay = m["backgroundPlay"] == true,
         pictureInPicture = m["pictureInPicture"] != false,
+        headerShown = m["headerShown"] as? Boolean,
+        showAddress = m["showAddress"] as? Boolean,
+        pullAction = (m["pullAction"] as? String)?.takeIf { it in PullAction.ALL },
+        blockAds = m["blockAds"] as? Boolean,
         linkHandlers = LinkHandler.fromJson(m["linkHandlers"]),
         versionCode = (m["versionCode"] as Double).toInt(),
         needsMetadata = m["needsMetadata"] == true,
@@ -343,4 +356,12 @@ object AppStore {
         createdAt = (m["createdAt"] as Double).toLong(),
         updatedAt = (m["updatedAt"] as Double).toLong(),
     )
+}
+
+/** What pulling the page down does in an app. */
+object PullAction {
+    const val REFRESH = "refresh"
+    const val READER = "reader"
+    const val NONE = "none"
+    val ALL = listOf(REFRESH, READER, NONE)
 }

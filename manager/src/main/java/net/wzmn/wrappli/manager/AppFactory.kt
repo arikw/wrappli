@@ -81,6 +81,10 @@ object AppFactory {
         "darkenSites" to record.darkenSites,
         "backgroundPlay" to record.backgroundPlay,
         "pictureInPicture" to record.pictureInPicture,
+        "headerShown" to record.headerShown,
+        "showAddress" to record.showAddress,
+        "pullAction" to record.pullAction,
+        "blockAds" to record.blockAds,
         "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
     )
 
@@ -89,13 +93,8 @@ object AppFactory {
      * `ShellConfig.LIVE_KEYS`), as sent through [ShellLinkProvider].
      */
     fun liveConfig(context: Context, record: AppRecord): String =
-        Json.write(config(context, record).filterKeys { it in LIVE_KEYS })
+        Json.write(config(context, record).filterKeys { it in SettingVersions.LIVE_KEYS })
 
-    private val LIVE_KEYS = setOf(
-        "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
-        "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
-        "backgroundPlay", "pictureInPicture",
-    )
 
     /** The certificate the manager itself is signed with, so the apps can check who they talk to. */
     private fun ownCertSha256(context: Context): String {

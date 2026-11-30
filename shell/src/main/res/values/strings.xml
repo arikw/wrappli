@@ -104,4 +104,6 @@
     <string name="cert_last_seen">The site last showed it %1$s</string>
     <string name="cert_replaced">The site now shows a different certificate: this one can probably be removed</string>
     <string name="cert_just_now">just now</string>
+    <string name="app_settings">Settings</string>
+    <string name="pin_unsupported">This home screen does not let apps add icons.</string>
 </resources>

@@ -49,7 +49,7 @@ class AppUpdates(
     fun check() {
         if (config.managerPackage == null) return
         thread(name = "wrappli-update-check") {
-            val b = link.call("status")
+            val b = link.call("status", localSettings())
             // Settings changed in Wrappli that need no new APK (an app updated before this has none).
             b?.getString("config")?.let { ShellConfig.storeLive(activity, it) }
             if (ShellConfig.liveText(activity) != config.live) { main.post { if (!activity.isFinishing && !activity.isDestroyed) onConfigChanged() }; return@thread }
@@ -201,6 +201,52 @@ class AppUpdates(
             Toast.makeText(activity, R.string.update_failed, Toast.LENGTH_LONG).show()
         }
     }
+
+    /**
+     * What this app chose itself before these settings moved to Wrappli, for those Wrappli does
+     * not have yet: it keeps them, so nothing changes for the user.
+     */
+    private fun localSettings(): Bundle = Bundle().apply {
+        if (config.headerShown == null) putBoolean("headerShown", prefs.getBoolean("headerShown", config.menuStyle == ShellConfig.MENU_HEADER))
+        if (config.showAddress == null) putBoolean("showAddress", prefs.getBoolean("headerShowsAddress", false))
+        if (config.pullAction == null) putString("pullAction", if (prefs.getBoolean("pullToRefresh", true)) ShellConfig.PULL_REFRESH else ShellConfig.PULL_NONE)
+        if (config.blockAds == null) putBoolean("blockAds", prefs.getBoolean("blockAds", true))
+    }
+
+    /**
+     * "Settings" in the menu: Wrappli's settings screen for this app, opened over it (in this
+     * app's task, so Back returns here). False if Wrappli cannot open it (an older Wrappli).
+     */
+    fun openSettings(onUnavailable: () -> Unit) {
+        val url = currentUrl()?.takeIf { it.startsWith("https://") }
+        thread(name = "wrappli-settings") {
+            val b = link.call("prepareSettings", Bundle().apply { putString("url", url) })
+            val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                b?.getParcelable("intent", PendingIntent::class.java)
+            } else {
+                @Suppress("DEPRECATION") b?.getParcelable("intent")
+            }
+            main.post {
+                if (activity.isFinishing || activity.isDestroyed) return@post
+                if (pi == null) { onUnavailable(); return@post }
+                try {
+                    activity.startIntentSender(pi.intentSender, null, 0, 0, 0, backgroundStartOptions())
+                } catch (_: Exception) {
+                    onUnavailable()
+                }
+            }
+        }
+    }
+
+    private fun backgroundStartOptions(): Bundle? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        ActivityOptions.makeBasic().apply {
+            @Suppress("DEPRECATION")
+            setPendingIntentBackgroundActivityStartMode(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+                else ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+            )
+        }.toBundle()
+    } else null
 
     fun close() { dialog?.dismiss() }
 

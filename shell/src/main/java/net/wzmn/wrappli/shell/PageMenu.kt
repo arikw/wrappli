@@ -14,7 +14,7 @@ object PageMenu {
         Item(R.string.home, R.drawable.ic_home),
         Item(R.string.text_and_zoom, R.drawable.ic_text_size),
         Item(R.string.site_permissions, R.drawable.ic_lock),
-        Item(R.string.manage, R.drawable.ic_settings),
+        Item(R.string.app_settings, R.drawable.ic_settings),
     )
 
     /** First in the menu while the manager offers an update. */
