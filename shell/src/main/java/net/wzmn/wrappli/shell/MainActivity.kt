@@ -428,6 +428,7 @@ open class MainActivity : Activity() {
 
     private fun configureWebView() {
         CookieManager.getInstance().setAcceptCookie(true)
+        mediaWatch.install(web)
         applySettings(web)
         web.webViewClient = ShellClient()
         web.webChromeClient = object : WebChromeClient() {
@@ -900,7 +901,7 @@ open class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        MediaService.control = { a -> MediaWatch.control(web, a) }
+        MediaService.control = { a -> mediaWatch.control(web, a) }
         web.onResume()
         // Settings changed in Wrappli while the app was away: make the screen again with them (the
         // page and its history are kept, through onSaveInstanceState).
@@ -941,7 +942,7 @@ open class MainActivity : Activity() {
         // lock screen) may start it again; that comes with no touch on the page, and WebView would
         // refuse it. Chrome likewise lets a page play once the user has interacted with it.
         if (s.playing && web.settings.mediaPlaybackRequiresUserGesture) web.settings.mediaPlaybackRequiresUserGesture = false
-        MediaService.control = { a -> MediaWatch.control(web, a) }
+        MediaService.control = { a -> mediaWatch.control(web, a) }
         MediaService.update(this, s)
         updatePip()
     }

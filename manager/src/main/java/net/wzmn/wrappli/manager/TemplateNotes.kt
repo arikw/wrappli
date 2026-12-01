@@ -45,6 +45,7 @@ object TemplateNotes {
         Note(31, "Deep links written without // (tg:resolve?domain=… from t.me's button) open like those with it."),
         Note(32, "Sharing to a site that takes shares as a file form (Telegram Web) now reaches it: before, the app only opened."),
         Note(33, "A share that reaches a site while its page is still starting up is handed to it again until the site takes it (Telegram Web lost shares)."),
+        Note(34, "Videos embedded from another site (an X post, a YouTube player) get the now-playing card and the floating window too."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

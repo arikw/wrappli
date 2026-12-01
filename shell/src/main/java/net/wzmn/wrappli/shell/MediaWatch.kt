@@ -4,6 +4,9 @@ import android.net.Uri
 import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebView
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import net.wzmn.wrappli.webmanifest.Json
 
 /**
@@ -13,6 +16,13 @@ import net.wzmn.wrappli.webmanifest.Json
  * [WebMessagePort], and takes play/pause/next/previous back. The floating window is for full-screen
  * video only, as in Chrome: the WebView's full-screen view already holds just the video. Muted videos (a feed's silent
  * autoplay) do not count, as in Chrome.
+ *
+ * Every frame is watched, not only the page: a video embedded from another site (an X post or a
+ * YouTube player on a forum page) plays in that site's frame, which the page cannot see into; it
+ * got neither the card nor the floating window (2026-12-01). Each frame reports through a message
+ * listener ([install]), and the card's buttons go back to the frame that is playing. A frame can
+ * only claim that something plays: the worst a lying one does is show the card or let the
+ * full-screen view float.
  */
 class MediaWatch(private val onState: (State) -> Unit) {
     class State(
@@ -26,23 +36,54 @@ class MediaWatch(private val onState: (State) -> Unit) {
         val hasPrevious: Boolean,
     )
 
+    /** The frame playing now, for the card's buttons; null: the page itself (or nothing). */
+    private var playingFrame: JavaScriptReplyProxy? = null
+    private var installed = false
+
+    /** Watches every frame of [view], from the start of each page. Without support, [attach] does the page only. */
+    fun install(view: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
+            !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        runCatching {
+            WebViewCompat.addWebMessageListener(view, BRIDGE, setOf("*")) { _, message, _, _, reply ->
+                val m = runCatching { Json.parseObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
+                val playing = m["state"] == "playing"
+                // A pause from a frame other than the one playing changes nothing.
+                if (!playing && playingFrame != null && reply !== playingFrame) return@addWebMessageListener
+                playingFrame = if (playing) reply else null
+                onState(state(m))
+            }
+            WebViewCompat.addDocumentStartJavaScript(view, SCRIPT, setOf("*"))
+            installed = true
+        }
+    }
+
+    /** play, pause, nexttrack, previoustrack, to the frame that is playing. */
+    fun control(view: WebView, action: String) {
+        val frame = playingFrame
+        if (installed && frame != null) runCatching { frame.postMessage(action) } else Companion.control(view, action)
+    }
+
+    private fun state(m: Map<String, Any?>): State {
+        fun num(k: String) = (m[k] as? Number)?.toInt() ?: 0
+        return State(
+            playing = m["state"] == "playing",
+            video = m["video"] == true,
+            width = num("w"), height = num("h"),
+            title = (m["title"] as? String).orEmpty().take(200),
+            artist = (m["artist"] as? String).orEmpty().take(200),
+            hasNext = m["next"] == true, hasPrevious = m["previous"] == true,
+        )
+    }
+
     fun attach(view: WebView) {
+        if (installed) return
         val url = view.url?.let(Uri::parse)?.takeIf { it.scheme == "https" } ?: return
         val channel = view.createWebMessageChannel()
         channel[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
             override fun onMessage(port: WebMessagePort, message: WebMessage) {
                 val m = runCatching { Json.parseObject(message.data ?: return) }.getOrNull() ?: return
-                fun num(k: String) = (m[k] as? Number)?.toInt() ?: 0
-                onState(
-                    State(
-                        playing = m["state"] == "playing",
-                        video = m["video"] == true,
-                        width = num("w"), height = num("h"),
-                        title = (m["title"] as? String).orEmpty().take(200),
-                        artist = (m["artist"] as? String).orEmpty().take(200),
-                        hasNext = m["next"] == true, hasPrevious = m["previous"] == true,
-                    ),
-                )
+                onState(state(m))
             }
         })
         view.evaluateJavascript(SCRIPT) {
@@ -52,6 +93,7 @@ class MediaWatch(private val onState: (State) -> Unit) {
 
     companion object {
         private const val TOKEN = "wrappli-media"
+        private const val BRIDGE = "__wrappliMediaBridge"
 
         /** play, pause, nexttrack, previoustrack: the site's own handler if it set one. */
         fun control(view: WebView, action: String) =
@@ -92,6 +134,9 @@ class MediaWatch(private val onState: (State) -> Unit) {
                   if (!M.el) return;
                   if (a === 'play') M.el.play(); else if (a === 'pause') M.el.pause();
                 };
+                // Every frame (install): the app's listener object, in place of a port.
+                var B = window.$BRIDGE;
+                if (B) { M.port = B; B.onmessage = function(e){ M.control(e.data); }; }
                 window.addEventListener('message', function(e){
                   if (e.data === '$TOKEN' && e.ports && e.ports[0]) {
                     M.port = e.ports[0]; e.stopImmediatePropagation();
