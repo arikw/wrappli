@@ -719,7 +719,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 /** The pages of an app's settings: the list, and one page per group. */
 private enum class SettingsPage(val title: String) {
     MAIN("Settings"), DETAILS("App details"), BEHAVIOR("Behavior"), LOOK("Appearance"),
-    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), ICON("Icon"), OPEN_LINKS("Opening links"),
+    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), ICON("Icon"), OPEN_LINKS("Link handling"),
 }
 
 /**
@@ -884,7 +884,7 @@ private fun SettingsGroup(
                 Column {
                     Text(
                         "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask." +
-                            if (forNewApp) "" else " What you allowed each site is listed below.",
+                            if (forNewApp) "" else " Your decisions for each site are listed below.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     for ((kind, label) in PERMISSION_KINDS) {
@@ -958,7 +958,7 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
             SwitchRow("Force allow zoom", "Pinch to zoom also on sites that turn it off", d.forceZoom) { on -> change { AppSiteData.setText(ctx, pkg, forceZoom = on) } }
         }
         SettingsPage.PRIVACY -> {
-            SectionLabel("What you allowed each site")
+            SectionLabel("Per-site permission decisions")
             if (d.permissions.isEmpty()) Text("No site has asked yet.", style = small, color = dim)
             for (p in d.permissions) {
                 val kind = PERMISSION_KINDS.firstOrNull { it.first == p.kind }?.second ?: p.kind
@@ -1217,7 +1217,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     onPlainHttp = if (live) ({ v -> if (v != e.plainHttp) newHttp = v }) else null,
                 )
                 if (installed && (p == SettingsPage.LOOK || p == SettingsPage.PRIVACY)) {
-                    Gated(gate, SettingVersions.SITE_DATA, if (p == SettingsPage.LOOK) "Text size and zoom" else "What you allowed each site, trusted certificates") {
+                    Gated(gate, SettingVersions.SITE_DATA, if (p == SettingsPage.LOOK) "Text size and zoom" else "Per-site permission decisions, trusted certificates") {
                         AppDataSection(p, r.packageName)
                     }
                 }
@@ -1481,7 +1481,7 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net
     }
 }
 
-/** One line for "Opening links": how many addresses. */
+/** One line for "Link handling": how many addresses. */
 private fun openingLinksSummary(s: AppSettingsState): String {
     val n = 1 + s.extraHosts.size
     return (if (n == 1) "This site's address" else "$n addresses") + (if (s.linkHandlers.isNotEmpty()) " · deep links" else "")
