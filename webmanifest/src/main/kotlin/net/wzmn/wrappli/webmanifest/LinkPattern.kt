@@ -20,7 +20,9 @@ data class LinkPattern(val app: String, val web: String) {
 
     /** The web address for [link], or null when it is not this kind of link. */
     fun webFor(link: String): String? {
-        val (before, after) = app.split(PLACE).let { it[0] to it[1] }
+        // Both written with slashes: a pattern learned before from tg:resolve… still matches.
+        val (before, after) = LinkHandler.withSlashes(app).split(PLACE).let { it[0] to it[1] }
+        val link = LinkHandler.withSlashes(link)
         if (!link.startsWith(before, ignoreCase = true) || !link.endsWith(after)) return null
         if (link.length < before.length + after.length) return null
         val value = link.substring(before.length, link.length - after.length)

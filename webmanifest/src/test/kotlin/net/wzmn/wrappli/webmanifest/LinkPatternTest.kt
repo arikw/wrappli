@@ -44,6 +44,9 @@ class LinkPatternTest {
         assertEquals("magnet:?xt=urn:btih:abc", LinkHandler.withSlashes("magnet:?xt=urn:btih:abc"))
         val p = LinkPattern("tg://resolve?domain={}", "https://t.me/{}")
         assertEquals("https://t.me/amitsegal", p.webFor(LinkHandler.withSlashes("tg:resolve?domain=amitsegal")))
+        val noSlashes = LinkPattern("tg:resolve?domain={}", "https://t.me/{}")
+        assertEquals("https://t.me/amitsegal", noSlashes.webFor("tg://resolve?domain=amitsegal"))
+        assertEquals("https://t.me/amitsegal", p.webFor("tg:resolve?domain=amitsegal"))
     }
 
     @Test fun queryValuesToo() {

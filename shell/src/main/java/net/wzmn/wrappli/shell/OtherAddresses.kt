@@ -10,6 +10,7 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import net.wzmn.wrappli.webmanifest.LinkDomains
+import net.wzmn.wrappli.webmanifest.LinkHandler
 import net.wzmn.wrappli.webmanifest.LinkPattern
 import java.net.HttpURLConnection
 import java.net.URL
@@ -81,7 +82,8 @@ class OtherAddresses(private val context: Context, private val config: ShellConf
 
     /** The page's declared app link, as a [LinkPattern] sent to Wrappli (once each). */
     private fun learnFrom(pageUrl: String, userAgent: String, html: String?): Uri? {
-        val app = html?.let(LinkDomains::declaredAppUrl) ?: return null
+        // t.me writes tg:resolve?domain=x (no slashes); Telegram Web reads only tg://.
+        val app = html?.let(LinkDomains::declaredAppUrl)?.let(LinkHandler::withSlashes) ?: return null
         val p = LinkPattern.learn(pageUrl, app)
         if (p != null && p !in config.linkPatterns) {
             val sent = prefs.getStringSet(KEY_PATTERNS, emptySet()).orEmpty()
