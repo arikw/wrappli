@@ -42,6 +42,7 @@ object TemplateNotes {
         Note(28, "When Wrappli is not on the phone, Settings in the menu says what that means for the app and offers to get Wrappli."),
         Note(29, "A link to the app's own site (or its other addresses, like t.me) shared to the app asks whether to open it or send it on the site."),
         Note(30, "A link opened from another app while the app is open loads its page afresh, so sites that read it only at start (a tg: link in Telegram Web) open the right chat."),
+        Note(31, "Deep links written without // (tg:resolve?domain=… from t.me's button) open like those with it."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

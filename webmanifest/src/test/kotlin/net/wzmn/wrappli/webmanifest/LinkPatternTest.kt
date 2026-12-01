@@ -37,6 +37,15 @@ class LinkPatternTest {
         assertEquals(emptyList<LinkPattern>(), LinkPattern.fromJson(listOf(mapOf("app" to "javascript:{}", "web" to "https://a.com/{}"))))
     }
 
+    @Test fun shortLinksGetSlashes() {
+        assertEquals("tg://resolve?domain=amitsegal", LinkHandler.withSlashes("tg:resolve?domain=amitsegal"))
+        assertEquals("tg://resolve?domain=a", LinkHandler.withSlashes("tg://resolve?domain=a"))
+        assertEquals("spotify:track:123", LinkHandler.withSlashes("spotify:track:123"))
+        assertEquals("magnet:?xt=urn:btih:abc", LinkHandler.withSlashes("magnet:?xt=urn:btih:abc"))
+        val p = LinkPattern("tg://resolve?domain={}", "https://t.me/{}")
+        assertEquals("https://t.me/amitsegal", p.webFor(LinkHandler.withSlashes("tg:resolve?domain=amitsegal")))
+    }
+
     @Test fun queryValuesToo() {
         val p = LinkPattern.learn("https://t.me/joinchat?invite=AbC123", "tg://join?invite=AbC123")!!
         assertEquals("https://t.me/joinchat?invite=Zz9", p.webFor("tg://join?invite=Zz9"))

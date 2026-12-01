@@ -3,6 +3,7 @@ package net.wzmn.wrappli.shell
 import android.app.AlertDialog
 import android.app.PendingIntent
 import android.app.Activity
+import net.wzmn.wrappli.webmanifest.LinkHandler
 import net.wzmn.wrappli.webmanifest.PlainHttp
 import android.app.assist.AssistContent
 import android.content.ClipData
@@ -395,12 +396,13 @@ open class MainActivity : Activity() {
         val url = intent.data ?: return null
         val scheme = url.scheme?.lowercase() ?: return null
         val target = if (scheme == "https") url else {
+            val link = LinkHandler.withSlashes(url.toString())
             val handler = config.linkHandlers.firstOrNull { it.scheme == scheme }
             // A learned app link (tg://resolve?domain=x): its web address on one of the site's
             // other hosts, which then opens like any link there.
-            if (handler == null) return config.linkPatterns.firstNotNullOfOrNull { it.webFor(url.toString()) }
+            if (handler == null) return config.linkPatterns.firstNotNullOfOrNull { it.webFor(link) }
                 ?.let(Uri::parse)?.takeIf { it.scheme == "https" && config.extraHosts.any { h -> h.equals(it.host, true) } }
-            Uri.parse(handler.target(url.toString()))
+            Uri.parse(handler.target(link))
         }
         if (scheme == "https" && config.extraHosts.any { it.equals(url.host, true) }) return url
         if (!target.scheme.equals("https", true) || !target.host.equals(config.startUrl.host, true)) return null

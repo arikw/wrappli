@@ -30,6 +30,22 @@ data class LinkHandler(val scheme: String, val url: String) {
             url.startsWith("https://") && url.split(PLACEHOLDER).size == 2 &&
                 (siteOrigin == null || Urls.origin(url.replace(PLACEHOLDER, "x")) == siteOrigin)
 
+        /**
+         * The same link written with `//` after the scheme: `tg:resolve?domain=x` →
+         * `tg://resolve?domain=x`. Both mean the same to the site's own Android app, but its web
+         * version may read only the second (Telegram Web; t.me's button sends the first). Only
+         * when what follows looks like a name (letters first, no `:` before any `?`), so
+         * `spotify:track:1` or `magnet:?xt=…` stay as they are.
+         */
+        fun withSlashes(link: String): String {
+            val scheme = link.substringBefore(':', "")
+            val rest = link.substringAfter(':', "")
+            if (scheme.isEmpty() || rest.startsWith("/")) return link
+            val name = rest.substringBefore('?').substringBefore('#')
+            if (!Regex("[A-Za-z][A-Za-z0-9._~-]*(/[^:]*)?").matches(name)) return link
+            return "$scheme://$rest"
+        }
+
         fun toJson(list: List<LinkHandler>): List<Map<String, String>> = list.map { mapOf("scheme" to it.scheme, "url" to it.url) }
 
         fun fromJson(v: Any?): List<LinkHandler> = (v as? List<*>).orEmpty().mapNotNull { i ->
