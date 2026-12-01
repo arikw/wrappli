@@ -325,7 +325,10 @@ open class MainActivity : Activity() {
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         popups.close()
         fun share() {
-            if (target.method == "POST" && target.enctype == "application/x-www-form-urlencoded") {
+            // A POST goes as a url-encoded body even when the site asks for multipart (the only
+            // kind WebView's postUrl sends): request.formData() reads both, and a form submitted
+            // from the page instead is refused by a site's "form-action 'none'" (Telegram Web).
+            if (target.method == "POST") {
                 web.postUrl(target.action, target.query(subject, text).toByteArray())
             } else {
                 web.loadUrl(target.getUrl(subject, text))
