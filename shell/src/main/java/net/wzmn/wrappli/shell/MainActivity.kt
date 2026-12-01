@@ -205,6 +205,7 @@ open class MainActivity : Activity() {
             setLightBars(isLight(color))
         }
         setContentView(root)
+        useCutout()
         if (config.fullScreen) fullscreen.setBars(visible = false)
         find = FindInPage(this, root, ::updateBackCallback)
 
@@ -422,8 +423,9 @@ open class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun applyInsets(v: android.view.View, insets: WindowInsets): WindowInsets {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // The camera cutout too: with the bars hidden (full screen) the page would go under it.
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
+            // Full screen: the page goes up to the edges, around the camera too, as a full-screen
+            // video does (keeping the camera's strip free left a bar the height of the status bar).
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             return WindowInsets.CONSUMED
         }
@@ -611,10 +613,19 @@ open class MainActivity : Activity() {
 
     /** Full screen turned on or off from the menu: the bars, the header bar and the menu button follow at once. */
     private fun applyScreen() {
+        useCutout()
         if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen)
         header?.view?.visibility = if (showHeader && !isInPictureInPictureMode) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
         window.decorView.requestApplyInsets()
+    }
+
+    /** In full screen the page may use the strip beside the camera (Android 9–14; later ones always let it). */
+    private fun useCutout() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !config.fullScreen) return
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
