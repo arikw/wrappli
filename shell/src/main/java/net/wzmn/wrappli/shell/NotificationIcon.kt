@@ -47,6 +47,8 @@ internal object NotificationIcon {
         small.getPixels(px, 0, size, 0, 0, size, size)
         val out = IntArray(px.size)
         var ink = 0
+        // The logo's own color, from its colorful pixels (r, g, b sums and their count).
+        var r = 0L; var g = 0L; var b = 0L; var colorful = 0
         for (i in px.indices) {
             val p = px[i]
             val a = Color.alpha(p)
@@ -55,10 +57,23 @@ internal object NotificationIcon {
             if (d < 60) continue
             out[i] = Color.argb(a, 255, 255, 255)
             ink++
+            if (a > 200 && saturation(p) > 0.25f) { r += Color.red(p); g += Color.green(p); b += Color.blue(p); colorful++ }
         }
         // No shape (nothing differs) or no outline (everything differs: a photo filling the icon).
         val share = ink.toFloat() / px.size
         if (share < 0.03f || share > 0.6f) return null
+        // A white, black or grey background says nothing of the app (Yahoo's white icon gave a
+        // white circle): the logo's own color instead, when it has one.
+        if (saturation(back) < 0.15f && colorful >= ink / 4 && colorful > 0) {
+            color = Color.rgb((r / colorful).toInt(), (g / colorful).toInt(), (b / colorful).toInt())
+        }
         return Icon.createWithBitmap(Bitmap.createBitmap(out, size, size, Bitmap.Config.ARGB_8888))
+    }
+
+    private fun saturation(c: Int): Float {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(c, hsv)
+        // Very dark colors have no visible hue.
+        return if (hsv[2] < 0.15f) 0f else hsv[1]
     }
 }
