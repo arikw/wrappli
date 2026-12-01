@@ -4,15 +4,25 @@ package net.wzmn.wrappli.shell
 object PageMenu {
     class Item(val label: Int, val icon: Int)
 
-    val ITEMS = listOf(
+    /**
+     * The row of round buttons at the top of the menu (as in Chromium browsers' menu): the
+     * actions used most, by icon alone.
+     */
+    val TOP = listOf(
+        Item(R.string.forward, R.drawable.ic_arrow_forward),
         Item(R.string.reload, R.drawable.ic_refresh),
-        Item(R.string.reader_view, R.drawable.ic_reader),
-        Item(R.string.find_in_page, R.drawable.ic_search),
         Item(R.string.copy_link, R.drawable.ic_copy),
         Item(R.string.share_page, R.drawable.ic_share),
         Item(R.string.open_in_browser, R.drawable.ic_open_in_new),
-        Item(R.string.home, R.drawable.ic_home),
+    )
+
+    /** The list under the row; null is a divider. */
+    val ITEMS: List<Item?> = listOf(
+        Item(R.string.reader_view, R.drawable.ic_reader),
+        Item(R.string.find_in_page, R.drawable.ic_search),
         Item(R.string.text_and_zoom, R.drawable.ic_text_size),
+        null,
+        Item(R.string.home, R.drawable.ic_home),
         Item(R.string.site_permissions, R.drawable.ic_lock),
         Item(R.string.app_settings, R.drawable.ic_settings),
     )
@@ -20,14 +30,10 @@ object PageMenu {
     /** First in the menu while the manager offers an update. */
     val UPDATE = Item(R.string.update_app, R.drawable.ic_upgrade)
 
-    /** The pop-up window's menu (a page of another site over the app). */
-    val POPUP_ITEMS = listOf(
-        Item(R.string.reload, R.drawable.ic_refresh),
+    /** The pop-up window's menu (a page of another site over the app), under the same row. */
+    val POPUP_ITEMS: List<Item?> = listOf(
         Item(R.string.reader_view, R.drawable.ic_reader),
         Item(R.string.find_in_page, R.drawable.ic_search),
-        Item(R.string.copy_link, R.drawable.ic_copy),
-        Item(R.string.share_page, R.drawable.ic_share),
-        Item(R.string.open_in_browser, R.drawable.ic_open_in_new),
         Item(R.string.text_and_zoom, R.drawable.ic_text_size),
     )
 

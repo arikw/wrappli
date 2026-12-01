@@ -51,6 +51,7 @@
     <string name="no_page">No page is open yet</string>
     <string name="page_menu">Page menu</string>
     <string name="reload">Reload</string>
+    <string name="forward">Forward</string>
     <string name="home">Home page</string>
     <string name="show_address">Show address</string>
     <string name="pull_to_refresh">Pull to refresh</string>

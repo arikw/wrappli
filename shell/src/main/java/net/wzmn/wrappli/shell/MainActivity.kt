@@ -160,6 +160,7 @@ open class MainActivity : Activity() {
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
+        h.canGoForward = { (popups.webView ?: web).canGoForward() }
         // The page inside Android's pull-to-refresh, with the loading line over its top edge.
         val pageBox = FrameLayout(this)
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -169,7 +170,7 @@ open class MainActivity : Activity() {
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
-                alignEnd = tab?.edge == MenuTab.Edge.RIGHT) { item ->
+                alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = PageMenu.TOP, enabled = ::menuEnabled) { item ->
                 val toggle = toggles.firstOrNull { it.item === item }
                 if (toggle != null) toggle.set(!toggle.isOn()) else onPageMenu(item.label)
             }
@@ -200,8 +201,9 @@ open class MainActivity : Activity() {
             httpOnly = { problems.httpOnly(null, it) },
             sslError = { v, h, e, host -> problems.onSslError(v, h, e, host) },
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
+            onNavigated = { v, url -> if (findOpen) find.onNavigated(v, url) },
             showMenu = { anchor ->
-                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true) { onPageMenu(it.label) }
+                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled) { onPageMenu(it.label) }
             })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
@@ -403,8 +405,12 @@ open class MainActivity : Activity() {
     private fun midAccent(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) getColor(android.R.color.system_accent1_500) else 0xff6750a4.toInt()
 
+    /** Forward only when the page (the pop-up's, when one is open) has somewhere to go. */
+    private fun menuEnabled(item: PageMenu.Item): Boolean = item.label != R.string.forward || (popups.webView ?: web).canGoForward()
+
     private fun onPageMenu(item: Int) {
         when (item) {
+            R.string.forward -> (popups.webView ?: web).goForward()
             R.string.copy_link -> handlePageAction(ACTION_COPY)
             R.string.share_page -> handlePageAction(ACTION_SHARE)
             R.string.open_in_browser -> handlePageAction(ACTION_BROWSER)
@@ -626,6 +632,7 @@ open class MainActivity : Activity() {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
+            if (findOpen) find.onNavigated(view)
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -684,6 +691,7 @@ open class MainActivity : Activity() {
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            if (findOpen) find.onNavigated(view, url)
             updateBackCallback()
             header?.setPageUrl(url, outsideScope = url != null && !config.inScope(Uri.parse(url)))
         }

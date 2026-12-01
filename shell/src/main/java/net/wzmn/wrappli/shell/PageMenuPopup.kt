@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AbsListView
 import android.widget.BaseAdapter
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListPopupWindow
@@ -30,8 +31,13 @@ class PageMenuPopup(private val activity: Activity) {
      * @param rows the items; null is a divider.
      * @param isOn whether an on/off item is on (it then shows a check mark).
      * @param alignEnd line the menu up with the anchor's end (the header's ⋮); else centered on it.
+     * @param top round buttons in a row above the list ([PageMenu.TOP]); [enabled] greys one out.
      */
-    fun show(anchor: View, rows: List<PageMenu.Item?>, isOn: (PageMenu.Item) -> Boolean, alignEnd: Boolean, onPick: (PageMenu.Item) -> Unit) {
+    fun show(
+        anchor: View, rows: List<PageMenu.Item?>, isOn: (PageMenu.Item) -> Boolean, alignEnd: Boolean,
+        top: List<PageMenu.Item> = emptyList(), enabled: (PageMenu.Item) -> Boolean = { true },
+        onPick: (PageMenu.Item) -> Unit,
+    ) {
         val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val (container, text, iconTint) = menuColors(night)
         val popup = ListPopupWindow(activity)
@@ -80,8 +86,39 @@ class PageMenuPopup(private val activity: Activity) {
         })
         popup.anchorView = anchor
         popup.width = dp(WIDTH)
-        popup.horizontalOffset = if (alignEnd) -dp(WIDTH) + anchor.width else (anchor.width - dp(WIDTH)) / 2
+        // A little space from the screen edge, as Chromium browsers leave.
+        popup.horizontalOffset = if (alignEnd) -dp(WIDTH) + anchor.width - dp(8) else (anchor.width - dp(WIDTH)) / 2
         popup.isModal = true
+        if (top.isNotEmpty()) {
+            popup.setPromptView(LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(dp(4), dp(4), dp(4), dp(8))
+                for (item in top) {
+                    val on = enabled(item)
+                    val button = ImageButton(activity).apply {
+                        setImageResource(item.icon)
+                        imageTintList = ColorStateList.valueOf(text)
+                        contentDescription = activity.getString(item.label)
+                        tooltipText = contentDescription
+                        // A filled circle, a ripple inside it.
+                        background = android.graphics.drawable.RippleDrawable(
+                            ColorStateList.valueOf(text and 0x00ffffff or 0x33000000),
+                            GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(text and 0x00ffffff or 0x14000000) },
+                            null,
+                        )
+                        isEnabled = on
+                        alpha = if (on) 1f else 0.38f
+                        setOnClickListener { popup.dismiss(); onPick(item) }
+                    }
+                    // Round: a fixed square in an equal share of the row.
+                    addView(android.widget.FrameLayout(activity).apply {
+                        addView(button, android.widget.FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+                    }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                }
+            })
+            popup.promptPosition = ListPopupWindow.POSITION_PROMPT_ABOVE
+        }
         popup.setOnItemClickListener { _, _, position, _ ->
             val item = rows[position] ?: return@setOnItemClickListener
             popup.dismiss()
@@ -112,6 +149,6 @@ class PageMenuPopup(private val activity: Activity) {
     private fun dp(v: Int) = (v * density).toInt()
 
     private companion object {
-        const val WIDTH = 240
+        const val WIDTH = 264
     }
 }

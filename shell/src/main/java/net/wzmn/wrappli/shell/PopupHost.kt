@@ -54,6 +54,8 @@ class PopupHost(
     private val pullToRefresh: () -> Boolean = { true },
     /** The bar's ⋮: the page menu for the pop-up's page, under [anchor]. */
     private val showMenu: (View) -> Unit = {},
+    /** The pop-up's page went somewhere else (null: a page start), or the pop-up closed. */
+    private val onNavigated: (WebView, String?) -> Unit = { _, _ -> },
 ) {
     private var container: View? = null
     private var popup: WebView? = null
@@ -182,11 +184,14 @@ class PopupHost(
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                onNavigated(view, null)
                 url?.let(Uri::parse)?.takeIf { it.scheme == "https" || it.scheme == "http" }?.let { requested = it }
                 reveal()
             }
 
             override fun onPageCommitVisible(view: WebView, url: String?) = painted()
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = onNavigated(view, url)
 
             override fun onPageFinished(view: WebView, url: String?) {
                 refresh.isRefreshing = false
@@ -289,6 +294,7 @@ class PopupHost(
     fun close() {
         val p = popup ?: return
         val box = container
+        onNavigated(p, null)
         popup = null
         container = null
         onChange()

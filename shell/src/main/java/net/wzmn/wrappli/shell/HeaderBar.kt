@@ -122,6 +122,9 @@ class HeaderBar(
         return decoded.removePrefix("https://").removeSuffix("/")
     }
 
+    /** Whether the page can go forward (the menu's Forward button). */
+    var canGoForward: () -> Boolean = { false }
+
     private fun showMenu(anchor: View) {
         val toggles = toggles()
         val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS +
@@ -132,6 +135,7 @@ class HeaderBar(
             anchor, rows,
             isOn = { item -> if (item === PageMenu.SHOW_ADDRESS) showAddress else toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
             alignEnd = true,
+            top = PageMenu.TOP, enabled = { it.label != R.string.forward || canGoForward() },
         ) { item ->
             val toggle = toggles.firstOrNull { it.item === item }
             if (item === PageMenu.SHOW_ADDRESS) {

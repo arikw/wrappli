@@ -32,6 +32,7 @@ internal class FindInPage(private val activity: Activity, private val parent: Fr
     fun open(w: WebView) {
         close()
         target = w
+        targetUrl = w.url
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         val bg = attrColor(android.R.attr.colorBackground)
@@ -91,12 +92,25 @@ internal class FindInPage(private val activity: Activity, private val parent: Fr
         onChange()
     }
 
+    private var targetUrl: String? = null
+
+    /**
+     * The page it searches went to another page (a link, Back, the site's own navigation): the
+     * bar closes. It stayed open over the new page, its matches gone (2026-12-01).
+     * @param url the new address; null for a page start, which always counts.
+     */
+    fun onNavigated(view: WebView, url: String? = null) {
+        if (view !== target) return
+        if (url != null && url.substringBefore('#') == targetUrl?.substringBefore('#')) return
+        close()
+    }
+
     fun close() {
         val b = bar ?: return
         input?.let(::hideKeyboard)
         parent.removeView(b)
         target?.let { runCatching { it.clearMatches(); it.setFindListener(null) } }
-        bar = null; input = null; target = null
+        bar = null; input = null; target = null; targetUrl = null
         onChange()
     }
 
