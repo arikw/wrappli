@@ -127,6 +127,8 @@ data class AppRecord(
     val backgroundPlay: Boolean = false,
     /** A full-screen video goes on in a small floating window when the app is left. */
     val pictureInPicture: Boolean = true,
+    /** The app covers the whole screen: Android's bars hidden, no header bar, the floating menu button. */
+    val fullScreen: Boolean = false,
     /**
      * Settings the apps kept themselves before they moved here (null: not known yet, the app
      * sends its own value): the header bar, the address in it, what pulling the page down does
@@ -315,15 +317,15 @@ object AppStore {
         )
     }
 
-    private fun toJson(r: AppRecord) = mapOf(
+    internal fun toJson(r: AppRecord) = mapOf(
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
-    private fun fromJson(m: Map<String, Any?>) = AppRecord(
+    internal fun fromJson(m: Map<String, Any?>) = AppRecord(
         packageName = m["packageName"] as String,
         label = m["label"] as String,
         startUrl = m["startUrl"] as String,
@@ -353,6 +355,7 @@ object AppStore {
         darkenSites = m["darkenSites"] == true,
         backgroundPlay = m["backgroundPlay"] == true,
         pictureInPicture = m["pictureInPicture"] != false,
+        fullScreen = m["fullScreen"] == true,
         headerShown = m["headerShown"] as? Boolean,
         showAddress = m["showAddress"] as? Boolean,
         pullAction = (m["pullAction"] as? String)?.takeIf { it in PullAction.ALL },

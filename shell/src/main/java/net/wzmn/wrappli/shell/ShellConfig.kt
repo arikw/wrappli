@@ -42,6 +42,8 @@ data class ShellConfig(
     val backgroundPlay: Boolean = false,
     /** A full-screen video goes on in a floating window (picture-in-picture) when the app is left. */
     val pictureInPicture: Boolean = true,
+    /** The app covers the whole screen: Android's bars hidden, the floating menu button instead of the header bar. */
+    val fullScreen: Boolean = false,
     /** Other kinds of links the app opens, and the site address each one goes to. */
     val linkHandlers: List<LinkHandler> = emptyList(),
     /** Other hosts of the site this build opens links of ([OtherAddresses]). */
@@ -102,6 +104,7 @@ data class ShellConfig(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
+            "fullScreen",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -179,6 +182,7 @@ data class ShellConfig(
                 extraHosts = (json["extraHosts"] as? List<*>).orEmpty().filterIsInstance<String>().map { it.lowercase() },
                 linkPatterns = net.wzmn.wrappli.webmanifest.LinkPattern.fromJson(json["linkPatterns"]),
                 headerShown = json["headerShown"] as? Boolean,
+                fullScreen = json["fullScreen"] == true,
                 showAddress = json["showAddress"] as? Boolean,
                 // A value this version does not know (from a newer Wrappli): as if unset.
                 pullAction = (json["pullAction"] as? String)?.takeIf { it in listOf(PULL_REFRESH, PULL_READER, PULL_NONE) },

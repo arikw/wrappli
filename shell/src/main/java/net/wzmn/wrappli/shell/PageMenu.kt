@@ -57,4 +57,6 @@ object PageMenu {
     /** Off: the bar goes and the floating menu button ([MenuTab]) takes its place. */
     val HEADER_BAR = Item(R.string.header_bar, R.drawable.ic_header)
     val DESKTOP = Item(R.string.desktop_site, R.drawable.ic_desktop)
+    /** The whole screen: Android's bars hidden, the floating menu button. */
+    val FULL_SCREEN = Item(R.string.full_screen, R.drawable.ic_fullscreen)
 }

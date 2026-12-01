@@ -78,6 +78,7 @@
     <string name="cert_just_now">ממש עכשיו</string>
     <string name="app_settings">הגדרות</string>
     <string name="header_bar">שורת כותרת</string>
+    <string name="full_screen">מסך מלא</string>
     <string name="desktop_site">אתר למחשב</string>
     <string name="pull_to_reader">משיכה לתצוגת קריאה</string>
 </resources>

@@ -77,6 +77,8 @@ open class MainActivity : Activity() {
     /** The floating menu button, shown while the header bar is hidden. */
     private var tab: MenuTab? = null
     private var headerShown = true
+    /** The header bar is on screen: chosen, and the app not set to full screen (which has the menu button). */
+    private val showHeader get() = headerShown && !config.fullScreen
     /** What the page plays now (audible), for the "now playing" card and the floating window. */
     private var media: MediaWatch.State? = null
     private val mediaWatch = MediaWatch { s -> onMedia(s) }
@@ -96,7 +98,7 @@ open class MainActivity : Activity() {
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
-    private val fullscreen by lazy { Fullscreen(this) { updateBackCallback(); updatePip(); updateMenuTab() } }
+    private val fullscreen by lazy { Fullscreen(this, { config.fullScreen }) { updateBackCallback(); updatePip(); updateMenuTab() } }
     private var scrollWatch: ScrollWatch? = null
 
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
@@ -149,6 +151,10 @@ open class MainActivity : Activity() {
             }
         }
         val headerToggle = HeaderBar.Toggle(PageMenu.HEADER_BAR, { headerShown }) { on -> setHeaderShown(on); keepInWrappli("headerShown", on) }
+        // Full screen: kept in Wrappli, which only it can do (an app without Wrappli has no such setting).
+        val fullToggle = HeaderBar.Toggle(PageMenu.FULL_SCREEN, { config.fullScreen }) { on ->
+            keepInWrappli("fullScreen", on) { applyScreen() }
+        }
         val adsToggle = HeaderBar.Toggle(PageMenu.BLOCK_ADS, { AdBlocker.active }) { on ->
             AdBlocker.setSiteOn(this, on)
             AdBlocker.install(web)
@@ -162,7 +168,7 @@ open class MainActivity : Activity() {
                 listOfNotNull(web, popups.webView).forEach { applyDesktop(it); it.reload() }
             }
         }
-        val toggles = { listOfNotNull(headerToggle, pullToggle(), adsToggle.takeIf { AdBlocker.available }, desktopToggle.takeIf { !localToggles }) }
+        val toggles = { listOfNotNull(headerToggle.takeIf { !config.fullScreen }, fullToggle.takeIf { !localToggles }, pullToggle(), adsToggle.takeIf { AdBlocker.available }, desktopToggle.takeIf { !localToggles }) }
         // The site's main color, else its background color, so the bar matches the page.
         val h = HeaderBar(this, config.name, barColor, ::onPageMenu, toggles, config.showAddress, addressInMenu = localToggles)
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
@@ -188,8 +194,8 @@ open class MainActivity : Activity() {
         pageBox.addView(t.view, FrameLayout.LayoutParams(t.size, t.size, android.view.Gravity.TOP or android.view.Gravity.LEFT))
         tab = t
         scrollWatch = ScrollWatch { up -> t.onScroll(up) }
-        h.view.visibility = if (headerShown) android.view.View.VISIBLE else android.view.View.GONE
-        t.setActive(!headerShown)
+        h.view.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
+        t.setActive(!showHeader)
         column.addView(pageBox, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
@@ -199,6 +205,7 @@ open class MainActivity : Activity() {
             setLightBars(isLight(color))
         }
         setContentView(root)
+        if (config.fullScreen) fullscreen.setBars(visible = false)
         find = FindInPage(this, root, ::updateBackCallback)
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
@@ -415,10 +422,13 @@ open class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun applyInsets(v: android.view.View, insets: WindowInsets): WindowInsets {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+            // The camera cutout too: with the bars hidden (full screen) the page would go under it.
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             return WindowInsets.CONSUMED
         }
+        // Android 10: the hidden bars still report their size (stable layout); the page takes the room.
+        if (config.fullScreen) { v.setPadding(0, 0, 0, 0); return insets.consumeSystemWindowInsets() }
         v.setPadding(
             insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
             insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
@@ -595,8 +605,22 @@ open class MainActivity : Activity() {
     private fun setHeaderShown(on: Boolean) {
         headerShown = on
         getSharedPreferences("wrappli", MODE_PRIVATE).edit().putBoolean(KEY_HEADER, on).apply()
-        header?.view?.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
+        header?.view?.visibility = if (showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
+    }
+
+    /** Full screen turned on or off from the menu: the bars, the header bar and the menu button follow at once. */
+    private fun applyScreen() {
+        if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen)
+        header?.view?.visibility = if (showHeader && !isInPictureInPictureMode) android.view.View.VISIBLE else android.view.View.GONE
+        updateMenuTab()
+        window.decorView.requestApplyInsets()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Back from another app or a dialog: Android may have shown the bars again.
+        if (hasFocus && config.fullScreen && !fullscreen.isOn) fullscreen.setBars(visible = false)
     }
 
     /** This app's page in the manager: name, address, colors, icon… Back there returns here. */
@@ -979,14 +1003,14 @@ open class MainActivity : Activity() {
 
     /** The floating menu button: only without the header bar, and never over a full-screen video or in the small window. */
     private fun updateMenuTab() {
-        tab?.setActive(!headerShown && !fullscreen.isOn && !isInPictureInPictureMode)
+        tab?.setActive(!showHeader && !fullscreen.isOn && !isInPictureInPictureMode)
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         val d = resources.displayMetrics.density
         fullscreen.pip(isInPictureInPictureMode, (newConfig.screenWidthDp * d).toInt(), (newConfig.screenHeightDp * d).toInt())
-        header?.view?.visibility = if (!isInPictureInPictureMode && headerShown) android.view.View.VISIBLE else android.view.View.GONE
+        header?.view?.visibility = if (!isInPictureInPictureMode && showHeader) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
     }
 

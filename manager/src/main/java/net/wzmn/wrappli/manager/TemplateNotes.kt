@@ -48,6 +48,7 @@ object TemplateNotes {
         Note(34, "Videos embedded from another site (an X post, a YouTube player) get the now-playing card and the floating window too."),
         Note(35, "Tapping a link meant for another app (tg:, spotify:, whatsapp:…) opens that app; before, nothing happened."),
         Note(36, "Long press on a link or picture in the pop-up (another site over the app) shows the same menu as on the app's own pages."),
+        Note(37, "Full screen: the app can cover the whole screen, with Android's bars hidden and the floating menu button (Settings → Behavior, or the app's menu)."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

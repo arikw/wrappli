@@ -85,6 +85,8 @@ class InstallReceiver : BroadcastReceiver() {
             }
             PackageInstaller.STATUS_SUCCESS -> {
                 if (uninstall && pkg != null) { AppStore.delete(context, pkg); AppUsage.forget(context, pkg) }
+                // An app from a restored backup: its site decisions and text size, kept for it.
+                if (!uninstall && pkg != null) { val app = context.applicationContext; Thread { Backups.applyPendingSiteData(app, pkg) }.start() }
                 AppsWidget.refresh(context)
                 InstallEvent.Success(pkg, uninstalled = uninstall)
             }

@@ -82,6 +82,7 @@ object AppFactory {
         "darkenSites" to record.darkenSites,
         "backgroundPlay" to record.backgroundPlay,
         "pictureInPicture" to record.pictureInPicture,
+        "fullScreen" to record.fullScreen,
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,

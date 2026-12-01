@@ -183,6 +183,7 @@ class ShellLinkProvider : ContentProvider() {
             "pullOn" -> record.copy(pullOn = on, pullAction = record.pullAction?.takeIf { it != PullAction.NONE } ?: PullAction.REFRESH)
             "blockAds" -> record.copy(blockAds = on)
             "desktop" -> record.copy(desktop = on)
+            "fullScreen" -> record.copy(fullScreen = on)
             else -> return null
         }.copy(updatedAt = System.currentTimeMillis())
         AppStore.save(ctx, r)

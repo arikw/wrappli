@@ -790,6 +790,68 @@ private fun pullLabel(v: String) = when (v) {
     else -> "Refreshes the page"
 }
 
+/** The three ways an app's screen can look: header bar, floating menu button, full screen (with the button). */
+private enum class ScreenKind { HEADER, BUTTON, FULL }
+
+private fun screenOf(s: AppSettingsState) = when {
+    s.fullScreen -> ScreenKind.FULL
+    s.headerShown -> ScreenKind.HEADER
+    else -> ScreenKind.BUTTON
+}
+
+private fun screenLabel(k: ScreenKind) = when (k) {
+    ScreenKind.HEADER -> "Header bar"
+    ScreenKind.BUTTON -> "Menu button"
+    ScreenKind.FULL -> "Full screen"
+}
+
+private fun screenDetail(k: ScreenKind) = when (k) {
+    ScreenKind.HEADER -> "The app's name and menu above the page"
+    ScreenKind.BUTTON -> "A round menu button on the edge of the page"
+    ScreenKind.FULL -> "Android's bars hidden too (swipe from the edge to see them); the round menu button"
+}
+
+/**
+ * Header bar, menu button or full screen: one choice. Full screen always comes with the menu
+ * button, so the menu is never out of reach. Leaving full screen goes back to the header choice
+ * made before.
+ */
+@Composable
+private fun ScreenChoice(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text("Screen", style = MaterialTheme.typography.bodyLarge)
+        var missing = false
+        Column(Modifier.selectableGroup().padding(start = 8.dp)) {
+            for (k in ScreenKind.entries) {
+                val ok = k != ScreenKind.FULL || g.supported("fullScreen", null)
+                if (!ok) missing = true
+                val selected = screenOf(s) == k
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .selectable(selected = selected, enabled = ok, role = androidx.compose.ui.semantics.Role.RadioButton) {
+                            if (k == ScreenKind.FULL) {
+                                if (!s.fullScreen) { s.fullScreen = true; changed("fullScreen") }
+                            } else {
+                                if (s.fullScreen) { s.fullScreen = false; changed("fullScreen") }
+                                val header = k == ScreenKind.HEADER
+                                if (s.headerShown != header) { s.headerShown = header; changed("headerShown") }
+                            }
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = selected, onClick = null, enabled = ok)
+                    Column(Modifier.padding(start = 16.dp)) {
+                        Text(screenLabel(k), style = MaterialTheme.typography.bodyLarge,
+                            color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(screenDetail(k), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        if (missing) NeedsUpdateRow("Full screen", g.onUpdate)
+    }
+}
+
 private fun themeLabel(v: String) = when (v) { "light" -> "Light"; "dark" -> "Dark"; else -> "Like the phone" }
 
 private val PERMISSION_KINDS = listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")
@@ -798,7 +860,7 @@ private val PERMISSION_KINDS = listOf("camera" to "Camera", "microphone" to "Mic
 private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
     SettingsPage.DETAILS -> "Name, address and icon"
     SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
-    SettingsPage.BEHAVIOR -> "Pulling down: " + (if (s.pullOn) pullLabel(s.pullAction).lowercase() else "off") + " · " + if (s.headerShown) "header bar" else "menu button"
+    SettingsPage.BEHAVIOR -> "Pulling down: " + (if (s.pullOn) pullLabel(s.pullAction).lowercase() else "off") + " · " + screenLabel(screenOf(s)).lowercase()
     SettingsPage.LOOK -> "Theme: ${themeLabel(s.theme).lowercase()}" + if (s.darkenSites) " · darkens sites" else ""
     SettingsPage.MEDIA -> listOf(
         if (s.backgroundPlay) "Plays in the background" else "Stops in the background",
@@ -856,9 +918,7 @@ private fun SettingsGroup(
                     }
                 }
             }
-            Gated(g, "headerShown", "Header bar") {
-                SwitchRow("Header bar", if (s.headerShown) "The app's name and menu above the page" else "Off: a round menu button on the edge of the page", s.headerShown) { s.headerShown = it; changed("headerShown") }
-            }
+            Gated(g, "headerShown", "Screen") { ScreenChoice(s, g, changed) }
             Gated(g, "showAddress", "Show the address") {
                 SwitchRow("Show the address", "The header bar shows the page's address instead of its title", s.showAddress) { s.showAddress = it; changed("showAddress") }
             }

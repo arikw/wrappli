@@ -42,6 +42,7 @@ interface AppSettingsState {
     var darkenSites: Boolean
     var backgroundPlay: Boolean
     var pictureInPicture: Boolean
+    var fullScreen: Boolean
     var blockedPermissions: Set<String>
     var userAgentMode: String
     var userAgentCustom: String
@@ -93,6 +94,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var darkenSites by mutableStateOf(false)
     override var backgroundPlay by mutableStateOf(false)
     override var pictureInPicture by mutableStateOf(true)
+    override var fullScreen by mutableStateOf(false)
     override var blockedPermissions by mutableStateOf(emptySet<String>())
     override var userAgentMode by mutableStateOf(UserAgents.MODE_CHROME)
     override var userAgentCustom by mutableStateOf("")
@@ -130,6 +132,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var darkenSites by mutableStateOf(record.darkenSites)
     override var backgroundPlay by mutableStateOf(record.backgroundPlay)
     override var pictureInPicture by mutableStateOf(record.pictureInPicture)
+    override var fullScreen by mutableStateOf(record.fullScreen)
     override var linkHandlers by mutableStateOf(record.linkHandlers)
     override var extraHosts by mutableStateOf(record.extraHosts)
     // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
@@ -271,6 +274,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 d.startUrl = m.startUrl
                 d.scope = m.scope
                 d.display = m.display
+                // The site asks for the whole screen in its manifest: where the app starts.
+                d.fullScreen = m.display == "fullscreen"
                 d.themeHex = m.themeColor?.let(CssColor::toHex).orEmpty()
                 d.backgroundColor = m.backgroundColor
                 d.iconPng = site.iconPng
@@ -388,6 +393,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = d.darkenSites,
             backgroundPlay = d.backgroundPlay,
             pictureInPicture = d.pictureInPicture,
+            fullScreen = d.fullScreen,
             blockedPermissions = d.blockedPermissions,
             userAgentMode = if (d.userAgentMode == UserAgents.MODE_CUSTOM && d.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else d.userAgentMode,
             userAgentCustom = d.userAgentCustom.trim().takeIf { d.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
@@ -698,6 +704,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = e.darkenSites,
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
+            fullScreen = e.fullScreen,
             userAgentCustom = e.userAgentCustom.trim().takeIf { e.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
             headerShown = if ("headerShown" in e.touched || r.headerShown != null || e.isNewCopy) e.headerShown else null,
             showAddress = if ("showAddress" in e.touched || r.showAddress != null || e.isNewCopy) e.showAddress else null,
@@ -779,6 +786,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             darkenSites = e.darkenSites,
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
+            fullScreen = e.fullScreen,
             blockedPermissions = e.blockedPermissions,
             desktop = e.desktop,
             userAgentMode = if (e.userAgentMode == UserAgents.MODE_CUSTOM && e.userAgentCustom.isBlank()) r.userAgentMode else e.userAgentMode,

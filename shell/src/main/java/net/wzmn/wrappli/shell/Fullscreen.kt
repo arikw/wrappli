@@ -16,7 +16,12 @@ import android.widget.FrameLayout
  * over a view, shown here over everything, black behind, system bars hidden (a swipe from the
  * edge shows them for a moment), the screen kept on, and turned to landscape. Back leaves it.
  */
-class Fullscreen(private val activity: Activity, private val onChange: () -> Unit) {
+class Fullscreen(
+    private val activity: Activity,
+    /** The whole app is set to full screen: the bars stay hidden after a video leaves it. */
+    private val appFullScreen: () -> Boolean = { false },
+    private val onChange: () -> Unit,
+) {
     private var view: View? = null
     private var callback: WebChromeClient.CustomViewCallback? = null
     private var orientationBefore = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -83,15 +88,16 @@ class Fullscreen(private val activity: Activity, private val onChange: () -> Uni
         inPip = false
         (activity.window.decorView as FrameLayout).removeView(v)
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setBars(visible = true)
+        setBars(visible = !appFullScreen())
         activity.requestedOrientation = orientationBefore
         callback?.onCustomViewHidden()
         callback = null
         onChange()
     }
 
+    /** Android's status and navigation bars shown, or hidden until a swipe from the edge shows them for a moment. */
     @Suppress("DEPRECATION")
-    private fun setBars(visible: Boolean) {
+    fun setBars(visible: Boolean) {
         val w = activity.window
         // The older flags too: they also hide the bars on every version.
         w.decorView.systemUiVisibility = if (visible) View.SYSTEM_UI_FLAG_LAYOUT_STABLE else
