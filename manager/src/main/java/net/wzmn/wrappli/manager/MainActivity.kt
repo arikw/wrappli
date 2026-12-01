@@ -701,7 +701,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (more) {
-                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.LINKS, SettingsPage.ADVANCED)) {
+                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
                     NavRow(p.title, summary(p, d)) { draftPage = p }
                 }
             }
@@ -719,7 +719,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 /** The pages of an app's settings: the list, and one page per group. */
 private enum class SettingsPage(val title: String) {
     MAIN("Settings"), DETAILS("App details"), BEHAVIOR("Behavior"), LOOK("Appearance"),
-    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), LINKS("Links and connections"), ICON("Icon"), OPEN_LINKS("Opening links"),
+    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), ICON("Icon"), OPEN_LINKS("Opening links"),
 }
 
 /**
@@ -796,8 +796,8 @@ private val PERMISSION_KINDS = listOf("camera" to "Camera", "microphone" to "Mic
 
 /** What each group's line in the list says. */
 private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
-    SettingsPage.DETAILS -> "Name, address, icon and links"
-    SettingsPage.LINKS -> "Other kinds of links, unencrypted connections"
+    SettingsPage.DETAILS -> "Name, address and icon"
+    SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
     SettingsPage.BEHAVIOR -> "Pulling down: " + (if (s.pullOn) pullLabel(s.pullAction).lowercase() else "off") + " · " + if (s.headerShown) "header bar" else "menu button"
     SettingsPage.LOOK -> "Theme: ${themeLabel(s.theme).lowercase()}" + if (s.darkenSites) " · darkens sites" else ""
     SettingsPage.MEDIA -> listOf(
@@ -807,7 +807,7 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
     SettingsPage.PRIVACY -> {
         val blocked = PERMISSION_KINDS.filter { it.first in s.blockedPermissions }.map { it.second.lowercase() }
         (if (blocked.isEmpty()) "Sites ask before using the camera, location…" else "Blocked: " + blocked.joinToString(", ")) +
-            if (s.blockAds) " · blocks ads" else ""
+            (if (s.blockAds) " · blocks ads" else "") + if (s.plainHttp != PlainHttp.OFF) " · allows http" else ""
     }
     SettingsPage.ADVANCED -> "Desktop site, browser identity"
     else -> ""
@@ -821,6 +821,8 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
 private fun SettingsGroup(
     page: SettingsPage, s: AppSettingsState, g: Gate, forNewApp: Boolean, host: String?,
     changed: (String) -> Unit, color: (@Composable () -> Unit)? = null, appId: String? = null,
+    /** An app that exists: http is part of the app itself, so a change is confirmed and installs it again. */
+    onPlainHttp: ((String) -> Unit)? = null,
 ) {
     when (page) {
         SettingsPage.BEHAVIOR -> {
@@ -900,6 +902,8 @@ private fun SettingsGroup(
                 val on = remember { ctx.getSharedPreferences("adblock", android.content.Context.MODE_PRIVATE).getBoolean("enabled", false) }
                 SwitchRow("Block ads", if (on) "With the lists chosen in Wrappli's Ad blocking" else "Ad blocking is off in Wrappli: turn it on in its menu, Ad blocking", s.blockAds) { s.blockAds = it; changed("blockAds") }
             }
+            SectionLabel("Connections")
+            PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
         }
         SettingsPage.ADVANCED -> {
             if (!forNewApp) Gated(g, "desktop", "Desktop site") { DesktopSwitch(s.desktop) { s.desktop = it; changed("desktop") } }
@@ -908,10 +912,8 @@ private fun SettingsGroup(
             }
             appId?.let { AppIdRow(it) }
         }
-        SettingsPage.LINKS -> {
+        SettingsPage.OPEN_LINKS -> {
             OpeningLinks(s, host, states = null, patterns = emptyList()) { changed("linkHandlers") }
-            SectionLabel("Connections")
-            PlainHttpChoice(s.plainHttp) { s.plainHttp = it; changed("plainHttp") }
         }
         else -> {}
     }
@@ -1046,9 +1048,24 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                 if (installed) states = LinkApproval.states(ctx, r.packageName)
                 onPauseOrDispose { }
             }
+            // Deep links are part of the app itself: saved with "Save", which installs it again.
+            val dirty = live && e.linkHandlers != r.linkHandlers
+            var confirmLeave by remember { mutableStateOf(false) }
+            if (confirmLeave) {
+                AlertDialog(
+                    onDismissRequest = { confirmLeave = false },
+                    title = { Text("Discard changes?") },
+                    text = { Text("The deep links you changed were not saved.") },
+                    confirmButton = { TextButton(onClick = { confirmLeave = false; e.linkHandlers = r.linkHandlers; page = SettingsPage.MAIN }) { Text("Discard") } },
+                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep editing") } },
+                )
+            }
             SettingsFrame(
-                SettingsPage.OPEN_LINKS.title, onBack = { page = SettingsPage.DETAILS },
-                note = if (e.linkHandlers != r.linkHandlers) "Deep links you add are saved with App details' Save." else null,
+                SettingsPage.OPEN_LINKS.title, onBack = { if (dirty) confirmLeave = true else page = SettingsPage.MAIN },
+                note = if (dirty) "Saving installs the app again, which keeps its data and sign-ins, and the app opens again." else null,
+                bottom = if (live) ({
+                    Button(enabled = !c.busy && dirty, modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = { c.saveEdit() }) { Text("Save") }
+                }) else null,
             ) {
                 // The app's own record: addresses it found arrive while this page is open.
                 val fresh = c.apps.firstOrNull { it.record.packageName == r.packageName }?.record ?: r
@@ -1102,9 +1119,6 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     } else null,
                 )
                 IconRow(e.preview) { page = SettingsPage.ICON }
-                NavRow(SettingsPage.OPEN_LINKS.title, openingLinksSummary(e)) { page = SettingsPage.OPEN_LINKS }
-                SectionLabel("Connections")
-                PlainHttpChoice(e.plainHttp) { e.plainHttp = it }
             }
             if (confirmOrigin) {
                 AlertDialog(
@@ -1133,7 +1147,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                 )
             }
         }
-        SettingsPage.MAIN, SettingsPage.LINKS -> {
+        SettingsPage.MAIN -> {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 TopBar(if (e.isNewCopy) "New copy" else "Settings", onBack = onBack)
                 Column(
@@ -1156,7 +1170,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                             }
                         }
                     }
-                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.ADVANCED)) {
+                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
                         NavRow(p.title, summary(p, e)) { page = p }
                     }
                     if (installed) {
@@ -1178,6 +1192,16 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
         }
         else -> {
             val p = page
+            var newHttp by remember { mutableStateOf<String?>(null) }
+            newHttp?.let { v ->
+                AlertDialog(
+                    onDismissRequest = { newHttp = null },
+                    title = { Text("Install the app again?") },
+                    text = { Text("This is part of the app itself: changing it installs the app again, which keeps its data and sign-ins, and the app opens again.") },
+                    confirmButton = { TextButton(onClick = { newHttp = null; e.plainHttp = v; c.saveEdit() }) { Text("Change") } },
+                    dismissButton = { TextButton(onClick = { newHttp = null }) { Text("Cancel") } },
+                )
+            }
             SettingsFrame(p.title, onBack = { page = SettingsPage.MAIN }) {
                 SettingsGroup(
                     p, e, gate, forNewApp = !live, host = android.net.Uri.parse(e.startUrl).host, changed = changed,
@@ -1190,6 +1214,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                         }
                     },
                     appId = if (e.isNewCopy) null else r.packageName,
+                    onPlainHttp = if (live) ({ v -> if (v != e.plainHttp) newHttp = v }) else null,
                 )
                 if (installed && (p == SettingsPage.LOOK || p == SettingsPage.PRIVACY)) {
                     Gated(gate, SettingVersions.SITE_DATA, if (p == SettingsPage.LOOK) "Text size and zoom" else "What you allowed each site, trusted certificates") {
