@@ -719,7 +719,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 /** The pages of an app's settings: the list, and one page per group. */
 private enum class SettingsPage(val title: String) {
     MAIN("Settings"), DETAILS("App details"), BEHAVIOR("Behavior"), LOOK("Appearance"),
-    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), LINKS("Links and connections"), ICON("Icon"),
+    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), LINKS("Links and connections"), ICON("Icon"), OPEN_LINKS("Opening links"),
 }
 
 /**
@@ -909,8 +909,8 @@ private fun SettingsGroup(
             appId?.let { AppIdRow(it) }
         }
         SettingsPage.LINKS -> {
-            OtherAddresses(s) { changed("extraHosts") }
-            LinkTypes(s.linkHandlers, host) { s.linkHandlers = it; changed("linkHandlers") }
+            OpeningLinks(s, host, states = null, patterns = emptyList()) { changed("extraHosts") }
+            SectionLabel("Connections")
             PlainHttpChoice(s.plainHttp) { s.plainHttp = it; changed("plainHttp") }
         }
         else -> {}
@@ -1038,6 +1038,24 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                 IconTintField(e.iconTintHex, e.iconTintMode, logo, imageColors, { t, m -> iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, CssColor.parse(e.iconBgHex) ?: e.siteBackground, e.iconCutout, t, m) }, { e.iconTintMode = it; c.updateEditPreview(e) }) { e.iconTintHex = it; c.updateEditPreview(e) }
             }
         }
+        SettingsPage.OPEN_LINKS -> {
+            val ctx = LocalContext.current
+            var states by remember { mutableStateOf(if (installed) LinkApproval.states(ctx, r.packageName) else null) }
+            // Back from Android's page: read again.
+            androidx.lifecycle.compose.LifecycleResumeEffect(r.packageName) {
+                if (installed) states = LinkApproval.states(ctx, r.packageName)
+                onPauseOrDispose { }
+            }
+            SettingsFrame(
+                SettingsPage.OPEN_LINKS.title, onBack = { page = SettingsPage.DETAILS },
+                note = if (live) "Saved with App details: changes here install the app again." else null,
+            ) {
+                OpeningLinks(e, android.net.Uri.parse(e.startUrl).host, states, r.registeredPatterns, saved = r.extraHosts) {}
+                if (installed) {
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text("Android's settings for opening links") }
+                }
+            }
+        }
         SettingsPage.DETAILS -> {
             // What Android reads from the app itself: changed together, with "Save", and the app
             // is built and installed again when needed (data and sign-ins kept).
@@ -1079,7 +1097,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     } else null,
                 )
                 IconRow(e.preview) { page = SettingsPage.ICON }
-                SettingsGroup(SettingsPage.LINKS, e, Gate.ALL, !live, android.net.Uri.parse(e.startUrl).host, changed = {})
+                NavRow(SettingsPage.OPEN_LINKS.title, openingLinksSummary(e)) { page = SettingsPage.OPEN_LINKS }
+                SectionLabel("Connections")
+                PlainHttpChoice(e.plainHttp) { e.plainHttp = it }
             }
             if (confirmOrigin) {
                 AlertDialog(
@@ -1379,13 +1399,20 @@ private fun ThemeDialog(onDismiss: () -> Unit) {
  * with `%s` where the link goes. Filled from the site's manifest; the user can add and remove.
  */
 @Composable
-private fun LinkTypes(list: List<LinkHandler>, host: String?, onChange: (List<LinkHandler>) -> Unit) {
+private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, onChange: (List<LinkHandler>) -> Unit) {
     var adding by remember { mutableStateOf(false) }
-    SectionLabel("App links (tg:, …)")
+    SectionLabel("App links")
     Text(
-        "Some sites have their own kind of link, like tg:… for Telegram. When you tap one anywhere on the phone, it opens in this app.",
+        "Links of the site's own kind, not web addresses. Tapped anywhere on the phone, they open in this app.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    // Learned from the pages of addresses added above, kept by Wrappli.
+    for (p in patterns) {
+        Column {
+            Text("${p.scheme}:", style = MaterialTheme.typography.bodyLarge)
+            Text("Learned from ${p.host}: opens its page", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
     for (h in list) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -1424,21 +1451,67 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, onChange: (List<Li
     }
 }
 
+/** One line for "Opening links": how many addresses, and how many wait. */
+private fun openingLinksSummary(s: AppSettingsState): String {
+    val waiting = s.suggestedHosts.count { it !in s.extraHosts && it !in s.declinedHosts }
+    val n = 1 + s.extraHosts.size
+    return (if (n == 1) "This site's address" else "$n addresses") +
+        (if (s.linkHandlers.isNotEmpty()) " · app links" else "") +
+        (if (waiting > 0) " · $waiting found, not added" else "")
+}
+
+/** Whether Android opens an address's links in the app: on, off, or not in the app yet. */
+@Composable
+private fun LinkStateText(state: LinkApproval.State?, saved: Boolean) {
+    val (text, warn) = when {
+        !saved -> "Added: saved with App details" to false
+        state == LinkApproval.State.ON -> "Opens in this app" to false
+        state == LinkApproval.State.OFF -> "Off in Android: turn it on below" to true
+        state == LinkApproval.State.NOT_IN_APP -> "Not in the app yet: update it" to true
+        else -> return
+    }
+    Text(text, style = MaterialTheme.typography.bodySmall, color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * Which links open in this app: the site's own address, its other addresses (t.me for Telegram:
+ * found on the site and confirmed by their own file, added only with "Add"), and app links
+ * (tg:…), each with whether Android has it turned on ([states], null when unknown).
+ */
+@Composable
+private fun OpeningLinks(
+    s: AppSettingsState, host: String?, states: Map<String, LinkApproval.State>?,
+    patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, saved: List<String>? = null, onChange: () -> Unit,
+) {
+    if (host != null) {
+        SectionLabel("This site")
+        Column {
+            Text(host, style = MaterialTheme.typography.bodyLarge)
+            LinkStateText(LinkApproval.of(states, host), saved = true)
+        }
+    }
+    OtherAddresses(s, states, saved, onChange)
+    LinkTypes(s.linkHandlers, host, patterns) { s.linkHandlers = it; onChange() }
+}
+
 /**
  * The site's other addresses (t.me for Telegram): those the app opens, and those found on the site
  * and confirmed by their own file, waiting for the user. Nothing is added without "Add".
  */
 @Composable
-private fun OtherAddresses(s: AppSettingsState, onChange: () -> Unit) {
+private fun OtherAddresses(s: AppSettingsState, states: Map<String, LinkApproval.State>?, saved: List<String>?, onChange: () -> Unit) {
     if (s.extraHosts.isEmpty() && s.suggestedHosts.isEmpty()) return
     SectionLabel("Other addresses of this site")
     Text(
-        "Links to these addresses open in this app. Found in the site's own pages; each address says, in a file of its own, that it belongs to the same app.",
+        "Found in the site's own pages; each says, in a file of its own, that it belongs to the same app.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     for (h in s.extraHosts) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(h, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 16.dp))
+            Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(h, style = MaterialTheme.typography.bodyLarge)
+                LinkStateText(LinkApproval.of(states, h), saved = saved == null || h in saved)
+            }
             IconButton(onClick = { s.extraHosts = s.extraHosts - h; s.suggestedHosts = (s.suggestedHosts + h).distinct(); onChange() }) {
                 Icon(UiIcons.Delete, contentDescription = "Remove $h")
             }
