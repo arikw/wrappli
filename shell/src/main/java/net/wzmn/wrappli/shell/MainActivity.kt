@@ -327,8 +327,6 @@ open class MainActivity : Activity() {
         fun share() {
             if (target.method == "POST" && target.enctype == "application/x-www-form-urlencoded") {
                 web.postUrl(target.action, target.query(subject, text).toByteArray())
-            } else if (target.method == "POST") {
-                postFromPage(target.action, target.enctype, target.fields(subject, text))
             } else {
                 web.loadUrl(target.getUrl(subject, text))
             }
@@ -348,35 +346,10 @@ open class MainActivity : Activity() {
         return true
     }
 
-    /** A form to send from a page of the site once one has loaded ([postFromPage]). */
-    private var pendingPost: String? = null
-
     /**
-     * A multipart share (Telegram Web's): WebView's postUrl sends only url-encoded forms, so the
-     * site's own page submits the form, and the site's service worker, which takes shares, gets
-     * it as from an installed web app. Sent from a page on the same site, after it has loaded.
+     * A link opened from another app (see the VIEW intent filters in the manifest): a link to the
+     * site itself, or another kind of link the site takes (`tg:`…), turned into its site address.
      */
-    private fun postFromPage(action: String, enctype: String, fields: List<Pair<String, String>>) {
-        val pairs = org.json.JSONArray(fields.map { org.json.JSONArray(listOf(it.first, it.second)) })
-        pendingPost = """(function(){var f=document.createElement('form');f.method='post';
-            f.enctype=${org.json.JSONObject.quote(enctype)};f.action=${org.json.JSONObject.quote(action)};f.style.display='none';
-            $pairs.forEach(function(p){var i=document.createElement('input');i.type='hidden';i.name=p[0];i.value=p[1];f.appendChild(i);});
-            document.documentElement.appendChild(f);HTMLFormElement.prototype.submit.call(f);})();"""
-        val now = web.url?.let(Uri::parse)
-        val there = Uri.parse(action)
-        if (now != null && now.scheme == there.scheme && now.authority == there.authority && web.progress == 100) sendPendingPost(web.url)
-        else web.loadUrl(config.startUrl.toString())
-    }
-
-    private fun sendPendingPost(url: String?) {
-        val script = pendingPost ?: return
-        val now = url?.let(Uri::parse) ?: return
-        val there = actions.shareTarget()?.action?.let(Uri::parse) ?: return
-        if (now.scheme != there.scheme || now.authority != there.authority) return
-        pendingPost = null
-        web.evaluateJavascript(script, null)
-    }
-
     /** A notification of the site was tapped: the service worker hears of it once a page of the site is up. */
     private var pendingClick: String? = null
 
@@ -793,7 +766,6 @@ open class MainActivity : Activity() {
             if (url != null && !isWindow) reporter.maybeReport(view, url)
             if (url != null && !isWindow) otherAddresses.maybeCheck(view, url)
             if (url != null && !isWindow && config.inScope(Uri.parse(url))) dispatchPendingClick()
-            if (view === web) sendPendingPost(url)
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
