@@ -17,6 +17,10 @@
     <string name="close">סגירה</string>
     <string name="copy_link">העתקת קישור</string>
     <string name="share_page">שיתוף הדף</string>
+    <string name="menu_share">שיתוף…</string>
+    <string name="menu_text_and_zoom">טקסט וזום…</string>
+    <string name="menu_site_permissions">הרשאות אתרים…</string>
+    <string name="site_permissions">הרשאות אתרים</string>
     <string name="share_to">שיתוף אל %1$s</string>
     <string name="link_copied">הקישור הועתק</string>
     <string name="no_page">עוד לא נפתח דף</string>

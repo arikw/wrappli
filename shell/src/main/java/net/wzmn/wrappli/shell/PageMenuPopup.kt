@@ -69,7 +69,7 @@ class PageMenuPopup(private val activity: Activity) {
                         imageTintList = ColorStateList.valueOf(iconTint)
                     }, LinearLayout.LayoutParams(dp(24), dp(24)))
                     addView(TextView(activity).apply {
-                        this.text = activity.getString(item.label)
+                        this.text = activity.getString(item.text)
                         setTextColor(text)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                         setPaddingRelative(dp(12), 0, dp(12), 0)
@@ -117,7 +117,7 @@ class PageMenuPopup(private val activity: Activity) {
                     val button = ImageButton(activity).apply {
                         setImageResource(item.icon)
                         imageTintList = ColorStateList.valueOf(text)
-                        contentDescription = activity.getString(item.label)
+                        contentDescription = activity.getString(item.text)
                         tooltipText = contentDescription
                         // A filled circle, a ripple inside it.
                         background = android.graphics.drawable.RippleDrawable(

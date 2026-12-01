@@ -4,6 +4,9 @@
     <string name="close">Close</string>
     <string name="copy_link">Copy link</string>
     <string name="share_page">Share page</string>
+    <string name="menu_share">Share…</string>
+    <string name="menu_text_and_zoom">Text and zoom…</string>
+    <string name="menu_site_permissions">Site permissions…</string>
     <string name="share_to">Share to %1$s</string>
     <string name="link_copied">Link copied</string>
     <string name="download_started">Downloading %1$s…</string>
