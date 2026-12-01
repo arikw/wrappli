@@ -44,6 +44,8 @@ data class ShellConfig(
     val pictureInPicture: Boolean = true,
     /** Other kinds of links the app opens, and the site address each one goes to. */
     val linkHandlers: List<LinkHandler> = emptyList(),
+    /** Other hosts of the site this build opens links of ([OtherAddresses]). */
+    val extraHosts: List<String> = emptyList(),
     /**
      * Set in Wrappli's settings for this app; null: not set there yet, the app's own earlier choice
      * (its prefs) holds. The header bar, the address in it, what pulling down does ([PULL_REFRESH]…),
@@ -172,6 +174,7 @@ data class ShellConfig(
                 userAgentMode = json["userAgentMode"] as? String ?: net.wzmn.wrappli.webmanifest.UserAgents.MODE_CHROME,
                 userAgentCustom = (json["userAgentCustom"] as? String)?.takeIf { it.isNotBlank() && it.length < 1024 && it.none { c -> c < ' ' } },
                 linkHandlers = LinkHandler.fromJson(json["linkHandlers"]),
+                extraHosts = (json["extraHosts"] as? List<*>).orEmpty().filterIsInstance<String>().map { it.lowercase() },
                 headerShown = json["headerShown"] as? Boolean,
                 showAddress = json["showAddress"] as? Boolean,
                 // A value this version does not know (from a newer Wrappli): as if unset.

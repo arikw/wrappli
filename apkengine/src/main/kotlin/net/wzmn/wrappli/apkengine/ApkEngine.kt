@@ -24,6 +24,8 @@ class ShellSpec(
     val icon: LauncherIcon? = null,
     /** Other link schemes the app opens (`tg`, `web+music`…), at most [ApkEngine.SCHEME_SLOTS]. */
     val linkSchemes: List<String> = emptyList(),
+    /** Other https hosts the app opens (the site's other addresses), at most [ApkEngine.HOST_SLOTS]. */
+    val extraHosts: List<String> = emptyList(),
     /** Allow plain http at the Android level (`usesCleartextTraffic`); the app limits it further. */
     val cleartext: Boolean = false,
 )
@@ -47,6 +49,9 @@ object ApkEngine {
     /** Placeholder schemes `wrappli-scheme-0`… in the shell's second link intent filter. */
     const val SCHEME_PLACEHOLDER = "wrappli-scheme-"
     const val SCHEME_SLOTS = 8
+    /** Placeholder hosts `wrappli-host-0.invalid`… in the shell's third link intent filter. */
+    const val HOST_PLACEHOLDER = "wrappli-host-"
+    const val HOST_SLOTS = 8
     const val CONFIG_ENTRY = "assets/wrapp.json"
     private const val MANIFEST_ENTRY = "AndroidManifest.xml"
     private const val TABLE_ENTRY = "resources.arsc"
@@ -135,6 +140,7 @@ object ApkEngine {
         val toRename = mutableListOf<ResXmlAttribute>()
         val hosts = mutableListOf<ResXmlAttribute>()
         val schemeSlots = mutableListOf<ResXmlAttribute>()
+        val hostSlots = mutableListOf<ResXmlAttribute>()
         for (element in manifest.recursiveElements().asSequence()) {
             for (attr in element.attributes.asSequence()) {
                 if (attr.valueType != ValueType.STRING) continue
@@ -142,6 +148,7 @@ object ApkEngine {
                 if (v == oldPackage || v.startsWith("$oldPackage.")) toRename += attr
                 if (v == TEMPLATE_HOST) hosts += attr
                 if (v.startsWith(SCHEME_PLACEHOLDER)) schemeSlots += attr
+                if (v.startsWith(HOST_PLACEHOLDER)) hostSlots += attr
             }
         }
         for (attr in toRename) {
@@ -152,6 +159,10 @@ object ApkEngine {
         check(schemeSlots.size == SCHEME_SLOTS) { "template has ${schemeSlots.size} scheme places, expected $SCHEME_SLOTS" }
         require(spec.linkSchemes.size <= SCHEME_SLOTS) { "too many link schemes" }
         spec.linkSchemes.forEachIndexed { i, scheme -> schemeSlots[i].setValueAsString(scheme.lowercase()) }
+        check(hostSlots.size == HOST_SLOTS) { "template has ${hostSlots.size} host places, expected $HOST_SLOTS" }
+        // Places left over take the site's own host: Android's "Open by default" lists every host.
+        val extra = spec.extraHosts.map { it.lowercase() }.distinct().take(HOST_SLOTS)
+        hostSlots.forEachIndexed { i, attr -> attr.setValueAsString(extra.getOrElse(i) { spec.linkHost.lowercase() }) }
         if (spec.cleartext) {
             val attr = manifest.applicationElement.searchAttributeByResourceId(USES_CLEARTEXT_TRAFFIC)
                 ?: error("template has no usesCleartextTraffic")

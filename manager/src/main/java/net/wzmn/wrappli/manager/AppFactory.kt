@@ -52,6 +52,7 @@ object AppFactory {
             configJson = Json.write(config).toByteArray(),
             linkHost = android.net.Uri.parse(record.startUrl).host!!,
             linkSchemes = record.linkHandlers.map { it.scheme },
+            extraHosts = record.extraHosts,
             cleartext = record.plainHttp != PlainHttp.OFF,
             icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale, record.iconCutout, record.iconTint, record.iconTintMode) },
         )
@@ -88,6 +89,8 @@ object AppFactory {
         "pullKind" to record.pullAction?.takeIf { it != PullAction.NONE },
         "blockAds" to record.blockAds,
         "linkHandlers" to LinkHandler.toJson(record.linkHandlers),
+        // The hosts written into this build's manifest (the app opens their links).
+        "extraHosts" to record.extraHosts.take(net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS),
     )
 
     /**

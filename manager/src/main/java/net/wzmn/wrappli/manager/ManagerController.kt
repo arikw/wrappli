@@ -53,6 +53,8 @@ interface AppSettingsState {
 }
 
 class Draft(val inputUrl: String) : AppSettingsState {
+    /** The site's other addresses, filled in the background after the site was read. */
+    @Volatile var extraHosts: List<String> = emptyList()
     var fetching by mutableStateOf(true)
     /** The reading's current step (a known longest wait shows as a progress bar), and since when. */
     var step by mutableStateOf<SiteFetcher.Step?>(null)
@@ -275,6 +277,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 // The address the sign-in page returns to is the site itself.
                 site.realStart?.let { d.startUrl = it; d.scope = UrlInput.siteRoot(Uri.parse(it)); d.siteStart = it }
                 d.linkHandlers = m.linkHandlers
+                // The site's other addresses (t.me…), checked while the user looks at the form.
+                val siteHost = Uri.parse(d.startUrl).host
+                if (siteHost != null && !site.redirectedAway) launch(Dispatchers.IO) {
+                    d.extraHosts = runCatching { SiteFetcher.otherAddresses(ctx, siteHost, site.links) }.getOrDefault(emptyList())
+                }
                 // A browser-check page's title is not the site's name.
                 if (site.redirectedAway) shared?.name?.let { d.label = it }
                 if (d.iconPng == null) sharedIcon(shared)?.let { d.iconPng = it; d.iconMaskable = false }
@@ -371,6 +378,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             menuStyle = d.menuStyle,
             desktop = d.desktop,
             linkHandlers = d.linkHandlers,
+            extraHosts = d.extraHosts.takeIf { Uri.parse(start.toString()).host.equals(Uri.parse(d.startUrl).host, true) }.orEmpty(),
             plainHttp = d.plainHttp,
             theme = d.theme,
             darkenSites = d.darkenSites,
@@ -664,6 +672,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         val record = r.copy(
             label = e.label.trim().ifEmpty { r.label },
             startUrl = start.toString(),
+            // Another site: the old one's other addresses are not its own.
+            extraHosts = if (start.host.equals(oldStart.host, true)) (AppStore.get(ctx, r.packageName)?.extraHosts ?: r.extraHosts) else emptyList(),
             scope = scopeUrl,
             themeColor = theme,
             iconMaskable = e.iconMaskable,

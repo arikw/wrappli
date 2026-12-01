@@ -64,6 +64,7 @@ open class MainActivity : Activity() {
         }
     }
     private lateinit var reporter: MetadataReporter
+    private lateinit var otherAddresses: OtherAddresses
     private lateinit var actions: SiteActions
     private lateinit var popups: PopupHost
     private lateinit var updates: AppUpdates
@@ -110,6 +111,7 @@ open class MainActivity : Activity() {
         link = ManagerLink(applicationContext, config)
         // A report that changed something means the manager now has an update to offer.
         reporter = MetadataReporter(applicationContext, config, actions, link) { updates.check() }
+        otherAddresses = OtherAddresses(applicationContext, config, link)
         config.backgroundColor?.let { window.decorView.setBackgroundColor(it) }
 
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
@@ -232,6 +234,8 @@ open class MainActivity : Activity() {
         if (intent?.action == SiteActions.ACTION_MANAGE_SELF) openManager()
         if (handleShare(intent)) {
             // Loaded by handleShare.
+        } else if (opened != null && otherAddresses.isOther(opened)) {
+            otherAddresses.open(opened) { web.loadUrl(it.toString()) }
         } else if (opened != null) {
             web.loadUrl(opened.toString())
         } else if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
@@ -251,7 +255,7 @@ open class MainActivity : Activity() {
         }
         linkFrom(intent)?.let {
             popups.close()
-            web.loadUrl(it.toString())
+            if (otherAddresses.isOther(it)) otherAddresses.open(it) { u -> web.loadUrl(u.toString()) } else web.loadUrl(it.toString())
         }
     }
 
@@ -361,6 +365,7 @@ open class MainActivity : Activity() {
             val handler = config.linkHandlers.firstOrNull { it.scheme == scheme } ?: return null
             Uri.parse(handler.target(url.toString()))
         }
+        if (scheme == "https" && config.extraHosts.any { it.equals(url.host, true) }) return url
         if (!target.scheme.equals("https", true) || !target.host.equals(config.startUrl.host, true)) return null
         return target
     }
@@ -709,6 +714,7 @@ open class MainActivity : Activity() {
             scrollWatch?.attach(view)
             mediaWatch.attach(view)
             if (url != null && !isWindow) reporter.maybeReport(view, url)
+            if (url != null && !isWindow) otherAddresses.maybeCheck(view, url)
             if (url != null && !isWindow && config.inScope(Uri.parse(url))) dispatchPendingClick()
         }
 

@@ -6,6 +6,7 @@ import android.webkit.WebSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.wzmn.wrappli.webmanifest.HtmlPageReader
+import net.wzmn.wrappli.webmanifest.LinkDomains
 import net.wzmn.wrappli.webmanifest.SiteMetadata
 import net.wzmn.wrappli.webmanifest.SiteMetadataResolver
 import net.wzmn.wrappli.webmanifest.WebManifestParser
@@ -29,6 +30,8 @@ class FetchedSite(
      * another host than the address given: the site itself (gmail.com → mail.google.com).
      */
     val realStart: String? = null,
+    /** Addresses in the page, for [SiteFetcher.otherAddresses]. */
+    val links: List<String> = emptyList(),
 )
 
 /** Reads a site's page, manifest and best icon from the manager itself (no cookies, no VPN of the app). */
@@ -44,7 +47,7 @@ object SiteFetcher {
     )
 
     /** [manifestMissed]: the page names a manifest that could not be read (refused, like a browser check). */
-    private class Read(val meta: SiteMetadata, val away: Boolean, val blocked: Boolean, val real: String?, val manifestMissed: Boolean = false, val signIn: Boolean = false)
+    private class Read(val meta: SiteMetadata, val away: Boolean, val blocked: Boolean, val real: String?, val manifestMissed: Boolean = false, val signIn: Boolean = false, val links: List<String> = emptyList())
 
     /** What the reading is doing now, for the screen: [maxMs] when its longest wait is known. */
     class Step(val text: String, val maxMs: Long? = null)
@@ -100,9 +103,9 @@ object SiteFetcher {
                 WebIconRasterizer.rasterize(context, icon.url)?.let { withContext(Dispatchers.Default) { Icons.normalize(it) } }
             }
             Log.i("Wrappli", "icon ${icon.url}: ${if (png != null) "ok" else "failed"}")
-            if (png != null) return FetchedSite(meta, png, icon.url, icon.maskable, away, r.real)
+            if (png != null) return FetchedSite(meta, png, icon.url, icon.maskable, away, r.real, r.links)
         }
-        return FetchedSite(meta, null, null, false, away, r.real)
+        return FetchedSite(meta, null, null, false, away, r.real, r.links)
     }
 
     /** The site's details, and whether the page came from another host than [url]'s. */
@@ -117,7 +120,9 @@ object SiteFetcher {
         val real = if (away) returnAddress(finalUrl, url)
             else if (!finalHost.equals(askedHost, ignoreCase = true)) android.net.Uri.parse(url).buildUpon().authority(finalHost).build().toString() else null
         if (away) Log.i("Wrappli", "$url sent the manager to $finalUrl (back to: $real): the app will read its site itself")
-        val page = withContext(Dispatchers.Default) { HtmlPageReader.read(html.decodeToString(), finalUrl) }
+        val text = html.decodeToString()
+        val page = withContext(Dispatchers.Default) { HtmlPageReader.read(text, finalUrl) }
+        val links = if (away) emptyList() else withContext(Dispatchers.Default) { LinkDomains.linksIn(text) }
         if (page.blocked) Log.i("Wrappli", "$url showed the manager a bot check")
         val manifest = page.manifestUrl?.let { mUrl ->
             source.file(mUrl, MAX_MANIFEST, true)?.let { bytes ->
@@ -130,9 +135,56 @@ object SiteFetcher {
         // Without a start_url the page's own address is used; after a redirect that is often a
         // one-time URL (Facebook's login hand-off with tracking codes). Keep what the user gave.
         if (manifest?.startUrl == null && finalUrl != url) {
-            return Read(meta.copy(startUrl = url, scope = UrlInput.siteRoot(android.net.Uri.parse(url))), away, page.blocked, real, missed, page.signIn)
+            return Read(meta.copy(startUrl = url, scope = UrlInput.siteRoot(android.net.Uri.parse(url))), away, page.blocked, real, missed, page.signIn, links)
         }
-        return Read(meta, away, page.blocked, real, missed, page.signIn)
+        return Read(meta, away, page.blocked, real, missed, page.signIn, links)
+    }
+
+    /**
+     * The site's other addresses among [links] (t.me for Telegram): each confirmed by its own
+     * assetlinks.json ([LinkDomains]), never by a redirect. Several requests at once, a few
+     * seconds at most; blocking, off the main thread.
+     */
+    fun otherAddresses(context: Context, siteHost: String, links: List<String>): List<String> {
+        val candidates = LinkDomains.candidates(siteHost, links)
+        if (candidates.isEmpty()) return emptyList()
+        val ua = net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(WebSettings.getDefaultUserAgent(context))
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+        try {
+            val files = (LinkDomains.siteFileHosts(siteHost) + candidates).associateWith { h ->
+                pool.submit<String?> { assetLinks(LinkDomains.assetLinksUrl(h), ua) }
+            }
+            val found = LinkDomains.confirmed(siteHost, candidates) { url ->
+                val host = android.net.Uri.parse(url).host
+                runCatching { files[host]?.get(6, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
+            }
+            Log.i("Wrappli", "$siteHost: other addresses $found (of ${candidates.size} checked)")
+            return found
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    /** A domain's assetlinks.json as a browser asks for it; no redirects (Android's own check follows none). */
+    fun assetLinks(url: String, userAgent: String): String? = try {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = false
+        conn.connectTimeout = 5_000
+        conn.readTimeout = 5_000
+        conn.setRequestProperty("User-Agent", userAgent)
+        conn.setRequestProperty("Accept", "application/json")
+        // Facebook answers "400 Bad Request" without what a browser sends.
+        conn.setRequestProperty("Sec-Fetch-Mode", "navigate")
+        conn.setRequestProperty("Sec-Fetch-Dest", "document")
+        conn.setRequestProperty("Sec-Fetch-Site", "none")
+        try {
+            if (conn.responseCode != 200) null
+            else conn.inputStream.use { LinkDomains.readAtMost(it, 256 * 1024) }.decodeToString()
+        } finally {
+            conn.disconnect()
+        }
+    } catch (_: Exception) {
+        null
     }
 
     /** The same host, or the same host with and without `www.`. */

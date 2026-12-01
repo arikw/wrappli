@@ -141,6 +141,23 @@
                 <data android:scheme="wrappli-scheme-6" />
                 <data android:scheme="wrappli-scheme-7" />
             </intent-filter>
+            <!-- Other addresses of the site (t.me for Telegram), confirmed by their own
+                 assetlinks.json (LinkDomains). The engine writes them here; places left over get
+                 the site's own host. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="wrappli-host-0.invalid" />
+                <data android:host="wrappli-host-1.invalid" />
+                <data android:host="wrappli-host-2.invalid" />
+                <data android:host="wrappli-host-3.invalid" />
+                <data android:host="wrappli-host-4.invalid" />
+                <data android:host="wrappli-host-5.invalid" />
+                <data android:host="wrappli-host-6.invalid" />
+                <data android:host="wrappli-host-7.invalid" />
+            </intent-filter>
             <!-- Lets the manager find its apps through <queries> without QUERY_ALL_PACKAGES. -->
             <intent-filter>
                 <action android:name="net.wzmn.wrappli.action.SHELL" />

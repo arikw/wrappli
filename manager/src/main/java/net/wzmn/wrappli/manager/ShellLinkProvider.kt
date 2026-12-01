@@ -43,8 +43,23 @@ class ShellLinkProvider : ContentProvider() {
             "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
             "ignore" -> ignore(ctx, record)
             "adblock" -> adBlock(ctx)
+            "otherAddresses" -> otherAddresses(ctx, record, extras)
             else -> null
         }
+    }
+
+    /**
+     * The app found more addresses of its site and checked them itself ([net.wzmn.wrappli.webmanifest.LinkDomains]):
+     * kept quietly, never dropped, written into the app at its next build. Answers with all it has.
+     */
+    private fun otherAddresses(ctx: Context, record: AppRecord, extras: Bundle?): Bundle {
+        val host = android.net.Uri.parse(record.startUrl).host.orEmpty().lowercase()
+        val got = extras?.getStringArrayList("hosts").orEmpty()
+            .map { it.lowercase().trim() }
+            .filter { it.matches(Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")) && it != host && it.length < 200 }
+        val all = (record.extraHosts + got).distinct().take(32)
+        if (all != record.extraHosts) AppStore.save(ctx, record.copy(extraHosts = all))
+        return Bundle().apply { putStringArrayList("hosts", ArrayList(all)) }
     }
 
     /**
