@@ -909,6 +909,7 @@ private fun SettingsGroup(
             appId?.let { AppIdRow(it) }
         }
         SettingsPage.LINKS -> {
+            OtherAddresses(s) { changed("extraHosts") }
             LinkTypes(s.linkHandlers, host) { s.linkHandlers = it; changed("linkHandlers") }
             PlainHttpChoice(s.plainHttp) { s.plainHttp = it; changed("plainHttp") }
         }
@@ -1044,6 +1045,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                 CssColor.parse(e.iconBgHex) != r.iconBackground || e.iconShape != r.iconShape || e.iconScale != r.iconScale ||
                 e.iconCutout != r.iconCutout || CssColor.parse(e.iconTintHex) != r.iconTint || e.iconTintMode != r.iconTintMode ||
                 e.linkHandlers != r.linkHandlers || e.plainHttp != r.plainHttp || (e.reset - Field.COLOR).isNotEmpty() ||
+                e.extraHosts != r.extraHosts || e.declinedHosts != r.declinedHosts ||
                 e.askApp || e.newSiteIcon != null || e.site != r.site
             var confirmOrigin by remember { mutableStateOf(false) }
             // Back without saving is a discard: asked first when something changed.
@@ -1419,6 +1421,39 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, onChange: (List<Li
             confirmButton = { TextButton(enabled = ok, onClick = { onChange(list + LinkHandler(s, url.trim())); adding = false }) { Text("Add") } },
             dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/**
+ * The site's other addresses (t.me for Telegram): those the app opens, and those found on the site
+ * and confirmed by their own file, waiting for the user. Nothing is added without "Add".
+ */
+@Composable
+private fun OtherAddresses(s: AppSettingsState, onChange: () -> Unit) {
+    if (s.extraHosts.isEmpty() && s.suggestedHosts.isEmpty()) return
+    SectionLabel("Other addresses of this site")
+    Text(
+        "Links to these addresses open in this app. Found in the site's own pages; each address says, in a file of its own, that it belongs to the same app.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    for (h in s.extraHosts) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(h, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 16.dp))
+            IconButton(onClick = { s.extraHosts = s.extraHosts - h; s.suggestedHosts = (s.suggestedHosts + h).distinct(); onChange() }) {
+                Icon(UiIcons.Delete, contentDescription = "Remove $h")
+            }
+        }
+    }
+    val waiting = s.suggestedHosts.filter { it !in s.extraHosts && it !in s.declinedHosts }
+    for (h in waiting) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(h, style = MaterialTheme.typography.bodyLarge)
+                Text("Found, not added", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = { s.declinedHosts = (s.declinedHosts + h).distinct(); onChange() }) { Text("No") }
+            TextButton(onClick = { if (s.extraHosts.size < net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS) { s.extraHosts = s.extraHosts + h; onChange() } }) { Text("Add") }
+        }
     }
 }
 

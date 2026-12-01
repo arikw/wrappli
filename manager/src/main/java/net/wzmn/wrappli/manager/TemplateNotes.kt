@@ -38,7 +38,7 @@ object TemplateNotes {
         Note(24, "Wrappli's Notifications screen lists every site that asked to send notifications, and can allow, block or forget each one."),
         Note(25, "In the window over the app (another site), links that open a new window, such as links to a third site, open in that window; they did nothing before."),
         Note(26, "The menu opens over the header bar, with a row of buttons on top (forward, copy link, open in the browser, home page, reload) and a quick button for the app you last shared to. Find in page closes when you go to another page."),
-        Note(27, "The app also opens links of its site's other addresses (t.me for Telegram), when the site itself declares them; Wrappli finds them on its own."),
+        Note(27, "The app looks for its site's other addresses (t.me for Telegram) in the site's own pages; those whose own file says they belong to the same app are offered in its settings (Links and connections), and once added, their links and the app links they declare (tg:…) open in the app."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

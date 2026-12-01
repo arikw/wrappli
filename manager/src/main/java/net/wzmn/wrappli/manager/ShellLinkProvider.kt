@@ -44,22 +44,39 @@ class ShellLinkProvider : ContentProvider() {
             "ignore" -> ignore(ctx, record)
             "adblock" -> adBlock(ctx)
             "otherAddresses" -> otherAddresses(ctx, record, extras)
+            "linkPattern" -> linkPattern(ctx, record, extras)
             else -> null
         }
     }
 
     /**
-     * The app found more addresses of its site and checked them itself ([net.wzmn.wrappli.webmanifest.LinkDomains]):
-     * kept quietly, never dropped, written into the app at its next build. Answers with all it has.
+     * The app found more addresses of its site and checked them itself
+     * ([net.wzmn.wrappli.webmanifest.LinkDomains]): kept quietly as suggestions for the user to
+     * approve in the app's settings (nothing is added to the app before that). Answers with every
+     * address Wrappli knows for the app, so it does not check them again.
      */
     private fun otherAddresses(ctx: Context, record: AppRecord, extras: Bundle?): Bundle {
         val host = android.net.Uri.parse(record.startUrl).host.orEmpty().lowercase()
+        val known = (record.extraHosts + record.suggestedHosts + record.declinedHosts).toSet()
         val got = extras?.getStringArrayList("hosts").orEmpty()
             .map { it.lowercase().trim() }
-            .filter { it.matches(Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")) && it != host && it.length < 200 }
-        val all = (record.extraHosts + got).distinct().take(32)
-        if (all != record.extraHosts) AppStore.save(ctx, record.copy(extraHosts = all))
-        return Bundle().apply { putStringArrayList("hosts", ArrayList(all)) }
+            .filter { it.matches(Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")) && it != host && it.length < 200 && it !in known }
+        val suggested = (record.suggestedHosts + got).distinct().take(32)
+        if (suggested != record.suggestedHosts) AppStore.save(ctx, record.copy(suggestedHosts = suggested))
+        return Bundle().apply { putStringArrayList("hosts", ArrayList((known + got).toList())) }
+    }
+
+    /**
+     * An app link the app learned from a page of an approved address
+     * ([net.wzmn.wrappli.webmanifest.LinkPattern]). Taken only for an address the user approved;
+     * the app registers its scheme at its next build.
+     */
+    private fun linkPattern(ctx: Context, record: AppRecord, extras: Bundle?): Bundle? {
+        val p = net.wzmn.wrappli.webmanifest.LinkPattern(extras?.getString("app") ?: return null, extras.getString("web") ?: return null)
+        if (!p.valid() || p.host !in record.extraHosts) return null
+        if (record.linkPatterns.any { it == p } || record.linkPatterns.size >= 16) return Bundle()
+        AppStore.save(ctx, record.copy(linkPatterns = record.linkPatterns + p))
+        return Bundle()
     }
 
     /**

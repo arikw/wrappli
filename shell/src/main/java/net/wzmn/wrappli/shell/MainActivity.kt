@@ -362,7 +362,11 @@ open class MainActivity : Activity() {
         val url = intent.data ?: return null
         val scheme = url.scheme?.lowercase() ?: return null
         val target = if (scheme == "https") url else {
-            val handler = config.linkHandlers.firstOrNull { it.scheme == scheme } ?: return null
+            val handler = config.linkHandlers.firstOrNull { it.scheme == scheme }
+            // A learned app link (tg://resolve?domain=x): its web address on one of the site's
+            // other hosts, which then opens like any link there.
+            if (handler == null) return config.linkPatterns.firstNotNullOfOrNull { it.webFor(url.toString()) }
+                ?.let(Uri::parse)?.takeIf { it.scheme == "https" && config.extraHosts.any { h -> h.equals(it.host, true) } }
             Uri.parse(handler.target(url.toString()))
         }
         if (scheme == "https" && config.extraHosts.any { it.equals(url.host, true) }) return url

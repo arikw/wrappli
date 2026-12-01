@@ -146,6 +146,11 @@ data class AppRecord(
      * never dropped, written into the app at its next build.
      */
     val extraHosts: List<String> = emptyList(),
+    /** Found and confirmed, waiting for the user to approve them; and those turned down (not offered again). */
+    val suggestedHosts: List<String> = emptyList(),
+    val declinedHosts: List<String> = emptyList(),
+    /** App links learned from approved addresses ([LinkPattern]): tg://resolve?domain={} ↔ https://t.me/{}. */
+    val linkPatterns: List<net.wzmn.wrappli.webmanifest.LinkPattern> = emptyList(),
     val versionCode: Int,
     /** The manager could not read the site; the app sends its details on first open. */
     val needsMetadata: Boolean,
@@ -316,7 +321,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "suggestedHosts" to r.suggestedHosts, "declinedHosts" to r.declinedHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -357,6 +362,9 @@ object AppStore {
         blockAds = m["blockAds"] as? Boolean,
         linkHandlers = LinkHandler.fromJson(m["linkHandlers"]),
         extraHosts = (m["extraHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        suggestedHosts = (m["suggestedHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        declinedHosts = (m["declinedHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        linkPatterns = net.wzmn.wrappli.webmanifest.LinkPattern.fromJson(m["linkPatterns"]),
         versionCode = (m["versionCode"] as Double).toInt(),
         needsMetadata = m["needsMetadata"] == true,
         site = snapshot(m["site"]),
@@ -386,3 +394,19 @@ val AppRecord.effectivePull: String?
         pullOn == null && pullAction == null -> null
         else -> pullAction ?: PullAction.REFRESH
     }
+
+/** Learned app links on approved addresses, whose schemes fit in the app's places next to its own. */
+val AppRecord.registeredPatterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>
+    get() {
+        val hosts = extraHosts.take(net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS).toSet()
+        val own = linkHandlers.map { it.scheme }.toSet()
+        val schemes = (own + linkPatterns.filter { it.host in hosts && it.valid() }.map { it.scheme }).toList()
+            .take(net.wzmn.wrappli.apkengine.ApkEngine.SCHEME_SLOTS).toSet()
+        // A scheme the app sends to its site itself ([linkHandlers]) is not taken over by a pattern.
+        return linkPatterns.filter { it.host in hosts && it.valid() && it.scheme in schemes && it.scheme !in own }
+    }
+
+/** The schemes written into the app: its own kinds of links, then those of learned patterns. */
+val AppRecord.linkSchemes: List<String>
+    get() = (linkHandlers.map { it.scheme } + registeredPatterns.map { it.scheme }).distinct()
+        .take(net.wzmn.wrappli.apkengine.ApkEngine.SCHEME_SLOTS)
