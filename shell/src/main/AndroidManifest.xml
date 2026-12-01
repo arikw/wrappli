@@ -34,6 +34,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
         </intent>
+        <!-- The menu's quick share button: the icon and name of the app last shared to. -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
     </queries>
 
     <!-- android:label is a literal on purpose: the engine patches it in the binary manifest. -->
@@ -52,6 +57,12 @@
             android:foregroundServiceType="mediaPlayback" />
 
         <!-- "Read the site again" from the manager: read in the background, report back. -->
+        <!-- Which app the share sheet sent the page to (ShareChosen). Only Android's chooser
+             reaches it, through our own PendingIntent. -->
+        <receiver
+            android:name="net.wzmn.wrappli.shell.ShareChosen"
+            android:exported="false" />
+
         <receiver
             android:name="net.wzmn.wrappli.shell.ReadSiteReceiver"
             android:exported="true">

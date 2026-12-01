@@ -125,6 +125,9 @@ class HeaderBar(
     /** Whether the page can go forward (the menu's Forward button). */
     var canGoForward: () -> Boolean = { false }
 
+    /** The Share row's quick button ([PageMenu.Quick]). */
+    var quick: (PageMenu.Item) -> PageMenu.Quick? = { null }
+
     private fun showMenu(anchor: View) {
         val toggles = toggles()
         val rows: List<PageMenu.Item?> = listOfNotNull(PageMenu.UPDATE.takeIf { updateAvailable }) + PageMenu.ITEMS +
@@ -136,6 +139,7 @@ class HeaderBar(
             isOn = { item -> if (item === PageMenu.SHOW_ADDRESS) showAddress else toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
             alignEnd = true,
             top = PageMenu.TOP, enabled = { it.label != R.string.forward || canGoForward() },
+            overAnchor = true, quick = quick,
         ) { item ->
             val toggle = toggles.firstOrNull { it.item === item }
             if (item === PageMenu.SHOW_ADDRESS) {

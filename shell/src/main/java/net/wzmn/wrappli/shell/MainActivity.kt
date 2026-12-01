@@ -1,5 +1,6 @@
 package net.wzmn.wrappli.shell
 
+import android.app.PendingIntent
 import android.app.Activity
 import net.wzmn.wrappli.webmanifest.PlainHttp
 import android.app.assist.AssistContent
@@ -161,6 +162,7 @@ open class MainActivity : Activity() {
         column.addView(h.view, LinearLayout.LayoutParams(MATCH_PARENT, (64 * resources.displayMetrics.density).toInt()))
         header = h
         h.canGoForward = { (popups.webView ?: web).canGoForward() }
+        h.quick = ::quickShare
         // The page inside Android's pull-to-refresh, with the loading line over its top edge.
         val pageBox = FrameLayout(this)
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -170,7 +172,7 @@ open class MainActivity : Activity() {
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
             PageMenuPopup(this).show(anchor, rows, isOn = { item -> toggles.firstOrNull { it.item === item }?.isOn?.invoke() == true },
-                alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = PageMenu.TOP, enabled = ::menuEnabled) { item ->
+                alignEnd = tab?.edge == MenuTab.Edge.RIGHT, top = PageMenu.TOP, enabled = ::menuEnabled, quick = ::quickShare) { item ->
                 val toggle = toggles.firstOrNull { it.item === item }
                 if (toggle != null) toggle.set(!toggle.isOn()) else onPageMenu(item.label)
             }
@@ -203,7 +205,7 @@ open class MainActivity : Activity() {
             pullToRefresh = { pullAction() == ShellConfig.PULL_REFRESH },
             onNavigated = { v, url -> if (findOpen) find.onNavigated(v, url) },
             showMenu = { anchor ->
-                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled) { onPageMenu(it.label) }
+                PageMenuPopup(this).show(anchor, PageMenu.POPUP_ITEMS, isOn = { false }, alignEnd = true, top = PageMenu.TOP, enabled = ::menuEnabled, overAnchor = true, quick = ::quickShare) { onPageMenu(it.label) }
             })
         // Requests made by the site's service worker do not pass through the WebViewClient: the
         // home-network filter, and the app's part of push notifications (WebPush).
@@ -270,12 +272,32 @@ open class MainActivity : Activity() {
                 // Android 13+ shows its own confirmation.
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
             }
-            ACTION_SHARE -> startActivity(
-                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), null),
-            )
+            ACTION_SHARE -> {
+                // Android tells ShareChosen which app was picked: the menu's quick button.
+                val told = PendingIntent.getBroadcast(this, 0, Intent(this, ShareChosen::class.java), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                startActivity(Intent.createChooser(shareIntent(url), null, told.intentSender))
+            }
             ACTION_BROWSER -> openExternally(Uri.parse(url))
         }
         return true
+    }
+
+    private fun shareIntent(url: String) = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+
+    /** The Share row's quick button: the app the page was last shared to, if it is still there. */
+    private fun quickShare(item: PageMenu.Item): PageMenu.Quick? {
+        if (item !== PageMenu.SHARE) return null
+        val c = getSharedPreferences("wrappli", MODE_PRIVATE).getString(ShareChosen.KEY, null)?.let(android.content.ComponentName::unflattenFromString) ?: return null
+        return try {
+            val info = packageManager.getActivityInfo(c, 0)
+            PageMenu.Quick(info.loadIcon(packageManager), getString(R.string.share_to, info.loadLabel(packageManager))) {
+                val url = currentUrl()?.takeIf { it.startsWith("https://") }
+                if (url == null) Toast.makeText(this, R.string.no_page, Toast.LENGTH_SHORT).show()
+                else try { startActivity(shareIntent(url).setComponent(c)) } catch (_: Exception) { handlePageAction(ACTION_SHARE) }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Lets the system (e.g. the recents screen) offer the current page's link. */
