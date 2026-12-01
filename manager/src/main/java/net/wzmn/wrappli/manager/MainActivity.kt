@@ -1048,7 +1048,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
             }
             SettingsFrame(
                 SettingsPage.OPEN_LINKS.title, onBack = { page = SettingsPage.DETAILS },
-                note = if (e.linkHandlers != r.linkHandlers) "App links you add are saved with App details' Save." else null,
+                note = if (e.linkHandlers != r.linkHandlers) "Deep links you add are saved with App details' Save." else null,
             ) {
                 // The app's own record: addresses it found arrive while this page is open.
                 val fresh = c.apps.firstOrNull { it.record.packageName == r.packageName }?.record ?: r
@@ -1406,7 +1406,7 @@ private fun ThemeDialog(onDismiss: () -> Unit) {
 @Composable
 private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, onChange: (List<LinkHandler>) -> Unit) {
     var adding by remember { mutableStateOf(false) }
-    SectionLabel("App links")
+    SectionLabel("Deep links")
     Text(
         "Links of the site's own kind, not web addresses. Tapped anywhere on the phone, they open in this app.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1431,7 +1431,7 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { adding = true }) {
             Icon(UiIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Add an app link")
+            Text("Add a deep link")
         }
     }
     if (adding) {
@@ -1442,7 +1442,7 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net
         val ok = LinkHandler.validScheme(s) && list.none { it.scheme == s } && LinkHandler.validUrl(url.trim(), origin)
         AlertDialog(
             onDismissRequest = { adding = false },
-            title = { Text("Add an app link") },
+            title = { Text("Add a deep link") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(scheme, { scheme = it }, label = { Text("Links that start with, e.g. tg") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -1459,7 +1459,7 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net
 /** One line for "Opening links": how many addresses. */
 private fun openingLinksSummary(s: AppSettingsState): String {
     val n = 1 + s.extraHosts.size
-    return (if (n == 1) "This site's address" else "$n addresses") + (if (s.linkHandlers.isNotEmpty()) " · app links" else "")
+    return (if (n == 1) "This site's address" else "$n addresses") + (if (s.linkHandlers.isNotEmpty()) " · deep links" else "")
 }
 
 /** Whether Android opens an address's links in the app (on or off in its settings), or the app lacks it yet. */
