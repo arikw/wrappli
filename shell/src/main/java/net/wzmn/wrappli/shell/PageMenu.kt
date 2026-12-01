@@ -19,7 +19,7 @@ object PageMenu {
         Item(R.string.forward, R.drawable.ic_arrow_forward),
         Item(R.string.copy_link, R.drawable.ic_copy),
         Item(R.string.open_in_browser, R.drawable.ic_open_in_new),
-        Item(R.string.site_permissions, R.drawable.ic_lock, R.string.menu_site_permissions),
+        Item(R.string.home, R.drawable.ic_home),
         Item(R.string.reload, R.drawable.ic_refresh),
     )
 
@@ -33,7 +33,7 @@ object PageMenu {
         Item(R.string.reader_view, R.drawable.ic_reader),
         Item(R.string.text_and_zoom, R.drawable.ic_text_size, R.string.menu_text_and_zoom),
         null,
-        Item(R.string.home, R.drawable.ic_home),
+        Item(R.string.site_permissions, R.drawable.ic_lock, R.string.menu_site_permissions),
         Item(R.string.app_settings, R.drawable.ic_settings),
     )
 
