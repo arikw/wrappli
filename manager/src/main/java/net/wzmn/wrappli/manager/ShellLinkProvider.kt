@@ -51,19 +51,18 @@ class ShellLinkProvider : ContentProvider() {
 
     /**
      * The app found more addresses of its site and checked them itself
-     * ([net.wzmn.wrappli.webmanifest.LinkDomains]): kept quietly as suggestions for the user to
-     * approve in the app's settings (nothing is added to the app before that). Answers with every
-     * address Wrappli knows for the app, so it does not check them again.
+     * ([net.wzmn.wrappli.webmanifest.LinkDomains]): kept quietly and written into the app at its
+     * next build; Android opens their links only once the user turns them on there. Answers with
+     * every address Wrappli knows for the app, so it does not check them again.
      */
     private fun otherAddresses(ctx: Context, record: AppRecord, extras: Bundle?): Bundle {
         val host = android.net.Uri.parse(record.startUrl).host.orEmpty().lowercase()
-        val known = (record.extraHosts + record.suggestedHosts + record.declinedHosts).toSet()
         val got = extras?.getStringArrayList("hosts").orEmpty()
             .map { it.lowercase().trim() }
-            .filter { it.matches(Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")) && it != host && it.length < 200 && it !in known }
-        val suggested = (record.suggestedHosts + got).distinct().take(32)
-        if (suggested != record.suggestedHosts) AppStore.save(ctx, record.copy(suggestedHosts = suggested))
-        return Bundle().apply { putStringArrayList("hosts", ArrayList((known + got).toList())) }
+            .filter { it.matches(Regex("[a-z0-9-]+(\\.[a-z0-9-]+)+")) && it != host && it.length < 200 }
+        val all = (record.extraHosts + got).distinct().take(net.wzmn.wrappli.apkengine.ApkEngine.HOST_SLOTS)
+        if (all != record.extraHosts) AppStore.save(ctx, record.copy(extraHosts = all))
+        return Bundle().apply { putStringArrayList("hosts", ArrayList((all + got).distinct())) }
     }
 
     /**

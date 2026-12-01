@@ -141,14 +141,12 @@ data class AppRecord(
     /** Other kinds of links the app opens (`tg:`…) and the site address each goes to. */
     val linkHandlers: List<LinkHandler> = emptyList(),
     /**
-     * Other addresses of the site the app also opens (t.me for Telegram), found on its pages and
-     * confirmed by their own files ([net.wzmn.wrappli.webmanifest.LinkDomains]); gathered quietly,
-     * never dropped, written into the app at its next build.
+     * Other addresses of the site the app also opens (t.me for Telegram), found in the site's own
+     * code and confirmed by their own files ([net.wzmn.wrappli.webmanifest.LinkDomains]); gathered
+     * quietly, never dropped, written into the app at its next build. Android opens their links in
+     * the app only once the user turns them on in its "Open by default" page: that is the approval.
      */
     val extraHosts: List<String> = emptyList(),
-    /** Found and confirmed, waiting for the user to approve them; and those turned down (not offered again). */
-    val suggestedHosts: List<String> = emptyList(),
-    val declinedHosts: List<String> = emptyList(),
     /** App links learned from approved addresses ([LinkPattern]): tg://resolve?domain={} ↔ https://t.me/{}. */
     val linkPatterns: List<net.wzmn.wrappli.webmanifest.LinkPattern> = emptyList(),
     val versionCode: Int,
@@ -321,7 +319,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "suggestedHosts" to r.suggestedHosts, "declinedHosts" to r.declinedHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -361,9 +359,8 @@ object AppStore {
         pullOn = m["pullOn"] as? Boolean,
         blockAds = m["blockAds"] as? Boolean,
         linkHandlers = LinkHandler.fromJson(m["linkHandlers"]),
-        extraHosts = (m["extraHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
-        suggestedHosts = (m["suggestedHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
-        declinedHosts = (m["declinedHosts"] as? List<*>).orEmpty().filterIsInstance<String>(),
+        // "suggestedHosts": kept for a day of builds that asked first (2026-12-01); now all are in.
+        extraHosts = ((m["extraHosts"] as? List<*>).orEmpty() + (m["suggestedHosts"] as? List<*>).orEmpty()).filterIsInstance<String>().distinct(),
         linkPatterns = net.wzmn.wrappli.webmanifest.LinkPattern.fromJson(m["linkPatterns"]),
         versionCode = (m["versionCode"] as Double).toInt(),
         needsMetadata = m["needsMetadata"] == true,

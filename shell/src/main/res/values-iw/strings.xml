@@ -46,6 +46,8 @@
     <string name="update_failed">אין חיבור ל-Wrappli. אפשר לעדכן את האפליקציה מתוך Wrappli.</string>
     <string name="manage">ניהול ב-Wrappli</string>
     <string name="manager_missing">Wrappli לא מותקנת.</string>
+    <string name="manager_missing_text">האפליקציה הזאת נוצרה ב-Wrappli, ששומרת את ההגדרות שלה ומעדכנת אותה. התקינו את Wrappli שוב ושחזרו בה את הגיבוי (בתפריט שלה, שחזור…): רק עם הגיבוי הזה היא יכולה לעדכן אפליקציות שנוצרו קודם.</string>
+    <string name="manager_get">להורדת Wrappli</string>
     <string name="perm_notifications">התראות</string>
     <string name="push_channel">התראות מהאתר</string>
     <string name="perm_allow">לאפשר</string>

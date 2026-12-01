@@ -1,5 +1,6 @@
 package net.wzmn.wrappli.shell
 
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.app.Activity
 import net.wzmn.wrappli.webmanifest.PlainHttp
@@ -36,6 +37,8 @@ open class MainActivity : Activity() {
 
     companion object {
         private const val ACTION_COPY = "net.wzmn.wrappli.action.COPY_LINK"
+        /** Where Wrappli is published (its releases; Obtainium installs from there). */
+        private const val WRAPPLI_PAGE = "https://github.com/arikw/wrappli"
         private const val ACTION_SHARE = "net.wzmn.wrappli.action.SHARE_PAGE"
         private const val ACTION_BROWSER = "net.wzmn.wrappli.action.OPEN_IN_BROWSER"
         private const val CLOSE_SCHEME = "wrappli-close"
@@ -563,10 +566,7 @@ open class MainActivity : Activity() {
     /** This app's page in the manager: name, address, colors, icon… Back there returns here. */
     private fun openManager() {
         val manager = config.managerPackage
-        if (manager == null || !link.isGenuine()) {
-            Toast.makeText(this, R.string.manager_missing, Toast.LENGTH_LONG).show()
-            return
-        }
+        if (manager == null || !link.isGenuine()) { managerMissing(); return }
         // Its own task, so Back there returns here and an update of this app does not take it along.
         val intent = Intent(ACTION_MANAGE).setPackage(manager).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(EXTRA_PACKAGE, packageName)
@@ -574,8 +574,22 @@ open class MainActivity : Activity() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.manager_missing, Toast.LENGTH_LONG).show()
+            managerMissing()
         }
+    }
+
+    /**
+     * Wrappli is not on the phone (removed, or another one): say what that means for this app,
+     * and where to get it. A new Wrappli without the backup has another signing key and cannot
+     * update this app; the backup brings the key back.
+     */
+    private fun managerMissing() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.manager_missing)
+            .setMessage(R.string.manager_missing_text)
+            .setPositiveButton(R.string.manager_get) { _, _ -> openExternally(Uri.parse(WRAPPLI_PAGE)) }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     /**

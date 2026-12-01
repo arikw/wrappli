@@ -83,6 +83,8 @@
     <string name="open_image">Open image</string>
     <string name="copy_image_address">Copy image address</string>
     <string name="manager_missing">Wrappli is not installed.</string>
+    <string name="manager_missing_text">This app was made with Wrappli, which keeps its settings and updates it. Install Wrappli again, then restore your backup in it (its menu, Restore…): only with that backup can it update apps made before.</string>
+    <string name="manager_get">Get Wrappli</string>
     <string name="perm_notifications">notifications</string>
     <string name="push_channel">Notifications from the site</string>
     <string name="perm_allow">Allow</string>

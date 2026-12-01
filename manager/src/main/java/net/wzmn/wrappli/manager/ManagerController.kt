@@ -50,17 +50,13 @@ interface AppSettingsState {
     var pullAction: String
     var pullOn: Boolean
     var blockAds: Boolean
-    /** The site's other addresses ([AppRecord.extraHosts]): approved, found and waiting, turned down. */
+    /** The site's other addresses ([AppRecord.extraHosts]). */
     var extraHosts: List<String>
-    var suggestedHosts: List<String>
-    var declinedHosts: List<String>
 }
 
 class Draft(val inputUrl: String) : AppSettingsState {
-    override var extraHosts by mutableStateOf<List<String>>(emptyList())
     /** Filled in the background after the site was read. */
-    override var suggestedHosts by mutableStateOf<List<String>>(emptyList())
-    override var declinedHosts by mutableStateOf<List<String>>(emptyList())
+    override var extraHosts by mutableStateOf<List<String>>(emptyList())
     var fetching by mutableStateOf(true)
     /** The reading's current step (a known longest wait shows as a progress bar), and since when. */
     var step by mutableStateOf<SiteFetcher.Step?>(null)
@@ -136,8 +132,6 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var pictureInPicture by mutableStateOf(record.pictureInPicture)
     override var linkHandlers by mutableStateOf(record.linkHandlers)
     override var extraHosts by mutableStateOf(record.extraHosts)
-    override var suggestedHosts by mutableStateOf(record.suggestedHosts)
-    override var declinedHosts by mutableStateOf(record.declinedHosts)
     // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
     // and kept only once changed here ([touched]).
     override var headerShown by mutableStateOf(record.headerShown ?: (record.menuStyle == MenuStyle.HEADER))
@@ -290,7 +284,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 val siteHost = Uri.parse(d.startUrl).host
                 if (siteHost != null && !site.redirectedAway) launch {
                     val found = withContext(Dispatchers.IO) { runCatching { SiteFetcher.otherAddresses(ctx, siteHost, site.links) }.getOrDefault(emptyList()) }
-                    d.suggestedHosts = found
+                    d.extraHosts = found
                 }
                 // A browser-check page's title is not the site's name.
                 if (site.redirectedAway) shared?.name?.let { d.label = it }
@@ -389,8 +383,6 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             desktop = d.desktop,
             linkHandlers = d.linkHandlers,
             extraHosts = d.extraHosts,
-            suggestedHosts = d.suggestedHosts - d.extraHosts.toSet() - d.declinedHosts.toSet(),
-            declinedHosts = d.declinedHosts,
             plainHttp = d.plainHttp,
             theme = d.theme,
             darkenSites = d.darkenSites,
@@ -685,10 +677,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             label = e.label.trim().ifEmpty { r.label },
             startUrl = start.toString(),
             // Another site: the old one's other addresses are not its own.
-            // Another site: the old one's other addresses are not its own. Found meanwhile by the app: kept waiting.
-            extraHosts = if (start.host.equals(oldStart.host, true)) e.extraHosts else emptyList(),
-            suggestedHosts = if (start.host.equals(oldStart.host, true)) ((AppStore.get(ctx, r.packageName)?.suggestedHosts ?: r.suggestedHosts) + e.suggestedHosts).distinct() - e.extraHosts.toSet() - e.declinedHosts.toSet() else emptyList(),
-            declinedHosts = if (start.host.equals(oldStart.host, true)) e.declinedHosts else emptyList(),
+            // Another site: the old one's other addresses are not its own. Found by the app meanwhile: kept.
+            extraHosts = if (start.host.equals(oldStart.host, true)) (AppStore.get(ctx, r.packageName)?.extraHosts ?: r.extraHosts) else emptyList(),
             linkPatterns = if (start.host.equals(oldStart.host, true)) (AppStore.get(ctx, r.packageName)?.linkPatterns ?: r.linkPatterns).filter { it.host in e.extraHosts } else emptyList(),
             scope = scopeUrl,
             themeColor = theme,
