@@ -701,7 +701,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (more) {
-                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
+                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
                     NavRow(p.title, summary(p, d)) { draftPage = p }
                 }
             }
@@ -719,7 +719,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 /** The pages of an app's settings: the list, and one page per group. */
 private enum class SettingsPage(val title: String) {
     MAIN("Settings"), DETAILS("App details"), BEHAVIOR("Behavior"), LOOK("Appearance"),
-    MEDIA("Video and sound"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), ICON("Icon"), OPEN_LINKS("Link handling"),
+    MEDIA("Video and sound"), NOTIFICATIONS("Notifications"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), ICON("Icon"), OPEN_LINKS("Link handling"),
 }
 
 /**
@@ -856,6 +856,9 @@ private fun themeLabel(v: String) = when (v) { "light" -> "Light"; "dark" -> "Da
 
 private val PERMISSION_KINDS = listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")
 
+/** The kinds on the Privacy page: notifications have their own page. */
+private val PRIVACY_KINDS = PERMISSION_KINDS.filter { it.first != "notifications" }
+
 /** What each group's line in the list says. */
 private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
     SettingsPage.DETAILS -> "Name, address and icon"
@@ -867,10 +870,11 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
         if (s.pictureInPicture) "floating video" else "no floating video",
     ).joinToString(" · ")
     SettingsPage.PRIVACY -> {
-        val blocked = PERMISSION_KINDS.filter { it.first in s.blockedPermissions }.map { it.second.lowercase() }
+        val blocked = PRIVACY_KINDS.filter { it.first in s.blockedPermissions }.map { it.second.lowercase() }
         (if (blocked.isEmpty()) "Sites ask before using the camera, location…" else "Blocked: " + blocked.joinToString(", ")) +
             (if (s.blockAds) " · blocks ads" else "") + if (s.plainHttp != PlainHttp.OFF) " · allows http" else ""
     }
+    SettingsPage.NOTIFICATIONS -> if ("notifications" in s.blockedPermissions) "Off: sites cannot ask" else "Sites may ask to send notifications"
     SettingsPage.ADVANCED -> "Desktop site, browser identity"
     else -> ""
 }
@@ -938,6 +942,15 @@ private fun SettingsGroup(
                 SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
             }
         }
+        SettingsPage.NOTIFICATIONS -> {
+            Gated(g, "blockedPermissions", "Notifications") {
+                val mayAsk = "notifications" !in s.blockedPermissions
+                SwitchRow("Notifications", if (mayAsk) "A site that wants to send notifications asks you first" else "Off: no site in this app can ask, and subscriptions end", mayAsk) { on ->
+                    s.blockedPermissions = if (on) s.blockedPermissions - "notifications" else s.blockedPermissions + "notifications"
+                    changed("blockedPermissions")
+                }
+            }
+        }
         SettingsPage.PRIVACY -> {
             SectionLabel("Site permissions")
             Gated(g, "blockedPermissions", "Site permissions") {
@@ -947,7 +960,7 @@ private fun SettingsGroup(
                             if (forNewApp) "" else " Your decisions for each site are listed below.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    for ((kind, label) in PERMISSION_KINDS) {
+                    for ((kind, label) in PRIVACY_KINDS) {
                         val mayAsk = kind !in s.blockedPermissions
                         SwitchRow(label, if (mayAsk) "Ask when a site needs it" else "Blocked: sites cannot ask", mayAsk) { on ->
                             s.blockedPermissions = if (on) s.blockedPermissions - kind else s.blockedPermissions + kind
@@ -1019,8 +1032,9 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
         }
         SettingsPage.PRIVACY -> {
             SectionLabel("Per-site permission decisions")
-            if (d.permissions.isEmpty()) Text("No site has asked yet.", style = small, color = dim)
-            for (p in d.permissions) {
+            val decisions = d.permissions.filter { it.kind != "notifications" }
+            if (decisions.isEmpty()) Text("No site has asked yet.", style = small, color = dim)
+            for (p in decisions) {
                 val kind = PERMISSION_KINDS.firstOrNull { it.first == p.kind }?.second ?: p.kind
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -1059,6 +1073,67 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
             }
         }
         else -> {}
+    }
+}
+
+/**
+ * The app's notifications as they are: the sites that send them (and when last), each site's
+ * decision with a way to undo it, and, while no site sends any, the desktop-site tip.
+ */
+@Composable
+private fun NotificationsStatus(r: AppRecord, gate: Gate) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pkg = r.packageName
+    val pushChanges by MozillaPush.changes.collectAsState()
+    var version by remember { mutableIntStateOf(0) }
+    val subs = remember(pushChanges, version) { MozillaPush.registrations(ctx).filter { it.app == pkg } }
+    var decisions by remember { mutableStateOf<List<AppSiteData.Permission>?>(null) }
+    val canRead = gate.supported(SettingVersions.SITE_DATA, null)
+    val canSet = gate.supported(SettingVersions.SET_PERMISSION, null)
+    LaunchedEffect(version, pushChanges) {
+        if (canRead) decisions = withContext(Dispatchers.IO) { AppSiteData.load(ctx, pkg) }?.permissions?.filter { it.kind == "notifications" }
+    }
+    fun change(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() }; version++ }
+    val small = MaterialTheme.typography.bodySmall
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    fun host(origin: String) = android.net.Uri.parse(origin).host ?: origin
+    // A subscription names its site by name ("Yahoo"); its scope is the address.
+    fun subHost(r: MozillaPush.Registration) = r.scope?.let { android.net.Uri.parse(it).host } ?: r.site
+    SectionLabel("Sites")
+    val sites = (decisions.orEmpty().map { host(it.origin) } + subs.map(::subHost)).filter { it.isNotEmpty() }.distinct()
+    if (sites.isEmpty()) Text("No site in this app has asked to send notifications.", style = small, color = dim)
+    for (site in sites) {
+        val perm = decisions?.firstOrNull { host(it.origin) == site }
+        val sub = subs.firstOrNull { subHost(it) == site }
+        val state = when {
+            sub != null -> "Sends notifications" + (if (sub.lastMessage > 0) " · last " + android.text.format.DateUtils.getRelativeTimeSpanString(sub.lastMessage, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS) else " · none yet")
+            perm?.allowed == true -> "Allowed · subscribes the next time the app opens"
+            perm != null -> "Not allowed"
+            else -> "Sends notifications"
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(site, style = MaterialTheme.typography.bodyLarge)
+                Text(state, style = small, color = dim)
+            }
+            if (perm != null && perm.allowed && canSet) TextButton(onClick = { change { AppSiteData.setPermission(ctx, pkg, perm.key, false); MozillaPush.endSite(ctx, pkg, perm.origin) } }) { Text("Block") }
+            if (perm != null && !perm.allowed && canSet) TextButton(onClick = { change { AppSiteData.setPermission(ctx, pkg, perm.key, true) } }) { Text("Allow") }
+            if (perm != null) TextButton(onClick = { change { AppSiteData.forgetPermission(ctx, pkg, perm.key); MozillaPush.endSite(ctx, pkg, perm.origin) } }) { Text("Forget") }
+            else if (sub != null) TextButton(onClick = { change { MozillaPush.stopApp(ctx, sub) } }) { Text("Stop") }
+        }
+    }
+    if (subs.isNotEmpty() && !MozillaPush.enabled(ctx)) {
+        Text("Wrappli is not listening for notifications now: turn it on in Wrappli's menu, Notifications.", style = small, color = MaterialTheme.colorScheme.error)
+    }
+    if (subs.isEmpty()) {
+        SectionLabel("Site does not offer notifications?")
+        Text(
+            "Some sites offer notifications only on their desktop version. It is worth a try: turn on Desktop site " +
+                "in the app's menu for a moment and wait a little. If the site then asks to send notifications, allow them, " +
+                "and turn Desktop site off again. The notifications usually keep coming in the usual version of the site too.",
+            style = small, color = dim,
+        )
     }
 }
 
@@ -1230,7 +1305,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                             }
                         }
                     }
-                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
+                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
                         NavRow(p.title, summary(p, e)) { page = p }
                     }
                     if (installed) {
@@ -1276,6 +1351,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     appId = if (e.isNewCopy) null else r.packageName,
                     onPlainHttp = if (live) ({ v -> if (v != e.plainHttp) newHttp = v }) else null,
                 )
+                if (installed && p == SettingsPage.NOTIFICATIONS && "notifications" !in e.blockedPermissions) {
+                    NotificationsStatus(r, gate)
+                }
                 if (installed && (p == SettingsPage.LOOK || p == SettingsPage.PRIVACY)) {
                     Gated(gate, SettingVersions.SITE_DATA, if (p == SettingsPage.LOOK) "Text size and zoom" else "Per-site permission decisions, trusted certificates") {
                         AppDataSection(p, r.packageName)
