@@ -647,6 +647,7 @@ open class MainActivity : Activity() {
         }
         Appearance.applyTo(w, config)
         TextAndZoom.applyTo(w)
+        WorkerMessages.install(w)
         AdBlocker.install(w)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
