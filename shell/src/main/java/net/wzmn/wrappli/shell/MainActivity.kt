@@ -742,8 +742,8 @@ open class MainActivity : Activity() {
                 // A site sending to its own Android app: its web fallback, here.
                 "intent" -> IntentLinks.fallback(url)?.let { view.post { view.loadUrl(it) } }
                 CLOSE_SCHEME -> finish()
-                // file:, content:, javascript: and anything else are refused.
-                else -> Unit
+                // Another app's kind of link, when tapped (AppLinks); file:, content:, javascript:… never.
+                else -> if (AppLinks.mayOpen(url, request.hasGesture())) openExternally(url)
             }
             return true
         }

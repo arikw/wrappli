@@ -79,6 +79,9 @@ class PopupHost(
 
         val web = ShellWebView(activity)
         configure(web)
+        // The page's long-press menu (links, images) here too; without it a long press on a link
+        // only started dragging it (2026-12-01).
+        activity.registerForContextMenu(web)
         val refresh = PageRefreshLayout(activity, web).apply {
             setOnRefreshListener { web.reload() }
             isEnabled = pullToRefresh()
@@ -131,7 +134,7 @@ class PopupHost(
             box.animate().translationY(0f).setDuration(SLIDE_MS).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }
         /** Where an address the pop-up is sent to goes; true when it was handled (not loaded as is). */
-        fun route(view: WebView, url: Uri): Boolean {
+        fun route(view: WebView, url: Uri, tapped: Boolean = false): Boolean {
             if (!decided && mayBeScreen && openAsScreen(url)) {
                 decided = true
                 // Not from inside the WebView's own callback.
@@ -154,11 +157,11 @@ class PopupHost(
                 }
                 "mailto", "tel", "sms", "geo" -> { openExternally(url); true }
                 "intent" -> { IntentLinks.fallback(url)?.let { view.post { view.loadUrl(it) } }; true }
-                else -> true
+                else -> { if (AppLinks.mayOpen(url, tapped)) openExternally(url); true }
             }
         }
         web.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = route(view, request.url)
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = route(view, request.url, request.hasGesture())
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = intercept(request)
 
@@ -213,7 +216,7 @@ class PopupHost(
                 temp.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                         val url = request.url
-                        if (popup === web && !route(web, url)) web.loadUrl(url.toString())
+                        if (popup === web && !route(web, url, isUserGesture)) web.loadUrl(url.toString())
                         drop()
                         return true
                     }

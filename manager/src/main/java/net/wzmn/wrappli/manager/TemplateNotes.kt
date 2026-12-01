@@ -46,6 +46,8 @@ object TemplateNotes {
         Note(32, "Sharing to a site that takes shares as a file form (Telegram Web) now reaches it: before, the app only opened."),
         Note(33, "A share that reaches a site while its page is still starting up is handed to it again until the site takes it (Telegram Web lost shares)."),
         Note(34, "Videos embedded from another site (an X post, a YouTube player) get the now-playing card and the floating window too."),
+        Note(35, "Tapping a link meant for another app (tg:, spotify:, whatsapp:…) opens that app; before, nothing happened."),
+        Note(36, "Long press on a link or picture in the pop-up (another site over the app) shows the same menu as on the app's own pages."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
