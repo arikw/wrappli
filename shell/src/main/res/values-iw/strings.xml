@@ -48,8 +48,8 @@
     <string name="manager_missing">Wrappli לא מותקנת.</string>
     <string name="manager_missing_text">האפליקציה הזאת נוצרה ב-Wrappli, ששומרת את ההגדרות שלה ומעדכנת אותה. התקינו את Wrappli שוב ושחזרו בה את הגיבוי (בתפריט שלה, שחזור…): רק עם הגיבוי הזה היא יכולה לעדכן אפליקציות שנוצרו קודם.</string>
     <string name="manager_get">להורדת Wrappli</string>
-    <string name="share_open">לפתוח כאן</string>
-    <string name="share_send">לשלוח באתר</string>
+    <string name="share_open">פתיחה כאן</string>
+    <string name="share_send">שיתוף כאן</string>
     <string name="perm_notifications">התראות</string>
     <string name="push_channel">התראות מהאתר</string>
     <string name="perm_allow">לאפשר</string>

@@ -41,6 +41,7 @@ object TemplateNotes {
         Note(27, "The app looks for its site's other addresses (t.me for Telegram) in the site's own pages; those whose own file says they belong to the same app are offered in its settings (Links and connections), and once added, their links and the app links they declare (tg:…) open in the app."),
         Note(28, "When Wrappli is not on the phone, Settings in the menu says what that means for the app and offers to get Wrappli."),
         Note(29, "A link to the app's own site (or its other addresses, like t.me) shared to the app asks whether to open it or send it on the site."),
+        Note(30, "A link opened from another app while the app is open loads its page afresh, so sites that read it only at start (a tg: link in Telegram Web) open the right chat."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

@@ -258,7 +258,7 @@ open class MainActivity : Activity() {
         }
         linkFrom(intent)?.let {
             popups.close()
-            if (otherAddresses.isOther(it)) otherAddresses.open(it) { u -> web.loadUrl(u.toString()) } else web.loadUrl(it.toString())
+            if (otherAddresses.isOther(it)) otherAddresses.open(it) { u -> openIncoming(u) } else openIncoming(it)
         }
     }
 
@@ -338,7 +338,7 @@ open class MainActivity : Activity() {
         if (web.url == null) web.loadUrl(config.startUrl.toString())
         ChoiceDialog.show(this, null, android.text.Html.escapeHtml(own.toString()), listOf(
             ChoiceDialog.Choice(R.string.share_open) {
-                if (otherAddresses.isOther(own)) otherAddresses.open(own) { web.loadUrl(it.toString()) } else web.loadUrl(own.toString())
+                if (otherAddresses.isOther(own)) otherAddresses.open(own) { openIncoming(it) } else openIncoming(own)
             },
             ChoiceDialog.Choice(R.string.share_send) { share() },
         ))
@@ -357,6 +357,22 @@ open class MainActivity : Activity() {
         if (intent?.action != WebPush.ACTION_NOTIFICATION_CLICK) return null
         pendingClick = intent.getStringExtra(WebPush.EXTRA_NOTIFICATION)
         return intent.data?.takeIf { config.inScope(it) }
+    }
+
+    /**
+     * A link from outside the app opens as a browser opens one: a fresh page load. When only its
+     * #part differs from the page shown, WebView would just change the #part, and a site that
+     * reads it at start does nothing (Telegram Web's #?tgaddr=…: a tg: link opened the app but
+     * not the channel, 2026-12-01). Then the address is put in place and the page reloaded.
+     */
+    private fun openIncoming(url: Uri) {
+        val now = web.url
+        val target = url.toString()
+        if (now != null && now != target && now.substringBefore('#') == target.substringBefore('#')) {
+            web.evaluateJavascript("history.replaceState(history.state, '', ${org.json.JSONObject.quote(target)}); location.reload();", null)
+        } else {
+            web.loadUrl(target)
+        }
     }
 
     private fun dispatchPendingClick() {
