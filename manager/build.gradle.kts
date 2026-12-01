@@ -15,8 +15,8 @@ android {
         applicationId = "net.wzmn.wrappli"
         minSdk = 29
         targetSdk = 36
-        versionCode = 33
-        versionName = "0.1.5"
+        versionCode = 34
+        versionName = "0.1.6"
     }
 
     buildTypes {
