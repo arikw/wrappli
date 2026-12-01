@@ -323,11 +323,25 @@ open class MainActivity : Activity() {
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         popups.close()
-        if (target.method == "POST" && target.enctype == "application/x-www-form-urlencoded") {
-            web.postUrl(target.action, target.query(subject, text).toByteArray())
-        } else {
-            web.loadUrl(target.getUrl(subject, text))
+        fun share() {
+            if (target.method == "POST" && target.enctype == "application/x-www-form-urlencoded") {
+                web.postUrl(target.action, target.query(subject, text).toByteArray())
+            } else {
+                web.loadUrl(target.getUrl(subject, text))
+            }
         }
+        // Just a link to this site or one of its other addresses (t.me/x shared to Telegram from
+        // the browser): the user may want to open it here, not send it in a chat. Asked.
+        val own = text?.trim()?.takeIf { it.startsWith("https://") && it.none(Char::isWhitespace) }?.let(Uri::parse)
+            ?.takeIf { it.host.equals(config.startUrl.host, true) || otherAddresses.isOther(it) }
+        if (own == null) { share(); return true }
+        if (web.url == null) web.loadUrl(config.startUrl.toString())
+        ChoiceDialog.show(this, null, android.text.Html.escapeHtml(own.toString()), listOf(
+            ChoiceDialog.Choice(R.string.share_open) {
+                if (otherAddresses.isOther(own)) otherAddresses.open(own) { web.loadUrl(it.toString()) } else web.loadUrl(own.toString())
+            },
+            ChoiceDialog.Choice(R.string.share_send) { share() },
+        ))
         return true
     }
 

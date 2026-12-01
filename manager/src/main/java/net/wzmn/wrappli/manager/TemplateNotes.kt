@@ -40,6 +40,7 @@ object TemplateNotes {
         Note(26, "The menu opens over the header bar, with a row of buttons on top (forward, copy link, open in the browser, home page, reload) and a quick button for the app you last shared to. Find in page closes when you go to another page."),
         Note(27, "The app looks for its site's other addresses (t.me for Telegram) in the site's own pages; those whose own file says they belong to the same app are offered in its settings (Links and connections), and once added, their links and the app links they declare (tg:…) open in the app."),
         Note(28, "When Wrappli is not on the phone, Settings in the menu says what that means for the app and offers to get Wrappli."),
+        Note(29, "A link to the app's own site (or its other addresses, like t.me) shared to the app asks whether to open it or send it on the site."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
