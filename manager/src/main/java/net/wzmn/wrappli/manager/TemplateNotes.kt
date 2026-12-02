@@ -51,6 +51,7 @@ object TemplateNotes {
         Note(37, "Full screen: the app can cover the whole screen, with Android's bars hidden and the floating menu button (Settings → Behavior, or the app's menu)."),
         Note(38, "Notifications of an app whose icon has a white, black or grey background are marked with the logo's own color."),
         Note(39, "Choosing \"approximate\" in Android's location prompt now gives the site an approximate location; before, it counted as a refusal."),
+        Note(40, "A site icon that changes with dark mode (Stack Overflow's) is read in its light version: it had come out as a blank white icon."),
     )
 
     val latest: Int get() = all.maxOf { it.number }

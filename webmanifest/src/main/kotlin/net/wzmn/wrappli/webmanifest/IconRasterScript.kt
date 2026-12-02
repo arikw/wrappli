@@ -44,8 +44,24 @@ object IconRasterScript {
               window.$VAR=c.toDataURL('image/png');
             }catch(e){window.$VAR='error';}
           };
-          i.onerror=function(){window.$VAR='error';};
-          i.src=u;
+          var viaBlob=false;
+          i.onerror=function(){ if(viaBlob){ viaBlob=false; i.src=u; } else window.$VAR='error'; };
+          // An SVG may draw itself differently in dark mode (white on nothing: Stack Overflow's
+          // favicon), and an image follows the page's mode. Icons sit on a light background, so the
+          // SVG is read as text and its dark-mode rules are turned off. If it cannot be read
+          // (another site without CORS, or the page's rules refuse it), the image is loaded as it is.
+          function plain(){ i.src=u; }
+          fetch(u).then(function(r){
+            if(!r.ok) throw 0;
+            return r.text().then(function(t){
+              var isSvg=/svg/i.test(r.headers.get('content-type')||'')||/^\s*(<\?xml[^>]*>\s*)?<svg/i.test(t);
+              if(!isSvg||!/prefers-color-scheme/i.test(t)){ plain(); return; }
+              t=t.replace(/prefers-color-scheme\s*:\s*dark/gi,'prefers-color-scheme:wrappli-never')
+                 .replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/gi,'(min-width:0px)');
+              viaBlob=true;
+              i.src=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}));
+            });
+          }).catch(plain);
         })(ICON_URL)
     """.trimIndent()
 }
