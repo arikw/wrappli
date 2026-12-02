@@ -107,11 +107,24 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
 
     /** Asks Android for what the site may have but the app does not hold yet. */
     private fun withAndroid(kinds: Set<Kind>, done: (Set<Kind>) -> Unit) {
-        val missing = kinds.flatMap { k -> k.android.filter { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED } }.distinct()
+        val missing = kinds.filterNot { holds(it) }.flatMap { k -> k.android.filter { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED } }.distinct()
         if (missing.isEmpty()) { done(kinds); return }
         pendingKinds = kinds.toList()
         pendingResult = done
         activity.requestPermissions(missing.toTypedArray(), REQUEST_CODE)
+    }
+
+    /**
+     * Whether the app holds what [k] needs: its first (main) Android permission; for location
+     * either one, since Android lets the user give only the approximate location.
+     */
+    private fun holds(k: Kind): Boolean {
+        val granted = { p: String -> activity.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED }
+        return when {
+            k.android.isEmpty() -> true
+            k == Kind.LOCATION -> k.android.any(granted)
+            else -> granted(k.android[0])
+        }
     }
 
     /** Forwarded from the activity. */
@@ -119,8 +132,7 @@ class SitePermissions(private val activity: Activity, private val config: ShellC
         if (requestCode != REQUEST_CODE) return
         val done = pendingResult ?: return
         pendingResult = null
-        // A kind counts when its first (main) Android permission is granted.
-        done(pendingKinds.filter { k -> k.android.isEmpty() || activity.checkSelfPermission(k.android[0]) == PackageManager.PERMISSION_GRANTED }.toSet())
+        done(pendingKinds.filter { holds(it) }.toSet())
     }
 
     /** "Site permissions" in the menu: what was decided, tap one to forget it. */

@@ -50,6 +50,7 @@ object TemplateNotes {
         Note(36, "Long press on a link or picture in the pop-up (another site over the app) shows the same menu as on the app's own pages."),
         Note(37, "Full screen: the app can cover the whole screen, with Android's bars hidden and the floating menu button (Settings → Behavior, or the app's menu)."),
         Note(38, "Notifications of an app whose icon has a white, black or grey background are marked with the logo's own color."),
+        Note(39, "Choosing \"approximate\" in Android's location prompt now gives the site an approximate location; before, it counted as a refusal."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
