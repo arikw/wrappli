@@ -22,7 +22,7 @@ class AppRecordJsonTest {
         iconCutout = IconCutout.AUTO, iconTint = 0xffaabbcc.toInt(), iconTintMode = IconTintMode.MULTIPLY,
         menuStyle = MenuStyle.NONE, desktop = true, plainHttp = PlainHttp.LOCAL, userAgentMode = UserAgents.MODE_CUSTOM,
         userAgentCustom = "Agent/1", blockedPermissions = setOf("camera", "location"), theme = "dark", darkenSites = true,
-        backgroundPlay = true, pictureInPicture = false, fullScreen = true, headerShown = false, showAddress = true,
+        backgroundPlay = true, pictureInPicture = true, fullScreen = true, headerShown = false, showAddress = true,
         pullAction = PullAction.READER, pullOn = false, blockAds = false,
         linkHandlers = listOf(LinkHandler("tg", "https://example.com/?l=%s")), extraHosts = listOf("ex.am"),
         linkPatterns = listOf(LinkPattern("tg://resolve?domain={}", "https://ex.am/{}")),

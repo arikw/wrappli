@@ -126,7 +126,7 @@ data class AppRecord(
     /** Keep the page playing when the app is left. */
     val backgroundPlay: Boolean = false,
     /** A full-screen video goes on in a small floating window when the app is left. */
-    val pictureInPicture: Boolean = true,
+    val pictureInPicture: Boolean = false,
     /** The app covers the whole screen: Android's bars hidden, no header bar, the floating menu button. */
     val fullScreen: Boolean = false,
     /**

@@ -99,7 +99,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var theme by mutableStateOf("system")
     override var darkenSites by mutableStateOf(false)
     override var backgroundPlay by mutableStateOf(false)
-    override var pictureInPicture by mutableStateOf(true)
+    override var pictureInPicture by mutableStateOf(false)
     override var fullScreen by mutableStateOf(false)
     override var blockedPermissions by mutableStateOf(emptySet<String>())
     override var userAgentMode by mutableStateOf(UserAgents.MODE_CHROME)
