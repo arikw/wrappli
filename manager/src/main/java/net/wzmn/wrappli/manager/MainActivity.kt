@@ -33,6 +33,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -154,6 +155,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         HomeScreen(controller)
                     }
+                    controller.sharedLink?.let { SharedLinkDialog(controller, it) }
                 }
             }
         }
@@ -178,7 +180,7 @@ class MainActivity : ComponentActivity() {
             ?.trim()?.takeIf { it.isNotEmpty() && UrlInput.extractFromShare(it) != it }
         val picture = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             ?: @Suppress("DEPRECATION") intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) // the typed form is Android 13+
-        controller.startDraft(url, Shared(name, picture))
+        controller.onShared(url, Shared(name, picture))
     }
 
     override fun onStart() {
@@ -529,6 +531,43 @@ private fun StatusLine(c: ManagerController) {
     c.justInstalled?.let { pkg ->
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.open(pkg) }) { Text("Open app") }
     }
+}
+
+/** A shared link an existing app can open: open it there (icon and name), or make a new app. */
+@Composable
+private fun SharedLinkDialog(c: ManagerController, s: SharedLink) {
+    AlertDialog(
+        onDismissRequest = { c.dismissShared() },
+        title = { Text("Open this link") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(s.url, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(12.dp))
+                s.apps.forEach { (row, target) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .clickable { c.openShared(row.record.packageName, target) }.padding(vertical = 8.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppIcon(row.icon, 40)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Open in ${row.record.label}", style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .clickable { c.newAppFromShared() }.padding(vertical = 8.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+                    Spacer(Modifier.width(12.dp))
+                    Text("Make a new app from this link", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { c.dismissShared() }) { Text("Cancel") } },
+    )
 }
 
 @Composable

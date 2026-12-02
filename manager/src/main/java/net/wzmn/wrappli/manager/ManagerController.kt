@@ -33,6 +33,12 @@ class PendingRow(val update: PendingUpdate, val record: AppRecord, val icon: Bit
 /** What the app that shared a link sent with it. */
 class Shared(val name: String?, val picture: Uri?)
 
+/**
+ * A link shared to Wrappli that an existing app can open: [apps] are those apps (copies too),
+ * each with the address it takes. The user picks one of them or a new app.
+ */
+class SharedLink(val url: String, val shared: Shared?, val apps: List<Pair<AppRow, Uri>>)
+
 /** The settings both the new-app form and the edit form offer ([AppSettings]). */
 interface AppSettingsState {
     var desktop: Boolean
@@ -182,6 +188,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** The Notifications screen is open. */
     var showNotifications by mutableStateOf(false)
     var showAdBlock by mutableStateOf(false)
+    /** A shared link an existing app can open: asks which (or a new app). */
+    var sharedLink by mutableStateOf<SharedLink?>(null)
+        private set
     /** Apps whose sites send notifications (the home screen's card). */
     var pushApps by mutableStateOf(0)
         private set
@@ -252,6 +261,56 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** As the launcher will show it; without an icon, the template's own (what the app gets then). */
     private fun iconPreview(png: ByteArray?, maskable: Boolean, bg: Int?, shape: String = IconShape.FULL, userBackground: Boolean = true, scale: Float = 1f, cutout: String = IconCutout.UNSET, tint: Int? = null, tintMode: String = IconTintMode.FILL): Bitmap? =
         (png?.let { Icons.launcherIcon(it, maskable, bg, shape, userBackground, scale, cutout, tint, tintMode) } ?: AppFactory.placeholderIcon(ctx))?.let { Icons.preview(it) }
+
+    // ---- a shared link ----
+
+    /**
+     * A link shared to Wrappli: if an installed app is for its site, ask whether to open it
+     * there or make a new app; otherwise the new-app form, as before.
+     */
+    fun onShared(url: String, shared: Shared?) {
+        scope.launch {
+            val matches = withContext(Dispatchers.IO) { appsFor(url) }
+            if (matches.isEmpty()) startDraft(url, shared) else sharedLink = SharedLink(url, shared, matches)
+        }
+    }
+
+    /**
+     * Installed apps that open [url], each with the address to give it. The same site with or
+     * without `www.` counts, written with the app's own host (the app takes links to that host
+     * only); the site's other addresses ([AppRecord.extraHosts]) too.
+     */
+    private fun appsFor(url: String): List<Pair<AppRow, Uri>> {
+        val u = Uri.parse(url)
+        if (u.scheme != "https" || u.host == null) return emptyList()
+        return AppOrder.sort(ctx, AppStore.all(ctx)) { it.packageName }.filter { isInstalled(it.packageName) }.mapNotNull { r ->
+            val host = Uri.parse(r.startUrl).host ?: return@mapNotNull null
+            val target = when {
+                u.host.equals(host, true) || r.extraHosts.any { it.equals(u.host, true) } -> u
+                SiteFetcher.sameSite(u.host, host) -> u.buildUpon().authority(host).build()
+                else -> return@mapNotNull null
+            }
+            AppRow(r, true, iconPreview(AppStore.icon(ctx, r.packageName), r.iconMaskable, r.effectiveIconBackground, r.iconShape, r.iconBackground != null, r.iconScale, r.iconCutout, r.iconTint, r.iconTintMode)) to target
+        }
+    }
+
+    fun openShared(pkg: String, target: Uri) {
+        sharedLink = null
+        val launch = ctx.packageManager.getLaunchIntentForPackage(pkg)
+        try {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, target).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            launch?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+    }
+
+    fun newAppFromShared() {
+        val s = sharedLink ?: return
+        sharedLink = null
+        startDraft(s.url, s.shared)
+    }
+
+    fun dismissShared() { sharedLink = null }
 
     // ---- new app ----
 
