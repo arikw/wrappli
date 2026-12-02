@@ -123,6 +123,18 @@ apps again. Sign-ins and site data stay inside each app and are not in the backu
 Android 10 or later. No Google Play Services, no analytics, no telemetry: Wrappli only connects to
 the sites you ask it to read.
 
+### The APK is built from this code
+
+For every release, GitHub builds Wrappli from the release's source code on its own servers and
+checks that the APK in the release is exactly that build, apart from its signature (the result is
+on the **Verify release** run in the Actions tab). GitHub then signs a statement that this APK
+was built from that commit. To check an APK you downloaded, with the
+[GitHub CLI](https://cli.github.com/):
+
+```
+gh attestation verify wrappli-<version>.apk --repo arikw/wrappli
+```
+
 ## For developers
 
 How it is built: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Releases:

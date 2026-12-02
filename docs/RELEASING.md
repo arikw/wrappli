@@ -77,6 +77,12 @@ differently-signed Wrappli, they must uninstall the old one first — and with i
 
 6. Tag `v<versionName>`, push, and create a GitHub release with the APK named
    `wrappli-<versionName>.apk` (the name F-Droid's `Binaries:` line expects).
+7. Publishing the release starts the **Verify release** workflow
+   (`.github/workflows/verify-release.yml`): it builds the tag without the signing key in the same
+   container, checks with `apksigcopier` that the released APK is that build plus our signature,
+   and attests the released APK (`gh attestation verify wrappli-<version>.apk --repo arikw/wrappli`).
+   If it fails, the release is not reproducible: find out why before the next one. It can be run
+   again by hand for any tag (Actions → Verify release → Run workflow).
 
 ## Obtainium
 
