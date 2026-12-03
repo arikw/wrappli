@@ -55,7 +55,11 @@ class PushListenerService : Service() {
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Listening for notifications", NotificationManager.IMPORTANCE_MIN).apply {
                 description = "Shown while Wrappli listens for your sites' notifications. You can hide it here; listening goes on."
+                // A notification that is always there would keep a dot on Wrappli's icon for good.
+                setShowBadge(false)
             })
+            // The first channel showed that dot, and a channel's badge cannot be changed once made.
+            nm.deleteNotificationChannel(OLD_CHANNEL)
         }
         val count = MozillaPush.registrations(this).map { it.app }.distinct().size
         val open = PendingIntent.getActivity(
@@ -80,7 +84,8 @@ class PushListenerService : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "listener"
+        private const val CHANNEL = "listener-quiet"
+        private const val OLD_CHANNEL = "listener"
 
         fun start(ctx: Context) {
             if (!MozillaPush.enabled(ctx) || MozillaPush.registrations(ctx).isEmpty()) return
