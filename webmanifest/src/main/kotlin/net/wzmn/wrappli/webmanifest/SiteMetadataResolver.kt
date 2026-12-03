@@ -8,7 +8,7 @@ object SiteMetadataResolver {
     fun resolve(page: PageInfo, manifest: WebManifest?): SiteMetadata {
         val host = Urls.host(page.url)?.removePrefix("www.") ?: page.url
         // The site's own name before the title of whatever page was open ("Newest Questions").
-        val label = manifest?.shortName ?: manifest?.name ?: page.siteName ?: page.title?.let(::shortenTitle) ?: host
+        val label = manifest?.shortName ?: manifest?.name ?: page.siteName ?: page.title?.let { shortenTitle(it, host) } ?: host
 
         val start = manifest?.startUrl ?: page.url
         val scope = manifest?.scope ?: (Urls.origin(page.url)?.plus("/") ?: page.url)
@@ -64,9 +64,18 @@ object SiteMetadataResolver {
 
     private const val SVG_SIZE = 512
 
-    /** "Inbox – Mail – Example Corp" → "Inbox": launcher labels have little room. */
-    private fun shortenTitle(title: String): String {
-        val first = title.split(" | ", " – ", " — ", " - ", " · ").first().trim()
-        return first.ifEmpty { title.trim() }
+    /**
+     * A page title shortened to the site's name, since launcher labels have little room. Titles
+     * join the page's name and the site's ("Feed | LinkedIn", "Newest Questions - Stack Overflow"),
+     * in either order: the part that matches the site's address wins ("LinkedIn"); with none, the
+     * first part. Taking the first part always named LinkedIn's app after its "Feed".
+     */
+    internal fun shortenTitle(title: String, host: String): String {
+        val parts = title.split(" | ", " – ", " — ", " - ", " · ").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return title.trim()
+        fun bare(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+        val labels = host.lowercase().split('.').map(::bare).filter { it.length >= 4 }
+        return parts.firstOrNull { p -> val b = bare(p); b.isNotEmpty() && labels.any { b.contains(it) || it.contains(b) && b.length >= 4 } }
+            ?: parts.first()
     }
 }

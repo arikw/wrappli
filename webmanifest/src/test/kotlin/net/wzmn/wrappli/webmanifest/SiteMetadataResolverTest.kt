@@ -28,7 +28,7 @@ class SiteMetadataResolverTest {
 
     @Test fun withoutManifestUsesPage() {
         val meta = SiteMetadataResolver.resolve(HtmlPageReader.read(html, pageUrl), null)
-        assertEquals("Inbox", meta.label)
+        assertEquals("Example Mail", meta.label)
         assertEquals(pageUrl, meta.startUrl)
         assertEquals("https://www.example.com/", meta.scope)
         assertEquals(0xff336699.toInt(), meta.themeColor)
@@ -60,6 +60,14 @@ class SiteMetadataResolverTest {
         assertEquals("https://www.example.com/i/512.png", meta.icons[1].url)
         assertEquals("https://www.example.com/logo.svg", meta.icons[2].url)
         assertEquals("https://www.example.com/apple.png", meta.icons[3].url)
+    }
+
+    @Test fun titleShortenedToTheSiteName() {
+        assertEquals("LinkedIn", SiteMetadataResolver.shortenTitle("Feed | LinkedIn", "linkedin.com"))
+        assertEquals("Stack Overflow", SiteMetadataResolver.shortenTitle("Newest Questions - Stack Overflow", "stackoverflow.com"))
+        assertEquals("Gmail", SiteMetadataResolver.shortenTitle("Inbox (3) - me@example.org - Gmail", "mail.google.com"))
+        assertEquals("Telegram Web", SiteMetadataResolver.shortenTitle("Telegram Web", "web.telegram.org"))
+        assertEquals("Front page", SiteMetadataResolver.shortenTitle("Front page | Daily Paper", "news.example.com"))
     }
 
     @Test fun labelFallsBackToHost() {
