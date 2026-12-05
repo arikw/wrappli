@@ -85,8 +85,21 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the connection to a Web Push server open, so the user's web apps receive their sites' notifications." />
         </service>
+        <!-- Registrations from our apps, under Wrappli's own action names, so other apps never
+             take Wrappli for a UnifiedPush distributor (callers checked in code). -->
         <receiver
             android:name=".PushDistributorReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="net.wzmn.wrappli.action.PUSH_REGISTER" />
+                <action android:name="net.wzmn.wrappli.action.PUSH_UNREGISTER" />
+            </intent-filter>
+        </receiver>
+        <!-- The standard UnifiedPush names, for apps built before Wrappli had its own: off until
+             such an app is installed (LegacyPushNames), so other apps don't list Wrappli. -->
+        <receiver
+            android:name=".PushDistributorLegacyReceiver"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="org.unifiedpush.android.distributor.REGISTER" />

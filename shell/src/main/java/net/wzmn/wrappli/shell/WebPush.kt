@@ -71,6 +71,9 @@ object WebPush {
     private const val DIST_REGISTER = "org.unifiedpush.android.distributor.REGISTER"
     private const val DIST_UNREGISTER = "org.unifiedpush.android.distributor.UNREGISTER"
     const val DIST_ACK = "org.unifiedpush.android.distributor.MESSAGE_ACK"
+    /** Wrappli's own names for the same (Wrappli then answers only our apps, not every app on the phone). */
+    private const val WRAPPLI_REGISTER = "net.wzmn.wrappli.action.PUSH_REGISTER"
+    private const val WRAPPLI_UNREGISTER = "net.wzmn.wrappli.action.PUSH_UNREGISTER"
 
     private val main = Handler(Looper.getMainLooper())
     /** Subscriptions waiting for their endpoint, by token. */
@@ -150,7 +153,23 @@ object WebPush {
             .map { it.activityInfo.packageName }.distinct()
         // Wrappli itself first: it passes on what the old "aesgcm" format needs (MozillaPush).
         val manager = runCatching { ShellConfig.load(ctx).managerPackage }.getOrNull()
-        return manager?.takeIf { it in all } ?: all.firstOrNull()
+        return manager?.takeIf { it in all || wrappliNames(ctx, it) } ?: all.firstOrNull()
+    }
+
+    /** Wrappli answers under its own names (newer Wrappli; older ones only the standard names). */
+    private fun wrappliNames(ctx: Context, pkg: String) =
+        ctx.packageManager.queryBroadcastReceivers(Intent(WRAPPLI_REGISTER).setPackage(pkg), 0).isNotEmpty()
+
+    /** A REGISTER or UNREGISTER for [dist], under the names it answers to. */
+    fun distIntent(ctx: Context, dist: String, register: Boolean): Intent {
+        val own = wrappliNames(ctx, dist)
+        val action = when {
+            register && own -> WRAPPLI_REGISTER
+            register -> DIST_REGISTER
+            own -> WRAPPLI_UNREGISTER
+            else -> DIST_UNREGISTER
+        }
+        return Intent(action).setPackage(dist)
     }
 
     private const val REQUEST_SETUP = 7301
@@ -194,12 +213,12 @@ object WebPush {
         // No address in time: give up, and tell the distributor to forget this attempt too.
         main.postDelayed({
             waiting.remove(s.token)?.let { give ->
-                ctx.sendBroadcast(Intent(DIST_UNREGISTER).setPackage(dist).putExtra("token", s.token))
+                ctx.sendBroadcast(distIntent(ctx, dist, register = false).putExtra("token", s.token))
                 give(null)
             }
         }, 20_000)
         ctx.sendBroadcast(
-            Intent(DIST_REGISTER).setPackage(dist)
+            distIntent(ctx, dist, register = true)
                 .putExtra("token", s.token)
                 .putExtra("application", ctx.packageName)
                 .putExtra("message", siteName)
@@ -235,7 +254,7 @@ object WebPush {
     }
 
     private fun unregister(ctx: Context, s: Subscription) {
-        distributor(ctx)?.let { ctx.sendBroadcast(Intent(DIST_UNREGISTER).setPackage(it).putExtra("token", s.token)) }
+        distributor(ctx)?.let { ctx.sendBroadcast(distIntent(ctx, it, register = false).putExtra("token", s.token)) }
     }
 
     // ---- the page ----

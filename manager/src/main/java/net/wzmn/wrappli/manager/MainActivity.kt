@@ -200,6 +200,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         controller.refresh()
+        // An app removed or updated meanwhile may change whether the standard push names are needed.
+        runCatching { LegacyPushNames.update(this) }
     }
 
     override fun onStop() {
@@ -829,10 +831,11 @@ private fun pullLabel(v: String) = when (v) {
     else -> "Refreshes the page"
 }
 
-/** The three ways an app's screen can look: header bar, floating menu button, full screen (with the button). */
-private enum class ScreenKind { HEADER, BUTTON, FULL }
+/** The ways an app's screen can look: header bar, floating menu button, full screen (with the button), with or without the navigation bar. */
+private enum class ScreenKind { HEADER, BUTTON, FULL_NAV, FULL }
 
 private fun screenOf(s: AppSettingsState) = when {
+    s.fullScreen && s.keepNavigationBar -> ScreenKind.FULL_NAV
     s.fullScreen -> ScreenKind.FULL
     s.headerShown -> ScreenKind.HEADER
     else -> ScreenKind.BUTTON
@@ -841,12 +844,14 @@ private fun screenOf(s: AppSettingsState) = when {
 private fun screenLabel(k: ScreenKind) = when (k) {
     ScreenKind.HEADER -> "Header bar"
     ScreenKind.BUTTON -> "Menu button"
+    ScreenKind.FULL_NAV -> "Full screen with navigation bar"
     ScreenKind.FULL -> "Full screen"
 }
 
 private fun screenDetail(k: ScreenKind) = when (k) {
     ScreenKind.HEADER -> "The app's name and menu above the page"
     ScreenKind.BUTTON -> "A round menu button on the edge of the page"
+    ScreenKind.FULL_NAV -> "The status bar hidden, the navigation bar kept, so the back gesture doesn't bring the bars back; the round menu button"
     ScreenKind.FULL -> "Android's bars hidden too (swipe from the edge to see them); the round menu button"
 }
 
@@ -862,14 +867,20 @@ private fun ScreenChoice(s: AppSettingsState, g: Gate, changed: (String) -> Unit
         var missing = false
         Column(Modifier.selectableGroup().padding(start = 8.dp)) {
             for (k in ScreenKind.entries) {
-                val ok = k != ScreenKind.FULL || g.supported("fullScreen", null)
+                val ok = when (k) {
+                    ScreenKind.FULL -> g.supported("fullScreen", null)
+                    ScreenKind.FULL_NAV -> g.supported("keepNavigationBar", null)
+                    else -> true
+                }
                 if (!ok) missing = true
                 val selected = screenOf(s) == k
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp)
                         .selectable(selected = selected, enabled = ok, role = androidx.compose.ui.semantics.Role.RadioButton) {
-                            if (k == ScreenKind.FULL) {
+                            if (k == ScreenKind.FULL || k == ScreenKind.FULL_NAV) {
                                 if (!s.fullScreen) { s.fullScreen = true; changed("fullScreen") }
+                                val keep = k == ScreenKind.FULL_NAV
+                                if (s.keepNavigationBar != keep) { s.keepNavigationBar = keep; changed("keepNavigationBar") }
                             } else {
                                 if (s.fullScreen) { s.fullScreen = false; changed("fullScreen") }
                                 val header = k == ScreenKind.HEADER

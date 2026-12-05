@@ -20,6 +20,8 @@ class Fullscreen(
     private val activity: Activity,
     /** The whole app is set to full screen: the bars stay hidden after a video leaves it. */
     private val appFullScreen: () -> Boolean = { false },
+    /** In the app's full screen, the navigation bar stays (only the status bar is hidden). */
+    private val appKeepsNavigation: () -> Boolean = { false },
     private val onChange: () -> Unit,
 ) {
     private var view: View? = null
@@ -88,27 +90,37 @@ class Fullscreen(
         inPip = false
         (activity.window.decorView as FrameLayout).removeView(v)
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setBars(visible = !appFullScreen())
+        setBars(visible = !appFullScreen(), keepNavigation = appKeepsNavigation())
         activity.requestedOrientation = orientationBefore
         callback?.onCustomViewHidden()
         callback = null
         onChange()
     }
 
-    /** Android's status and navigation bars shown, or hidden until a swipe from the edge shows them for a moment. */
+    /**
+     * Android's status and navigation bars shown, or hidden until a swipe from the edge shows them
+     * for a moment. With [keepNavigation] only the status bar is hidden: the navigation bar stays,
+     * so the back gesture does not bring the bars back.
+     */
     @Suppress("DEPRECATION")
-    fun setBars(visible: Boolean) {
+    fun setBars(visible: Boolean, keepNavigation: Boolean = false) {
         val w = activity.window
         // The older flags too: they also hide the bars on every version.
-        w.decorView.systemUiVisibility = if (visible) View.SYSTEM_UI_FLAG_LAYOUT_STABLE else
-            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+        w.decorView.systemUiVisibility = when {
+            visible -> View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            keepNavigation -> View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            else -> View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val c = w.decorView.windowInsetsController ?: w.insetsController ?: return
             if (visible) c.show(WindowInsets.Type.systemBars())
             else {
                 c.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                c.hide(WindowInsets.Type.systemBars())
+                if (keepNavigation) {
+                    c.show(WindowInsets.Type.navigationBars())
+                    c.hide(WindowInsets.Type.statusBars())
+                } else c.hide(WindowInsets.Type.systemBars())
             }
         }
     }

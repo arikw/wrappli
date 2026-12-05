@@ -84,6 +84,7 @@ object AppFactory {
         "pictureInPicture" to record.pictureInPicture,
         "fullScreen" to record.fullScreen,
         "safeBrowsing" to record.safeBrowsing,
+        "keepNavigationBar" to record.keepNavigationBar,
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,

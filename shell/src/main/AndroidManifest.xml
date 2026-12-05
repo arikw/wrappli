@@ -25,6 +25,10 @@
         <intent>
             <action android:name="org.unifiedpush.android.distributor.REGISTER" />
         </intent>
+        <!-- Wrappli's own name for the same (any build of Wrappli, whatever its package name). -->
+        <intent>
+            <action android:name="net.wzmn.wrappli.action.PUSH_REGISTER" />
+        </intent>
         <!-- Selected text: the engine offers "Web search" and other apps' text actions (Translate…)
              only when it can see an app for them. -->
         <intent>

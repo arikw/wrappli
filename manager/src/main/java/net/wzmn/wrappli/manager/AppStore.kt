@@ -131,6 +131,8 @@ data class AppRecord(
     val fullScreen: Boolean = false,
     /** Google Safe Browsing in the app's pages: warns before dangerous sites, checking addresses with Google. */
     val safeBrowsing: Boolean = false,
+    /** In full screen, Android's navigation bar stays; only the status bar is hidden. */
+    val keepNavigationBar: Boolean = false,
     /**
      * Settings the apps kept themselves before they moved here (null: not known yet, the app
      * sends its own value): the header bar, the address in it, what pulling the page down does
@@ -228,6 +230,7 @@ object AppStore {
         siteIconPng?.let { writeAtomic(File(dir(ctx), "${r.packageName}.site.png"), it) }
         writeAtomic(File(dir(ctx), "${r.packageName}.json"), Json.write(toJson(r)).toByteArray())
         _version.value++
+        runCatching { LegacyPushNames.update(ctx) }
     }
 
     fun icon(ctx: Context, pkg: String): ByteArray? = File(dir(ctx), "$pkg.png").takeIf { it.exists() }?.readBytes()
@@ -244,6 +247,7 @@ object AppStore {
         File(dir(ctx), "$pkg.png").delete()
         File(dir(ctx), "$pkg.site.png").delete()
         deletePending(ctx, pkg)
+        runCatching { LegacyPushNames.update(ctx) }
     }
 
     @Synchronized fun savePending(ctx: Context, p: PendingUpdate, iconPng: ByteArray?) {
@@ -323,7 +327,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -359,6 +363,7 @@ object AppStore {
         pictureInPicture = m["pictureInPicture"] != false,
         fullScreen = m["fullScreen"] == true,
         safeBrowsing = m["safeBrowsing"] == true,
+        keepNavigationBar = m["keepNavigationBar"] == true,
         headerShown = m["headerShown"] as? Boolean,
         showAddress = m["showAddress"] as? Boolean,
         pullAction = (m["pullAction"] as? String)?.takeIf { it in PullAction.ALL },

@@ -115,28 +115,66 @@ class PushListenerService : Service() {
     }
 }
 
-/** UnifiedPush REGISTER / UNREGISTER from our apps (any other app is ignored). */
-class PushDistributorReceiver : BroadcastReceiver() {
+/**
+ * Push registrations from our apps (any other app is refused). Our apps built since note
+ * [LegacyPushNames.SINCE_NOTE] use Wrappli's own action names; older ones the standard UnifiedPush
+ * names, which [PushDistributorLegacyReceiver] answers while such an app is installed.
+ */
+open class PushDistributorReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val token = intent.getStringExtra("token") ?: return
         val pi = intent.getParcelableExtra("pi", PendingIntent::class.java)
         val app = pi?.creatorPackage ?: intent.getStringExtra("application")
-        if (!PushListenerService.isOurApp(context, app)) { Log.w("Wrappli", "push listener: refused a registration from $app"); return }
-        when (intent.action) {
-            "org.unifiedpush.android.distributor.REGISTER" ->
-                if (MozillaPush.enabled(context)) {
-                    MozillaPush.register(context, app!!, token, intent.getStringExtra("vapid"), intent.getStringExtra("message") ?: "", intent.getStringExtra("wrappliScope"))
-                } else {
-                    context.sendBroadcast(Intent("org.unifiedpush.android.connector.REGISTRATION_FAILED").setPackage(app).putExtra("token", token))
-                }
-            "org.unifiedpush.android.distributor.UNREGISTER" -> MozillaPush.unregister(context, token)
+        val register = intent.action == ACTION_REGISTER || intent.action == "org.unifiedpush.android.distributor.REGISTER"
+        if (!PushListenerService.isOurApp(context, app)) {
+            Log.w("Wrappli", "push listener: refused a registration from $app")
+            // Say no at once, so the app does not wait and can use another distributor.
+            if (register && app != null) context.sendBroadcast(Intent("org.unifiedpush.android.connector.REGISTRATION_FAILED").setPackage(app).putExtra("token", token))
+            return
         }
+        if (register) {
+            if (MozillaPush.enabled(context)) {
+                MozillaPush.register(context, app!!, token, intent.getStringExtra("vapid"), intent.getStringExtra("message") ?: "", intent.getStringExtra("wrappliScope"))
+            } else {
+                context.sendBroadcast(Intent("org.unifiedpush.android.connector.REGISTRATION_FAILED").setPackage(app).putExtra("token", token))
+            }
+        } else MozillaPush.unregister(context, token)
+    }
+
+    companion object {
+        const val ACTION_REGISTER = "net.wzmn.wrappli.action.PUSH_REGISTER"
+    }
+}
+
+/** The same, under the standard UnifiedPush names; enabled only while an older app needs it. */
+class PushDistributorLegacyReceiver : PushDistributorReceiver()
+
+/**
+ * Turns the standard UnifiedPush names on while an installed app of ours was built before it
+ * used Wrappli's own names, and off once none is left. With them on, other apps (DAVx⁵…) list
+ * Wrappli as a push distributor, which it is not for them.
+ */
+object LegacyPushNames {
+    /** The first [TemplateNotes] note whose apps use Wrappli's own names. */
+    const val SINCE_NOTE = 42
+
+    fun update(ctx: Context) {
+        val needed = AppStore.all(ctx).any { it.notesSeen < SINCE_NOTE && PushListenerService.isInstalled(ctx, it.packageName) }
+        val state = if (needed) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        val c = android.content.ComponentName(ctx, PushDistributorLegacyReceiver::class.java)
+        if (ctx.packageManager.getComponentEnabledSetting(c) == state) return
+        ctx.packageManager.setComponentEnabledSetting(c, state, PackageManager.DONT_KILL_APP)
+        Log.i("Wrappli", "push: standard UnifiedPush names " + if (needed) "on" else "off")
     }
 }
 
 /** After a restart of the phone (or of Wrappli itself, after an update): listen again. */
 class PushBootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = PushListenerService.start(context)
+    override fun onReceive(context: Context, intent: Intent) {
+        // Right after an update too: older apps find Wrappli by the standard names at once.
+        runCatching { LegacyPushNames.update(context) }
+        PushListenerService.start(context)
+    }
 }
 
 /**

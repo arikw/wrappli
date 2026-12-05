@@ -98,7 +98,7 @@ open class MainActivity : Activity() {
     /** The page waiting for files the user is picking (`<input type=file>`). */
     private var fileCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private val blankPoster by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
-    private val fullscreen by lazy { Fullscreen(this, { config.fullScreen }) { updateBackCallback(); updatePip(); updateMenuTab() } }
+    private val fullscreen by lazy { Fullscreen(this, { config.fullScreen }, { config.keepNavigationBar }) { updateBackCallback(); updatePip(); updateMenuTab() } }
     private var scrollWatch: ScrollWatch? = null
 
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
@@ -206,7 +206,7 @@ open class MainActivity : Activity() {
         }
         setContentView(root)
         useCutout()
-        if (config.fullScreen) fullscreen.setBars(visible = false)
+        if (config.fullScreen) fullscreen.setBars(visible = false, keepNavigation = config.keepNavigationBar)
         find = FindInPage(this, root, ::updateBackCallback)
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
@@ -430,7 +430,12 @@ open class MainActivity : Activity() {
             return WindowInsets.CONSUMED
         }
         // Android 10: the hidden bars still report their size (stable layout); the page takes the room.
-        if (config.fullScreen) { v.setPadding(0, 0, 0, 0); return insets.consumeSystemWindowInsets() }
+        if (config.fullScreen) {
+            // Only the status bar hidden: the navigation bar keeps its room at the bottom (or side).
+            if (config.keepNavigationBar) v.setPadding(insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            else v.setPadding(0, 0, 0, 0)
+            return insets.consumeSystemWindowInsets()
+        }
         v.setPadding(
             insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
             insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
@@ -614,7 +619,7 @@ open class MainActivity : Activity() {
     /** Full screen turned on or off from the menu: the bars, the header bar and the menu button follow at once. */
     private fun applyScreen() {
         useCutout()
-        if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen)
+        if (!fullscreen.isOn) fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
         header?.view?.visibility = if (showHeader && !isInPictureInPictureMode) android.view.View.VISIBLE else android.view.View.GONE
         updateMenuTab()
         window.decorView.requestApplyInsets()
@@ -631,7 +636,7 @@ open class MainActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // Back from another app or a dialog: Android may have shown the bars again.
-        if (hasFocus && config.fullScreen && !fullscreen.isOn) fullscreen.setBars(visible = false)
+        if (hasFocus && config.fullScreen && !fullscreen.isOn) fullscreen.setBars(visible = false, keepNavigation = config.keepNavigationBar)
     }
 
     /** This app's page in the manager: name, address, colors, icon… Back there returns here. */

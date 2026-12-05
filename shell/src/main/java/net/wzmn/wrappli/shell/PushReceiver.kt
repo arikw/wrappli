@@ -32,7 +32,7 @@ class PushReceiver : BroadcastReceiver() {
             "org.unifiedpush.android.connector.MESSAGE" -> {
                 // A registration this app no longer has (an old attempt): the distributor forgets it.
                 val sub = WebPush.byToken(context, token) ?: run {
-                    sendingPackage(context)?.let { context.sendBroadcast(Intent("org.unifiedpush.android.distributor.UNREGISTER").setPackage(it).putExtra("token", token)) }
+                    sendingPackage(context)?.let { context.sendBroadcast(WebPush.distIntent(context, it, register = false).putExtra("token", token)) }
                     return
                 }
                 val body = intent.getByteArrayExtra("bytesMessage") ?: return

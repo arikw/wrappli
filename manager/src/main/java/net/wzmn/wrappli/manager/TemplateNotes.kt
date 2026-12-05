@@ -53,6 +53,7 @@ object TemplateNotes {
         Note(39, "Choosing \"approximate\" in Android's location prompt now gives the site an approximate location; before, it counted as a refusal."),
         Note(40, "A site icon that changes with dark mode (Stack Overflow's) is read in its light version: it had come out as a blank white icon."),
         Note(41, "Google Safe Browsing can be turned on per app (Settings → Privacy): a warning before dangerous sites, on phones with Google Play services. Off unless you turn it on."),
+        Note(42, "A new screen choice, Full screen with navigation bar: only the status bar is hidden, so the back gesture no longer brings Android's bars back. Also, other apps on the phone no longer offer Wrappli as their push notification service."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
