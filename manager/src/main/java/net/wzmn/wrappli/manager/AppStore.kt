@@ -129,6 +129,8 @@ data class AppRecord(
     val pictureInPicture: Boolean = false,
     /** The app covers the whole screen: Android's bars hidden, no header bar, the floating menu button. */
     val fullScreen: Boolean = false,
+    /** Google Safe Browsing in the app's pages: warns before dangerous sites, checking addresses with Google. */
+    val safeBrowsing: Boolean = false,
     /**
      * Settings the apps kept themselves before they moved here (null: not known yet, the app
      * sends its own value): the header bar, the address in it, what pulling the page down does
@@ -321,7 +323,7 @@ object AppStore {
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
         "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, "iconCutout" to r.iconCutout, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode,
-        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
+        "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
     )
 
@@ -356,6 +358,7 @@ object AppStore {
         backgroundPlay = m["backgroundPlay"] == true,
         pictureInPicture = m["pictureInPicture"] != false,
         fullScreen = m["fullScreen"] == true,
+        safeBrowsing = m["safeBrowsing"] == true,
         headerShown = m["headerShown"] as? Boolean,
         showAddress = m["showAddress"] as? Boolean,
         pullAction = (m["pullAction"] as? String)?.takeIf { it in PullAction.ALL },

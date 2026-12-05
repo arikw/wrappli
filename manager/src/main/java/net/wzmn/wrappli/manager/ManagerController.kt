@@ -49,6 +49,7 @@ interface AppSettingsState {
     var backgroundPlay: Boolean
     var pictureInPicture: Boolean
     var fullScreen: Boolean
+    var safeBrowsing: Boolean
     var blockedPermissions: Set<String>
     var userAgentMode: String
     var userAgentCustom: String
@@ -101,6 +102,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var backgroundPlay by mutableStateOf(false)
     override var pictureInPicture by mutableStateOf(false)
     override var fullScreen by mutableStateOf(false)
+    override var safeBrowsing by mutableStateOf(false)
     override var blockedPermissions by mutableStateOf(emptySet<String>())
     override var userAgentMode by mutableStateOf(UserAgents.MODE_CHROME)
     override var userAgentCustom by mutableStateOf("")
@@ -139,6 +141,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var backgroundPlay by mutableStateOf(record.backgroundPlay)
     override var pictureInPicture by mutableStateOf(record.pictureInPicture)
     override var fullScreen by mutableStateOf(record.fullScreen)
+    override var safeBrowsing by mutableStateOf(record.safeBrowsing)
     override var linkHandlers by mutableStateOf(record.linkHandlers)
     override var extraHosts by mutableStateOf(record.extraHosts)
     // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
@@ -453,6 +456,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             backgroundPlay = d.backgroundPlay,
             pictureInPicture = d.pictureInPicture,
             fullScreen = d.fullScreen,
+            safeBrowsing = d.safeBrowsing,
             blockedPermissions = d.blockedPermissions,
             userAgentMode = if (d.userAgentMode == UserAgents.MODE_CUSTOM && d.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else d.userAgentMode,
             userAgentCustom = d.userAgentCustom.trim().takeIf { d.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
@@ -764,6 +768,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
             fullScreen = e.fullScreen,
+            safeBrowsing = e.safeBrowsing,
             userAgentCustom = e.userAgentCustom.trim().takeIf { e.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
             headerShown = if ("headerShown" in e.touched || r.headerShown != null || e.isNewCopy) e.headerShown else null,
             showAddress = if ("showAddress" in e.touched || r.showAddress != null || e.isNewCopy) e.showAddress else null,
@@ -846,6 +851,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             backgroundPlay = e.backgroundPlay,
             pictureInPicture = e.pictureInPicture,
             fullScreen = e.fullScreen,
+            safeBrowsing = e.safeBrowsing,
             blockedPermissions = e.blockedPermissions,
             desktop = e.desktop,
             userAgentMode = if (e.userAgentMode == UserAgents.MODE_CUSTOM && e.userAgentCustom.isBlank()) r.userAgentMode else e.userAgentMode,

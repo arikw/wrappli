@@ -694,8 +694,8 @@ open class MainActivity : Activity() {
             // With "home network over http", http is let through here and filtered per request
             // (LocalNetwork), since the WebView has no home-network-only mode.
             mixedContentMode = if (config.plainHttp != PlainHttp.OFF) WebSettings.MIXED_CONTENT_ALWAYS_ALLOW else WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            // Safe Browsing sends lookups to Google.
-            safeBrowsingEnabled = false
+            // Safe Browsing checks addresses with Google: off unless the user turns it on.
+            safeBrowsingEnabled = config.safeBrowsing
             // New windows open in PopupHost; scripts may open one only from a tap.
             setSupportMultipleWindows(true)
             javaScriptCanOpenWindowsAutomatically = false

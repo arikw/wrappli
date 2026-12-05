@@ -83,6 +83,7 @@ object AppFactory {
         "backgroundPlay" to record.backgroundPlay,
         "pictureInPicture" to record.pictureInPicture,
         "fullScreen" to record.fullScreen,
+        "safeBrowsing" to record.safeBrowsing,
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,

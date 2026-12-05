@@ -911,7 +911,7 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
     SettingsPage.PRIVACY -> {
         val blocked = PRIVACY_KINDS.filter { it.first in s.blockedPermissions }.map { it.second.lowercase() }
         (if (blocked.isEmpty()) "Sites ask before using the camera, location…" else "Blocked: " + blocked.joinToString(", ")) +
-            (if (s.blockAds) " · blocks ads" else "") + if (s.plainHttp != PlainHttp.OFF) " · allows http" else ""
+            (if (s.blockAds) " · blocks ads" else "") + (if (s.safeBrowsing) " · Safe Browsing" else "") + if (s.plainHttp != PlainHttp.OFF) " · allows http" else ""
     }
     SettingsPage.NOTIFICATIONS -> if ("notifications" in s.blockedPermissions) "Off: sites cannot ask" else "Sites may ask to send notifications"
     SettingsPage.ADVANCED -> "Desktop site, browser identity"
@@ -1013,6 +1013,14 @@ private fun SettingsGroup(
                 val ctx = LocalContext.current
                 val on = remember { ctx.getSharedPreferences("adblock", android.content.Context.MODE_PRIVATE).getBoolean("enabled", false) }
                 SwitchRow("Block ads", if (on) "With the lists chosen in Wrappli's Ad blocking" else "Ad blocking is off in Wrappli: turn it on in its menu, Ad blocking", s.blockAds) { s.blockAds = it; changed("blockAds") }
+            }
+            SectionLabel("Dangerous sites")
+            Gated(g, "safeBrowsing", "Google Safe Browsing") {
+                SwitchRow(
+                    "Google Safe Browsing",
+                    "Warns before sites known to be dangerous. The addresses you visit are checked with Google. Needs Google Play services on the phone.",
+                    s.safeBrowsing,
+                ) { s.safeBrowsing = it; changed("safeBrowsing") }
             }
             SectionLabel("Connections")
             PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }

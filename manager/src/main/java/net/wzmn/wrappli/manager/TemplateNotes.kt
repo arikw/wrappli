@@ -52,6 +52,7 @@ object TemplateNotes {
         Note(38, "Notifications of an app whose icon has a white, black or grey background are marked with the logo's own color."),
         Note(39, "Choosing \"approximate\" in Android's location prompt now gives the site an approximate location; before, it counted as a refusal."),
         Note(40, "A site icon that changes with dark mode (Stack Overflow's) is read in its light version: it had come out as a blank white icon."),
+        Note(41, "Google Safe Browsing can be turned on per app (Settings → Privacy): a warning before dangerous sites, on phones with Google Play services. Off unless you turn it on."),
     )
 
     val latest: Int get() = all.maxOf { it.number }
