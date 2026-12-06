@@ -207,7 +207,9 @@ open class MainActivity : Activity() {
         }
         setContentView(root)
         useCutout()
-        if (config.fullScreen) fullscreen.setBars(visible = false, keepNavigation = config.keepNavigationBar)
+        // Always, also when not full screen: after full screen was turned off in Wrappli the screen
+        // is made again, and Android keeps the bars hidden for the new one unless told otherwise.
+        fullscreen.setBars(visible = !config.fullScreen, keepNavigation = config.keepNavigationBar)
         find = FindInPage(this, root, ::updateBackCallback)
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
