@@ -3,4 +3,5 @@
     <string name="lang_menu">زبان…</string>
     <string name="lang_title">زبان</string>
     <string name="lang_system">مانند گوشی</string>
+    <string name="lang_note_44">هر برنامه می‌تواند زبان خودش را داشته باشد (تنظیمات ← ظاهر ← زبان)، جدا از زبان گوشی.</string>
 </resources>

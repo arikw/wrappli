@@ -3,4 +3,5 @@
     <string name="lang_menu">שפה…</string>
     <string name="lang_title">שפה</string>
     <string name="lang_system">כמו בטלפון</string>
+    <string name="lang_note_44">לכל אפליקציה יכולה להיות שפה משלה (הגדרות ← מראה ← שפה), בלי קשר לשפת הטלפון.</string>
 </resources>

@@ -3,4 +3,5 @@
     <string name="lang_menu">言語…</string>
     <string name="lang_title">言語</string>
     <string name="lang_system">スマートフォンと同じ</string>
+    <string name="lang_note_44">アプリごとにスマートフォンとは別の言語を設定できます（設定 → 外観 → 言語）。</string>
 </resources>

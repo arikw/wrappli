@@ -3,4 +3,5 @@
     <string name="lang_menu">Мова…</string>
     <string name="lang_title">Мова</string>
     <string name="lang_system">Як на телефоні</string>
+    <string name="lang_note_44">Кожен застосунок може мати власну мову (Налаштування → Вигляд → Мова), незалежно від телефона.</string>
 </resources>

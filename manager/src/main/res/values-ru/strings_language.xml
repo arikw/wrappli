@@ -3,4 +3,5 @@
     <string name="lang_menu">Язык…</string>
     <string name="lang_title">Язык</string>
     <string name="lang_system">Как на телефоне</string>
+    <string name="lang_note_44">У каждого приложения может быть свой язык (Настройки → Оформление → Язык), независимо от телефона.</string>
 </resources>

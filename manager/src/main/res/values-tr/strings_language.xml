@@ -3,4 +3,5 @@
     <string name="lang_menu">Dil…</string>
     <string name="lang_title">Dil</string>
     <string name="lang_system">Telefondaki gibi</string>
+    <string name="lang_note_44">Her uygulamanın telefondan ayrı kendi dili olabilir (Ayarlar → Görünüm → Dil).</string>
 </resources>

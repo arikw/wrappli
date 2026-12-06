@@ -3,4 +3,5 @@
     <string name="lang_menu">Language…</string>
     <string name="lang_title">Language</string>
     <string name="lang_system">Like the phone</string>
+    <string name="lang_note_44">Each app can have its own language (Settings → Appearance → Language), apart from the phone\'s.</string>
 </resources>

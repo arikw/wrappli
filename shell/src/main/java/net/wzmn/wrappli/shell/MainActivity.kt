@@ -105,10 +105,14 @@ open class MainActivity : Activity() {
     // has none the system handles back (closing the app, with the predictive-back animation).
     private var backCallback: OnBackInvokedCallback? = null
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLanguage.wrap(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLock.install(application)
         config = ShellConfig.load(this)
+        // A new language from Wrappli: Android makes the screen again in it (Android 13+).
+        AppLanguage.apply(this, config)
         Appearance.applyTheme(this, config)
         title = config.name
         actions = SiteActions(applicationContext)

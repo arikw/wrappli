@@ -3,4 +3,5 @@
     <string name="lang_menu">Taal…</string>
     <string name="lang_title">Taal</string>
     <string name="lang_system">Zoals de telefoon</string>
+    <string name="lang_note_44">Elke app kan een eigen taal hebben (Instellingen → Weergave → Taal), los van de telefoon.</string>
 </resources>

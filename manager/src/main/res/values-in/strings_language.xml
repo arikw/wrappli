@@ -3,4 +3,5 @@
     <string name="lang_menu">Bahasa…</string>
     <string name="lang_title">Bahasa</string>
     <string name="lang_system">Seperti ponsel</string>
+    <string name="lang_note_44">Setiap aplikasi dapat memiliki bahasanya sendiri (Setelan → Tampilan → Bahasa), terpisah dari ponsel.</string>
 </resources>

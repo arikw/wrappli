@@ -3,4 +3,5 @@
     <string name="lang_menu">Langue…</string>
     <string name="lang_title">Langue</string>
     <string name="lang_system">Comme le téléphone</string>
+    <string name="lang_note_44">Chaque application peut avoir sa propre langue (Paramètres → Apparence → Langue), indépendamment du téléphone.</string>
 </resources>

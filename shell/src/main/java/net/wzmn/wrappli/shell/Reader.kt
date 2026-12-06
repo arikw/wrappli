@@ -53,6 +53,8 @@ class ReaderActivity : Activity() {
     private lateinit var web: WebView
     private val prefs by lazy { getSharedPreferences("wrappli", MODE_PRIVATE) }
 
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(AppLanguage.wrap(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLock.install(application)

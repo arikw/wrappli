@@ -87,6 +87,7 @@ object AppFactory {
         "keepNavigationBar" to record.keepNavigationBar,
         "appLock" to record.appLock,
         "appLockAfter" to record.appLockAfter,
+        "language" to record.language,
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,

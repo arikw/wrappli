@@ -927,6 +927,7 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
     SettingsPage.LOOK -> listOfNotNull(
         screenLabel(screenOf(s)),
         stringResource(R.string.main_summary_theme, themeLabel(s.theme).lowercase()),
+        if (s.language.isNotEmpty()) LanguageSetting.name(s.language) else null,
         if (s.darkenSites) stringResource(R.string.main_summary_darkens) else null,
     ).joinToString(" · ")
     SettingsPage.MEDIA -> listOf(
@@ -999,6 +1000,15 @@ private fun SettingsGroup(
             }
             color?.invoke()
             Gated(g, "theme", stringResource(R.string.main_theme)) { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
+            Gated(g, "language", stringResource(R.string.lang_title)) {
+                var open by remember { mutableStateOf(false) }
+                if (open) LanguageDialog(s.language, onChoose = { s.language = it; changed("language") }) { open = false }
+                Column(Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 8.dp)) {
+                    Text(stringResource(R.string.lang_title), style = MaterialTheme.typography.bodyLarge)
+                    Text(if (s.language.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(s.language),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Gated(g, "darkenSites", stringResource(R.string.main_darken_sites)) {
                 SwitchRow(stringResource(R.string.main_darken_sites), stringResource(R.string.main_darken_sites_desc), s.darkenSites) { s.darkenSites = it; changed("darkenSites") }
             }
@@ -1622,13 +1632,19 @@ private fun IconSizeSlider(value: Float, onChange: (Float) -> Unit, onPreview: (
 @Composable
 private fun LanguageDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val now = remember { LanguageSetting.current(context) }
-    fun choose(tag: String) {
-        onDismiss()
-        if (tag == now) return
+    LanguageDialog(remember { LanguageSetting.current(context) }, onChoose = { tag ->
         LanguageSetting.set(context, tag)
         // Android 13+ makes the screens again by itself.
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) (context as? android.app.Activity)?.recreate()
+    }, onDismiss)
+}
+
+/** A language: "" (like the phone) or one of [LanguageSetting.TAGS]; [onChoose] only on a change. */
+@Composable
+private fun LanguageDialog(now: String, onChoose: (String) -> Unit, onDismiss: () -> Unit) {
+    fun choose(tag: String) {
+        onDismiss()
+        if (tag != now) onChoose(tag)
     }
     AlertDialog(
         onDismissRequest = onDismiss,

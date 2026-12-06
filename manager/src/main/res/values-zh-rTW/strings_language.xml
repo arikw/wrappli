@@ -3,4 +3,5 @@
     <string name="lang_menu">語言…</string>
     <string name="lang_title">語言</string>
     <string name="lang_system">跟隨手機</string>
+    <string name="lang_note_44">每個應用程式都能使用與手機不同的語言（設定 → 外觀 → 語言）。</string>
 </resources>

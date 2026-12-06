@@ -50,6 +50,8 @@ data class ShellConfig(
     val appLock: Boolean = false,
     /** Seconds away from the app before it locks again; 0 = as soon as it is left. */
     val appLockAfter: Int = 0,
+    /** The app's language chosen in Wrappli ([AppLanguage]); "" = like the phone. */
+    val language: String = "",
     /** Google Safe Browsing in the app's pages (it checks addresses with Google; needs Google Play services). */
     val safeBrowsing: Boolean = false,
     /** Other kinds of links the app opens, and the site address each one goes to. */
@@ -112,7 +114,7 @@ data class ShellConfig(
             "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
-            "fullScreen", "safeBrowsing", "keepNavigationBar", "appLock", "appLockAfter",
+            "fullScreen", "safeBrowsing", "keepNavigationBar", "appLock", "appLockAfter", "language",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -195,6 +197,7 @@ data class ShellConfig(
                 keepNavigationBar = json["keepNavigationBar"] == true,
                 appLock = json["appLock"] == true,
                 appLockAfter = (json["appLockAfter"] as? Number)?.toInt() ?: 0,
+                language = json["language"] as? String ?: "",
                 showAddress = json["showAddress"] as? Boolean,
                 // A value this version does not know (from a newer Wrappli): as if unset.
                 pullAction = (json["pullAction"] as? String)?.takeIf { it in listOf(PULL_REFRESH, PULL_READER, PULL_NONE) },

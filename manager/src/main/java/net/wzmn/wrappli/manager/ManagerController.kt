@@ -53,6 +53,7 @@ interface AppSettingsState {
     var keepNavigationBar: Boolean
     var appLock: Boolean
     var appLockAfter: Int
+    var language: String
     var blockedPermissions: Set<String>
     var userAgentMode: String
     var userAgentCustom: String
@@ -109,6 +110,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var keepNavigationBar by mutableStateOf(false)
     override var appLock by mutableStateOf(false)
     override var appLockAfter by mutableStateOf(0)
+    override var language by mutableStateOf("")
     override var blockedPermissions by mutableStateOf(emptySet<String>())
     override var userAgentMode by mutableStateOf(UserAgents.MODE_CHROME)
     override var userAgentCustom by mutableStateOf("")
@@ -151,6 +153,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var keepNavigationBar by mutableStateOf(record.keepNavigationBar)
     override var appLock by mutableStateOf(record.appLock)
     override var appLockAfter by mutableStateOf(record.appLockAfter)
+    override var language by mutableStateOf(record.language)
     override var linkHandlers by mutableStateOf(record.linkHandlers)
     override var extraHosts by mutableStateOf(record.extraHosts)
     // Unknown until the app sends its own earlier choice: shown as the app's default meanwhile,
@@ -469,6 +472,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             keepNavigationBar = d.keepNavigationBar,
             appLock = d.appLock,
             appLockAfter = d.appLockAfter,
+            language = d.language,
             blockedPermissions = d.blockedPermissions,
             userAgentMode = if (d.userAgentMode == UserAgents.MODE_CUSTOM && d.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else d.userAgentMode,
             userAgentCustom = d.userAgentCustom.trim().takeIf { d.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
@@ -784,6 +788,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             keepNavigationBar = e.keepNavigationBar,
             appLock = e.appLock,
             appLockAfter = e.appLockAfter,
+            language = e.language,
             userAgentCustom = e.userAgentCustom.trim().takeIf { e.userAgentMode == UserAgents.MODE_CUSTOM && it.isNotEmpty() },
             headerShown = if ("headerShown" in e.touched || r.headerShown != null || e.isNewCopy) e.headerShown else null,
             showAddress = if ("showAddress" in e.touched || r.showAddress != null || e.isNewCopy) e.showAddress else null,
@@ -870,6 +875,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             keepNavigationBar = e.keepNavigationBar,
             appLock = e.appLock,
             appLockAfter = e.appLockAfter,
+            language = e.language,
             blockedPermissions = e.blockedPermissions,
             desktop = e.desktop,
             userAgentMode = if (e.userAgentMode == UserAgents.MODE_CUSTOM && e.userAgentCustom.isBlank()) r.userAgentMode else e.userAgentMode,

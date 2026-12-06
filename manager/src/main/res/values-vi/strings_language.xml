@@ -3,4 +3,5 @@
     <string name="lang_menu">Ngôn ngữ…</string>
     <string name="lang_title">Ngôn ngữ</string>
     <string name="lang_system">Giống điện thoại</string>
+    <string name="lang_note_44">Mỗi ứng dụng có thể có ngôn ngữ riêng (Cài đặt → Giao diện → Ngôn ngữ), khác với điện thoại.</string>
 </resources>
