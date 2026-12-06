@@ -26,6 +26,17 @@ class LinkDomainsTest {
         assertEquals(listOf("t.me", "telegram.me"), LinkDomains.confirmed("web.telegram.org", c) { files[it] })
     }
 
+    @Test fun fileServerWithoutFrontPageIsNotAnAddress() {
+        val linkedin = file("com.linkedin.android")
+        val files = mapOf(
+            "https://www.linkedin.com/.well-known/assetlinks.json" to linkedin,
+            "https://dms.licdn.com/.well-known/assetlinks.json" to linkedin,
+            "https://lnkd.in/.well-known/assetlinks.json" to linkedin,
+        )
+        val pages = setOf("lnkd.in")
+        assertEquals(listOf("lnkd.in"), LinkDomains.confirmed("www.linkedin.com", listOf("dms.licdn.com", "lnkd.in"), { it in pages }) { files[it] })
+    }
+
     @Test fun sharingOneAppIsNotEnough() {
         val site = LinkDomains.parse(file("a.app", "b.app"))
         assertFalse(LinkDomains.confirms("a.com", site, LinkDomains.parse(file("a.app"))))

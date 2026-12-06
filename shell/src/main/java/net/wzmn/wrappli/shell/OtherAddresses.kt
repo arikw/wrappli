@@ -62,7 +62,7 @@ class OtherAddresses(private val context: Context, private val config: ShellConf
         val recent = prefs.all.filter { (k, v) -> k.startsWith(KEY_CHECKED) && v is Long && now - v < RECHECK_MS }.keys.map { it.removePrefix(KEY_CHECKED) }.toSet()
         val candidates = LinkDomains.candidates(siteHost, links, skip = known + recent)
         if (candidates.isNotEmpty()) {
-            val found = LinkDomains.confirmed(siteHost, candidates) { fetch(it, userAgent) }
+            val found = LinkDomains.confirmed(siteHost, candidates, { opensPage(it, userAgent) }) { fetch(it, userAgent) }
             prefs.edit().apply { candidates.forEach { putLong(KEY_CHECKED + it, now) } }.apply()
             Log.i(TAG, "other addresses: $found of ${candidates.size} checked")
             if (found.isNotEmpty()) {
@@ -138,6 +138,21 @@ class OtherAddresses(private val context: Context, private val config: ShellConf
         }
     } catch (_: Exception) {
         null
+    }
+
+    /** The host's front page answers with a page (2xx after redirects, still https). */
+    private fun opensPage(host: String, userAgent: String): Boolean = try {
+        val conn = URL("https://$host/").openConnection() as HttpURLConnection
+        conn.connectTimeout = 5_000
+        conn.readTimeout = 5_000
+        conn.setRequestProperty("User-Agent", userAgent)
+        conn.setRequestProperty("Accept", "text/html")
+        conn.setRequestProperty("Sec-Fetch-Mode", "navigate")
+        conn.setRequestProperty("Sec-Fetch-Dest", "document")
+        conn.setRequestProperty("Sec-Fetch-Site", "none")
+        try { conn.responseCode in 200..299 && conn.url.protocol.equals("https", true) } finally { conn.disconnect() }
+    } catch (_: Exception) {
+        false
     }
 
     private companion object {

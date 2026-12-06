@@ -154,7 +154,7 @@ object SiteFetcher {
             val files = (LinkDomains.siteFileHosts(siteHost) + candidates).associateWith { h ->
                 pool.submit<String?> { assetLinks(LinkDomains.assetLinksUrl(h), ua) }
             }
-            val found = LinkDomains.confirmed(siteHost, candidates) { url ->
+            val found = LinkDomains.confirmed(siteHost, candidates, { opensPage(it, ua) }) { url ->
                 val host = android.net.Uri.parse(url).host
                 runCatching { files[host]?.get(6, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
             }
@@ -163,6 +163,21 @@ object SiteFetcher {
         } finally {
             pool.shutdownNow()
         }
+    }
+
+    /** The host's front page answers with a page (2xx after redirects, still https): not a bare file server. */
+    private fun opensPage(host: String, userAgent: String): Boolean = try {
+        val conn = URL("https://$host/").openConnection() as HttpURLConnection
+        conn.connectTimeout = 5_000
+        conn.readTimeout = 5_000
+        conn.setRequestProperty("User-Agent", userAgent)
+        conn.setRequestProperty("Accept", "text/html")
+        conn.setRequestProperty("Sec-Fetch-Mode", "navigate")
+        conn.setRequestProperty("Sec-Fetch-Dest", "document")
+        conn.setRequestProperty("Sec-Fetch-Site", "none")
+        try { conn.responseCode in 200..299 && conn.url.protocol.equals("https", true) } finally { conn.disconnect() }
+    } catch (_: Exception) {
+        false
     }
 
     /** A domain's assetlinks.json as a browser asks for it; no redirects (Android's own check follows none). */

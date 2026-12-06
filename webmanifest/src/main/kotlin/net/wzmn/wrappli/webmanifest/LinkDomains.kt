@@ -88,11 +88,17 @@ object LinkDomains {
     /**
      * The whole check: [fetch] reads a file (null when there is none). Returns the confirmed hosts
      * among [candidates], in their order.
+     *
+     * [opensPage] says whether the host's front page (`https://host/`) answers with a page, after
+     * any redirect. A site's file server carries the same file (LinkedIn's dms.licdn.com, of its
+     * images and files) but has no front page ("not found"), and its links are never pages to
+     * open in the app; another address of the site shows a page or sends to the site (t.me →
+     * telegram.org, lnkd.in → linkedin.com).
      */
-    fun confirmed(siteHost: String, candidates: List<String>, fetch: (String) -> String?): List<String> {
+    fun confirmed(siteHost: String, candidates: List<String>, opensPage: (String) -> Boolean = { true }, fetch: (String) -> String?): List<String> {
         if (candidates.isEmpty()) return emptyList()
         val site = siteFileHosts(siteHost).asSequence().map { h -> fetch(assetLinksUrl(h))?.let(::parse) ?: NONE }.firstOrNull { !it.isEmpty } ?: NONE
-        return candidates.filter { c -> confirms(siteHost, site, fetch(assetLinksUrl(c))?.let(::parse) ?: NONE) }
+        return candidates.filter { c -> confirms(siteHost, site, fetch(assetLinksUrl(c))?.let(::parse) ?: NONE) && opensPage(c) }
     }
 
     /**
