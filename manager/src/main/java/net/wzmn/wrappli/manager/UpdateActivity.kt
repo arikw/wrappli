@@ -25,6 +25,8 @@ import androidx.lifecycle.lifecycleScope
  * installs, then opens the app again on the page it was showing.
  */
 class UpdateActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(LanguageSetting.wrap(base))
+
     companion object {
         const val EXTRA_PKG = "net.wzmn.wrappli.extra.PKG"
         const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"

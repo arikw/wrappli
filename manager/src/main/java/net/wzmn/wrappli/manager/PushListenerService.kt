@@ -183,6 +183,8 @@ class PushBootReceiver : BroadcastReceiver() {
  * for the answer; its subscription goes on right after.
  */
 class PushSetupActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(LanguageSetting.wrap(base))
+
     private var step by mutableStateOf(Step.ASK)
 
     private enum class Step { ASK, BATTERY_REFUSED }

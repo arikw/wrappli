@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_menu">Langue…</string>
+    <string name="lang_title">Langue</string>
+    <string name="lang_system">Comme le téléphone</string>
+</resources>

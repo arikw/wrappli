@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_menu">言語…</string>
+    <string name="lang_title">言語</string>
+    <string name="lang_system">スマートフォンと同じ</string>
+</resources>

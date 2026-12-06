@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_menu">שפה…</string>
+    <string name="lang_title">שפה</string>
+    <string name="lang_system">כמו בטלפון</string>
+</resources>

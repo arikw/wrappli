@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_menu">اللغة…</string>
+    <string name="lang_title">اللغة</string>
+    <string name="lang_system">مثل الهاتف</string>
+</resources>

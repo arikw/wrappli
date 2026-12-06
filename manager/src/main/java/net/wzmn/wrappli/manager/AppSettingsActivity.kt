@@ -26,6 +26,8 @@ import androidx.lifecycle.lifecycleScope
  * and installed, and the app opens again.
  */
 class AppSettingsActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(LanguageSetting.wrap(base))
+
     companion object {
         const val EXTRA_PKG = "net.wzmn.wrappli.extra.PKG"
         const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"

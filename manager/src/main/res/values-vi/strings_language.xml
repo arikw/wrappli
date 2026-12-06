@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_menu">Ngôn ngữ…</string>
+    <string name="lang_title">Ngôn ngữ</string>
+    <string name="lang_system">Giống điện thoại</string>
+</resources>

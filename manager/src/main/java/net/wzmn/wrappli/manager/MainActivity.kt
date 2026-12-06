@@ -107,6 +107,8 @@ import net.wzmn.wrappli.webmanifest.CssColor
 import net.wzmn.wrappli.webmanifest.LinkHandler
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(LanguageSetting.wrap(base))
+
     companion object {
         /** From an app's "Manage in Wrappli": open its edit screen. */
         const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
@@ -281,6 +283,8 @@ private fun HomeScreen(c: ManagerController) {
                         var menu by remember { mutableStateOf(false) }
                         var themeDialog by remember { mutableStateOf(false) }
                         if (themeDialog) ThemeDialog { themeDialog = false }
+                        var languageDialog by remember { mutableStateOf(false) }
+                        if (languageDialog) LanguageDialog { languageDialog = false }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -294,6 +298,8 @@ private fun HomeScreen(c: ManagerController) {
                                     onClick = { menu = false; c.showAdBlock = true })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_theme)) }, leadingIcon = { Icon(UiIcons.Theme, null) },
                                     onClick = { menu = false; themeDialog = true })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.lang_menu)) }, leadingIcon = { Icon(UiIcons.Language, null) },
+                                    onClick = { menu = false; languageDialog = true })
                                 if (c.apps.size > 1) DropdownMenuItem(text = { Text(stringResource(R.string.main_reorder_apps)) }, leadingIcon = { Icon(UiIcons.DragHandle, null) },
                                     onClick = { menu = false; arranging = true })
                             }
@@ -1610,6 +1616,38 @@ private fun IconSizeSlider(value: Float, onChange: (Float) -> Unit, onPreview: (
             onValueChange = { onChange(it); onPreview() }, onValueChangeFinished = onPreview,
         )
     }
+}
+
+/** Wrappli's language: like the phone, or one it is translated into ([LanguageSetting]). */
+@Composable
+private fun LanguageDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val now = remember { LanguageSetting.current(context) }
+    fun choose(tag: String) {
+        onDismiss()
+        if (tag == now) return
+        LanguageSetting.set(context, tag)
+        // Android 13+ makes the screens again by itself.
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) (context as? android.app.Activity)?.recreate()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.lang_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for ((v, label) in listOf("" to stringResource(R.string.lang_system)) + LanguageSetting.TAGS.map { it to LanguageSetting.name(it) }) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { choose(v) }.heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = now == v, onClick = { choose(v) })
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.main_close)) } },
+    )
 }
 
 /** Wrappli's look: like the phone, light or dark. */

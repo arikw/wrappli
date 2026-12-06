@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang_menu">語言…</string>
+    <string name="lang_title">語言</string>
+    <string name="lang_system">跟隨手機</string>
+</resources>
