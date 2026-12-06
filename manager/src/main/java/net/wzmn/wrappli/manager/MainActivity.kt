@@ -934,6 +934,7 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
             if (blocked.isEmpty()) stringResource(R.string.main_summary_privacy_default) else stringResource(R.string.main_summary_blocked, blocked.joinToString(", ")),
             if (s.blockAds) stringResource(R.string.main_summary_blocks_ads) else null,
             if (s.safeBrowsing) stringResource(R.string.main_summary_safe_browsing) else null,
+            if (s.appLock) stringResource(R.string.lock_summary) else null,
             if (s.plainHttp != PlainHttp.OFF) stringResource(R.string.main_summary_allows_http) else null,
         ).joinToString(" · ")
     }
@@ -1044,6 +1045,17 @@ private fun SettingsGroup(
                     stringResource(R.string.main_safe_browsing_desc),
                     s.safeBrowsing,
                 ) { s.safeBrowsing = it; changed("safeBrowsing") }
+            }
+            SectionLabel(stringResource(R.string.lock_section))
+            Gated(g, "appLock", stringResource(R.string.lock_switch)) {
+                val ctx = LocalContext.current
+                val secure = remember { ctx.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true }
+                SwitchRow(
+                    stringResource(R.string.lock_switch),
+                    stringResource(if (secure) R.string.lock_switch_desc else R.string.lock_no_screen_lock),
+                    s.appLock,
+                ) { s.appLock = it; changed("appLock") }
+                if (s.appLock) AppLockAfterChoice(s.appLockAfter) { s.appLockAfter = it; changed("appLockAfter") }
             }
             SectionLabel(stringResource(R.string.main_connections))
             PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
@@ -1793,6 +1805,20 @@ private fun PlainHttpChoice(value: String, onChange: (String) -> Unit) {
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((v, label) in listOf(PlainHttp.OFF to stringResource(R.string.main_http_blocked), PlainHttp.LOCAL to stringResource(R.string.main_http_local), PlainHttp.ALL to stringResource(R.string.main_http_all))) {
+                FilterChip(selected = value == v, onClick = { onChange(v) }, label = { Text(label) })
+            }
+        }
+    }
+}
+
+/** App lock: how long the app may be left before it asks again. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppLockAfterChoice(value: Int, onChange: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.lock_after_title), style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((v, label) in listOf(0 to stringResource(R.string.lock_after_now), 60 to stringResource(R.string.lock_after_1m), 300 to stringResource(R.string.lock_after_5m))) {
                 FilterChip(selected = value == v, onClick = { onChange(v) }, label = { Text(label) })
             }
         }

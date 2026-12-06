@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Title of Android's fingerprint / screen lock prompt; %1$s is the app's name -->
+    <string name="lock_prompt_title">Unlock %1$s</string>
+    <!-- Button on the cover of a locked app -->
+    <string name="lock_unlock">Unlock</string>
+</resources>

@@ -107,6 +107,7 @@ open class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLock.install(application)
         config = ShellConfig.load(this)
         Appearance.applyTheme(this, config)
         title = config.name
@@ -536,9 +537,11 @@ open class MainActivity : Activity() {
         val intent = params.createIntent().addCategory(Intent.CATEGORY_OPENABLE)
         if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         return try {
+            AppLock.expectReturn()
             @Suppress("DEPRECATION") startActivityForResult(intent, REQUEST_FILES)
             true
         } catch (_: ActivityNotFoundException) {
+            AppLock.expectReturn(false)
             fileCallback = null
             Toast.makeText(this, R.string.no_file_picker, Toast.LENGTH_SHORT).show()
             false
@@ -876,6 +879,7 @@ open class MainActivity : Activity() {
 
     @Deprecated("Used only below Android 13")
     override fun onBackPressed() {
+        if (AppLock.isCovered(this)) { moveTaskToBack(true); return }
         if (fullscreen.isOn || findOpen || popups.isOpen || web.canGoBack()) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
 

@@ -18,7 +18,7 @@ object SettingVersions {
         "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
         "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
         "backgroundPlay", "pictureInPicture", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
-        "fullScreen", "safeBrowsing", "keepNavigationBar",
+        "fullScreen", "safeBrowsing", "keepNavigationBar", "appLock", "appLockAfter",
     )
 
     /** What the app keeps itself (site permissions, certificates, text size) is shown in Wrappli. */
@@ -29,7 +29,7 @@ object SettingVersions {
 
     /** Since which note: settings (and features) newer than [LIVE]. */
     val SINCE = mapOf(
-        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22, "fullScreen" to 37, "safeBrowsing" to 41, "keepNavigationBar" to 42,
+        "headerShown" to 20, "showAddress" to 20, "pullAction" to 20, "blockAds" to 20, "pullKind" to 22, "fullScreen" to 37, "safeBrowsing" to 41, "keepNavigationBar" to 42, "appLock" to 43, "appLockAfter" to 43,
         SITE_DATA to 21, SET_PERMISSION to 24,
     )
 

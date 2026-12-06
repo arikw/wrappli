@@ -85,6 +85,8 @@ object AppFactory {
         "fullScreen" to record.fullScreen,
         "safeBrowsing" to record.safeBrowsing,
         "keepNavigationBar" to record.keepNavigationBar,
+        "appLock" to record.appLock,
+        "appLockAfter" to record.appLockAfter,
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,

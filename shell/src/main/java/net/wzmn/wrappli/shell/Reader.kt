@@ -55,6 +55,7 @@ class ReaderActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLock.install(application)
         val a = article
         val url = intent.getStringExtra(EXTRA_URL)
         if (a == null || url == null) { finish(); return }

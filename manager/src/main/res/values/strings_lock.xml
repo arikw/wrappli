@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">App lock</string>
+    <string name="lock_switch">Lock this app</string>
+    <string name="lock_switch_desc">Opens only after your fingerprint, face or screen lock. Its preview is hidden in recent apps.</string>
+    <string name="lock_no_screen_lock">Set a screen lock on the phone first: without one, the app cannot be locked.</string>
+    <string name="lock_after_title">Lock again after leaving the app</string>
+    <string name="lock_after_now">Right away</string>
+    <string name="lock_after_1m">After 1 minute</string>
+    <string name="lock_after_5m">After 5 minutes</string>
+    <!-- Shown in the list of an app's privacy settings, among others joined with " · " -->
+    <string name="lock_summary">Locked</string>
+    <string name="lock_note_43">App lock (Settings → Privacy): an app can ask for your fingerprint, face or screen lock before it opens, and hide its preview in recent apps.</string>
+</resources>
