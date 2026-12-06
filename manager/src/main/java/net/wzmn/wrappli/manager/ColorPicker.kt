@@ -1,6 +1,7 @@
 package net.wzmn.wrappli.manager
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -80,11 +81,11 @@ fun ColorField(label: String, hex: String, onChange: (String) -> Unit, suggestio
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 16.dp))
         if (color == null || CssColor.isTransparent(color)) {
-            Text(if (color == null) "Automatic" else "Transparent", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (color == null) R.string.scr_color_automatic else R.string.scr_color_transparent), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))
         }
         if (onReset != null) {
-            IconButton(onClick = onReset) { Icon(UiIcons.Undo, contentDescription = "Back to the site's color", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = onReset) { Icon(UiIcons.Undo, contentDescription = stringResource(R.string.scr_color_back_to_site), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Swatch(color, 28)
         Spacer(Modifier.width(12.dp))
@@ -140,6 +141,7 @@ private fun SwatchRow(content: @Composable () -> Unit) {
 /** A swatch for "transparent": a grey and white checkerboard. */
 @Composable
 private fun TransparentSwatch(size: Int, selected: Boolean, onClick: () -> Unit) {
+    val description = stringResource(R.string.scr_color_transparent)
     Box(
         Modifier.size(size.dp).clip(CircleShape)
             .drawBehind {
@@ -150,7 +152,7 @@ private fun TransparentSwatch(size: Int, selected: Boolean, onClick: () -> Unit)
                 }
             }
             .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
-            .semantics { contentDescription = "Transparent" }
+            .semantics { contentDescription = description }
             .clickable(onClick = onClick),
     )
 }
@@ -197,8 +199,8 @@ private fun ColorPickerDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         title = { Text(title) },
-        confirmButton = { TextButton(onClick = { if (blend != null && !none) blend.onPick(mode); onPick(if (clear) CssColor.TRANSPARENT else if (none) null else current) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { if (blend != null && !none) blend.onPick(mode); onPick(if (clear) CssColor.TRANSPARENT else if (none) null else current) }) { Text(stringResource(R.string.scr_ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.scr_cancel)) } },
         text = {
             // Before and after stay in sight; only the controls below them scroll.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,8 +210,8 @@ private fun ColorPickerDialog(
                     val before = blend.preview(initial, blend.initial)
                     val now = blend.preview(if (none) null else current, mode)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        BlendShown(before, initial, "Before") { if (initial == null) none = true else set(initial); mode = blend.initial }
-                        BlendShown(now, if (none) null else current, "New", null)
+                        BlendShown(before, initial, stringResource(R.string.scr_color_before)) { if (initial == null) none = true else set(initial); mode = blend.initial }
+                        BlendShown(now, if (none) null else current, stringResource(R.string.scr_color_new), null)
                     }
                 }
                 // The icon itself on the color, before and now, so the choice is made by eye.
@@ -238,8 +240,8 @@ private fun ColorPickerDialog(
                             Text(caption, style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                    Shown(initial, "Before") { initial?.let(::set) }
-                    Shown(if (none) null else current, "New", null)
+                    Shown(initial, stringResource(R.string.scr_color_before)) { initial?.let(::set) }
+                    Shown(if (none) null else current, stringResource(R.string.scr_color_new), null)
                 }
                 // Before / after. Tapping "Before" goes back to the color the dialog opened with.
                 else Row(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))) {
@@ -248,16 +250,16 @@ private fun ColorPickerDialog(
                             .background(initial?.takeUnless(CssColor::isTransparent)?.let { Color(it or 0xff000000.toInt()) } ?: Color.Transparent)
                             .clickable { if (initial == null) none = true else if (CssColor.isTransparent(initial)) { clear = true; hexText = "transparent" } else set(initial) },
                         contentAlignment = Alignment.Center,
-                    ) { Text("Before", color = labelColor(initial?.takeUnless(CssColor::isTransparent)), style = MaterialTheme.typography.labelMedium) }
+                    ) { Text(stringResource(R.string.scr_color_before), color = labelColor(initial?.takeUnless(CssColor::isTransparent)), style = MaterialTheme.typography.labelMedium) }
                     Box(
                         Modifier.weight(1f).fillMaxHeight().background(if (none || clear) Color.Transparent else Color(current)),
                         contentAlignment = Alignment.Center,
-                    ) { Text(if (clear) "Transparent" else if (!none) "New" else if (allowNone) "None" else "Automatic", color = labelColor(if (none || clear) null else current), style = MaterialTheme.typography.labelMedium) }
+                    ) { Text(stringResource(if (clear) R.string.scr_color_transparent else if (!none) R.string.scr_color_new else if (allowNone) R.string.scr_color_none else R.string.scr_color_automatic), color = labelColor(if (none || clear) null else current), style = MaterialTheme.typography.labelMedium) }
                 }
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (blend != null) {
-                    Text("How it blends", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.scr_color_how_blends), style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((key, label) in blend.modes) androidx.compose.material3.FilterChip(
                             selected = IconTintMode.base(mode) == key,
@@ -270,7 +272,7 @@ private fun ColorPickerDialog(
                     }
                     Text(blend.modes.firstOrNull { it.first == IconTintMode.base(mode) }?.second?.second.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     IconTintMode.kept(mode)?.let { kept ->
-                        Text("Color to keep (the image's colors, most used first)", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.scr_color_keep_title), style = MaterialTheme.typography.labelMedium)
                         SwatchRow {
                             val choices = (blend.keepColors.map { it or 0xff000000.toInt() } + kept).distinct()
                             for (c in choices) Swatch(c, 28, selected = (c and 0xffffff) == (kept and 0xffffff)) { mode = IconTintMode.keep(c) }
@@ -279,23 +281,23 @@ private fun ColorPickerDialog(
                         OutlinedTextField(
                             value = keepText,
                             onValueChange = { t -> keepText = t; CssColor.parse(t)?.takeUnless(CssColor::isTransparent)?.let { mode = IconTintMode.keep(it) } },
-                            label = { Text("Color to keep, e.g. #ffffff") },
+                            label = { Text(stringResource(R.string.scr_color_keep_hint)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
 
-                Text("Hue", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.scr_color_hue), style = MaterialTheme.typography.labelMedium)
                 Box(
                     Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(
                         Brush.horizontalGradient((0..6).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it * 60f, 1f, 1f))) }),
                     ),
                 )
                 Slider(value = h, onValueChange = { h = it; picked(); hexText = CssColor.toHex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))) }, valueRange = 0f..360f)
-                Text("Saturation", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.scr_color_saturation), style = MaterialTheme.typography.labelMedium)
                 Slider(value = s, onValueChange = { s = it; picked(); hexText = CssColor.toHex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))) })
-                Text("Brightness", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.scr_color_brightness), style = MaterialTheme.typography.labelMedium)
                 Slider(value = v, onValueChange = { v = it; picked(); hexText = CssColor.toHex(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))) })
 
                 @Composable
@@ -311,21 +313,21 @@ private fun ColorPickerDialog(
                 val opaque = { l: List<Int> -> l.map { it or 0xff000000.toInt() }.distinct() }
                 val fromLogo = opaque(logoColors)
                 val fromSite = opaque(suggestions)
-                Swatches("From the site", fromSite)
-                Swatches("From the icon", fromLogo)
-                Swatches("Opposite colors", opaque(fromLogo.map(Icons::inverse)) - fromLogo.toSet())
-                Swatches(if (fromLogo.isEmpty() && fromSite.isEmpty()) null else "More colors", opaque(listOfNotNull(initial?.takeUnless(CssColor::isTransparent)) + PALETTE) - fromSite.toSet(), withTransparent = allowTransparent)
+                Swatches(stringResource(R.string.scr_color_from_site), fromSite)
+                Swatches(stringResource(R.string.scr_color_from_icon), fromLogo)
+                Swatches(stringResource(R.string.scr_color_opposite), opaque(fromLogo.map(Icons::inverse)) - fromLogo.toSet())
+                Swatches(if (fromLogo.isEmpty() && fromSite.isEmpty()) null else stringResource(R.string.scr_color_more), opaque(listOfNotNull(initial?.takeUnless(CssColor::isTransparent)) + PALETTE) - fromSite.toSet(), withTransparent = allowTransparent)
                 OutlinedTextField(
                     value = hexText,
                     onValueChange = { t -> hexText = t; CssColor.parse(t)?.let { c ->
                         if (CssColor.isTransparent(c)) { if (allowTransparent) { none = false; clear = true } }
                         else { val a = FloatArray(3); android.graphics.Color.colorToHSV(c, a); h = a[0]; s = a[1]; v = a[2]; picked() }
                     } },
-                    label = { Text("Code, e.g. #1a73e8") },
+                    label = { Text(stringResource(R.string.scr_color_code_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (allowNone) TextButton(onClick = { none = true }) { Text("No color") }
+                if (allowNone) TextButton(onClick = { none = true }) { Text(stringResource(R.string.scr_color_no_color)) }
             }
             }
         },
@@ -363,7 +365,7 @@ private fun BlendShown(icon: IconOnColor?, color: Int?, caption: String, onClick
                 else Box(Modifier.matchParentSize().clip(CircleShape).background(Color(color or 0xff000000.toInt())).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
             }
         }
-        Text(if (color == null) "$caption (none)" else caption, style = MaterialTheme.typography.labelMedium)
+        Text(if (color == null) stringResource(R.string.scr_color_caption_none, caption) else caption, style = MaterialTheme.typography.labelMedium)
     }
 }
 

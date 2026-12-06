@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common buttons -->
+    <string name="scr_ok">OK</string>
+    <string name="scr_cancel">Cancel</string>
+
+    <!-- What's new: notes about changes to the apps themselves -->
+    <string name="scr_note_1">Links to other sites open in a window that shows it is loading, can be pulled to refresh, and opens in the browser at once.</string>
+    <string name="scr_note_2">Sites with a certificate the phone does not trust: you can choose to always trust that certificate. Certificate authorities you installed are trusted.</string>
+    <string name="scr_note_3">Videos in full screen can go on in a small floating window, and sound keeps playing with the screen off.</string>
+    <string name="scr_note_4">Sites whose address moves to or from www (yad2.co.il → www.yad2.co.il) are read as the app\'s own site, so their name and icon arrive.</string>
+    <string name="scr_note_5">An app whose address is plain http (a device at home, with unencrypted connections allowed) keeps that address and reads its own name and icon.</string>
+    <string name="scr_note_6">The floating menu button shows on phones set to a right-to-left language (Hebrew, Arabic).</string>
+    <string name="scr_note_7">The floating menu button hides while a video is in full screen.</string>
+    <string name="scr_note_8">Sites can send notifications, also while the app is closed, once you allow them. Wrappli lists them in its Notifications screen.</string>
+    <string name="scr_note_9">Notifications show the app\'s own icon in its colour, not a bell.</string>
+    <string name="scr_note_10">Pinch to zoom works in every app, also on sites that turn it off. \"Text and zoom\" in the menu sets the text size.</string>
+    <string name="scr_note_11">Reader view: on a page with an article, \"Reader view\" in the menu shows the text alone.</string>
+    <string name="scr_note_12">Ads and trackers can be blocked (in Wrappli: Ad blocking). Each app can turn it off for its site in its menu.</string>
+    <string name="scr_note_13">A long press on text selects it, also next to a picture: the picture\'s menu no longer comes up instead.</string>
+    <string name="scr_note_14">Selected text can be searched on the web, and sent to other apps (Translate…), as in the browser.</string>
+    <string name="scr_note_15">Find in page, in the menu: looks for words on the page you are reading, match by match.</string>
+    <string name="scr_note_16">The app reads its site\'s name and icon from its start page only, so other pages\' titles are no longer offered as a new name.</string>
+    <string name="scr_note_17">A site whose certificate is not trusted (a device at home) asks what to do also on the app\'s first page, instead of a black screen: continue this time, or trust that certificate until it expires.</string>
+    <string name="scr_note_18">Certificates you chose to trust are listed under Site permissions in the menu, with when the site last showed each one and whether it now shows a different one; you can stop trusting one there. A trusted certificate is no longer accepted once it expires.</string>
+    <string name="scr_note_19">Most settings changed in Wrappli (address on the same site, colors, theme, darkening, background play, permissions, user agent) reach the app without installing it again; only the name, icon, other kinds of links and unencrypted connections still need a reinstall.</string>
+    <string name="scr_note_20">A Settings screen in each app\'s menu, with its settings in groups. New: what pulling the page down does (refresh, reader view or nothing). The header bar, the address and ad blocking moved there.</string>
+    <string name="scr_note_21">The app\'s Settings also show what you allowed each site and the certificates you trusted (and can forget them), and set text size and zoom.</string>
+    <string name="scr_note_22">The header bar, pulling down (named for what it does: Pull to refresh or Pull for reader view), ad blocking and desktop site are in the app\'s menu as quick on/off switches; Wrappli\'s settings keep the same choice.</string>
+    <string name="scr_note_23">Stop on Wrappli\'s Notifications screen no longer blocks the site: it forgets its permission, so the site can ask again and you choose.</string>
+    <string name="scr_note_24">Wrappli\'s Notifications screen lists every site that asked to send notifications, and can allow, block or forget each one.</string>
+    <string name="scr_note_25">In the window over the app (another site), links that open a new window, such as links to a third site, open in that window; they did nothing before.</string>
+    <string name="scr_note_26">The menu opens over the header bar, with a row of buttons on top (forward, copy link, open in the browser, home page, reload) and a quick button for the app you last shared to. Find in page closes when you go to another page.</string>
+    <string name="scr_note_27">The app looks for its site\'s other addresses (t.me for Telegram) in the site\'s own pages; those whose own file says they belong to the same app are offered in its settings (Links and connections), and once added, their links and the app links they declare (tg:…) open in the app.</string>
+    <string name="scr_note_28">When Wrappli is not on the phone, Settings in the menu says what that means for the app and offers to get Wrappli.</string>
+    <string name="scr_note_29">A link to the app\'s own site (or its other addresses, like t.me) shared to the app asks whether to open it or send it on the site.</string>
+    <string name="scr_note_30">A link opened from another app while the app is open loads its page afresh, so sites that read it only at start (a tg: link in Telegram Web) open the right chat.</string>
+    <string name="scr_note_31">Deep links written without // (tg:resolve?domain=… from t.me\'s button) open like those with it.</string>
+    <string name="scr_note_32">Sharing to a site that takes shares as a file form (Telegram Web) now reaches it: before, the app only opened.</string>
+    <string name="scr_note_33">A share that reaches a site while its page is still starting up is handed to it again until the site takes it (Telegram Web lost shares).</string>
+    <string name="scr_note_34">Videos embedded from another site (an X post, a YouTube player) get the now-playing card and the floating window too.</string>
+    <string name="scr_note_35">Tapping a link meant for another app (tg:, spotify:, whatsapp:…) opens that app; before, nothing happened.</string>
+    <string name="scr_note_36">Long press on a link or picture in the pop-up (another site over the app) shows the same menu as on the app\'s own pages.</string>
+    <string name="scr_note_37">Full screen: the app can cover the whole screen, with Android\'s bars hidden and the floating menu button (Settings → Behavior, or the app\'s menu).</string>
+    <string name="scr_note_38">Notifications of an app whose icon has a white, black or grey background are marked with the logo\'s own color.</string>
+    <string name="scr_note_39">Choosing \"approximate\" in Android\'s location prompt now gives the site an approximate location; before, it counted as a refusal.</string>
+    <string name="scr_note_40">A site icon that changes with dark mode (Stack Overflow\'s) is read in its light version: it had come out as a blank white icon.</string>
+    <string name="scr_note_41">Google Safe Browsing can be turned on per app (Settings → Privacy): a warning before dangerous sites, on phones with Google Play services. Off unless you turn it on.</string>
+    <string name="scr_note_42">A new screen choice, Full screen with navigation bar: only the status bar is hidden, so the back gesture no longer brings Android\'s bars back. Also, other apps on the phone no longer offer Wrappli as their push notification service.</string>
+
+    <!-- Notifications screen -->
+    <string name="scr_notif_title">Notifications</string>
+    <string name="scr_notif_listen">Listen for notifications</string>
+    <string name="scr_notif_battery_warning">Android may stop listening: Wrappli is not allowed to run in the background.</string>
+    <string name="scr_notif_allow">Allow</string>
+    <string name="scr_notif_sites">Sites and their notifications</string>
+    <string name="scr_notif_none">None yet. When a site in one of your apps asks to send notifications, it appears here.</string>
+    <!-- %1$s: how long ago, e.g. "5 minutes ago" -->
+    <string name="scr_notif_state_last">Receiving · last notification %1$s</string>
+    <string name="scr_notif_state_nothing">Receiving · nothing yet</string>
+    <string name="scr_notif_state_allowed">Allowed · not subscribed now</string>
+    <string name="scr_notif_state_blocked">Blocked</string>
+    <string name="scr_notif_stop">Stop</string>
+    <string name="scr_notif_change">Change</string>
+    <string name="scr_notif_footer">Wrappli keeps one connection to Mozilla\'s push server, the one Firefox uses, for all your apps. Each message is encrypted for the app on this phone; the server only passes it on. Turning listening off keeps the apps\' permissions: messages wait on the server for a while and arrive when it is on again.</string>
+    <string name="scr_notif_this_app">this app</string>
+    <!-- %1$s: app or site name -->
+    <string name="scr_notif_dialog_stop_title">Stop notifications from %1$s?</string>
+    <string name="scr_notif_dialog_title">Notifications from %1$s</string>
+    <string name="scr_notif_block">Block</string>
+    <string name="scr_notif_block_what">No notifications, and the site cannot ask again.</string>
+    <string name="scr_notif_allow_what">The site may send notifications again. It subscribes the next time you open the app.</string>
+    <string name="scr_notif_forget">Forget</string>
+    <string name="scr_notif_forget_what_subscribed">No notifications now. The site can ask again, and you choose then.</string>
+    <string name="scr_notif_forget_what">As if it never asked: it can ask again, and you choose then.</string>
+    <string name="scr_notif_stop_what_old">No notifications now. Update the app to choose between blocking and forgetting.</string>
+    <string name="scr_notif_stop_what">No notifications now.</string>
+    <string name="scr_notif_status_off">Off. Sites cannot reach your apps.</string>
+    <string name="scr_notif_status_idle">On. Starts listening when a site is allowed to notify you.</string>
+    <string name="scr_notif_status_connected">On and connected.</string>
+    <string name="scr_notif_status_waiting">On. No connection right now; trying again.</string>
+    <string name="scr_notif_status_connecting">On. Connecting…</string>
+    <string name="scr_notif_just_now">just now</string>
+
+    <!-- Ad blocking screen -->
+    <string name="scr_adblock_title">Ad blocking</string>
+    <string name="scr_adblock_block">Block ads and trackers</string>
+    <string name="scr_adblock_off">Off. In all apps.</string>
+    <string name="scr_adblock_on_pending">On, once the lists are downloaded</string>
+    <string name="scr_adblock_on">On, in all apps</string>
+    <string name="scr_adblock_lists">Lists</string>
+    <string name="scr_adblock_recommended_lists">RethinkDNS\'s recommended lists</string>
+    <plurals name="scr_adblock_lists_from">
+        <item quantity="one">%d list from RethinkDNS</item>
+        <item quantity="other">%d lists from RethinkDNS</item>
+    </plurals>
+    <!-- %1$,d: number of addresses; %2$s: how long ago -->
+    <string name="scr_adblock_updated">%1$,d addresses · updated %2$s</string>
+    <string name="scr_adblock_not_downloaded">Not downloaded yet</string>
+    <string name="scr_adblock_stale">Your choice changed: tap Update now to use it.</string>
+    <string name="scr_adblock_choose_lists">Choose lists…</string>
+    <string name="scr_adblock_update_now">Update now</string>
+    <string name="scr_adblock_footer">The lists are the ones RethinkDNS offers: Wrappli reads RethinkDNS\'s public catalog and downloads each list from its authors. EasyList\'s page rules come along (with its list for your phone\'s language): they hide the empty boxes blocked ads leave, and ads the site serves itself. It does so only when you turn this on, choose lists or tap Update now, never on its own, so update now and then. Apps take a change the next time they open. If a site does not work right, turn blocking off for it in that app\'s menu.</string>
+    <string name="scr_adblock_catalog">RethinkDNS\'s catalog</string>
+    <string name="scr_adblock_preset_recommended">Recommended</string>
+    <string name="scr_adblock_preset_light">Light</string>
+    <string name="scr_adblock_preset_aggressive">Aggressive</string>
+    <string name="scr_adblock_preset_extreme">Extreme</string>
+    <!-- %1$s: preset name; %2$d: number of lists in it -->
+    <string name="scr_adblock_preset_count">%1$s (%2$d)</string>
+    <string name="scr_adblock_group_privacy">Privacy</string>
+    <string name="scr_adblock_group_security">Security</string>
+    <string name="scr_adblock_group_parental">Parental control</string>
+    <string name="scr_adblock_group_other">Other</string>
+    <!-- %1$s: group name; %2$d: how many lists of it are chosen -->
+    <string name="scr_adblock_group_chosen">%1$s · %2$d chosen</string>
+    <string name="scr_adblock_choose_title">Choose lists</string>
+    <string name="scr_adblock_try_again">Try again</string>
+    <string name="scr_adblock_choice_intro">RethinkDNS\'s ready-made choices, or pick lists one by one. More lists block more, and break more sites.</string>
+    <string name="scr_adblock_search">Search lists</string>
+    <plurals name="scr_adblock_use">
+        <item quantity="one">Use %d lists</item>
+        <item quantity="other">Use %d lists</item>
+    </plurals>
+    <plurals name="scr_adblock_use_download">
+        <item quantity="one">Use %d lists and download</item>
+        <item quantity="other">Use %d lists and download</item>
+    </plurals>
+    <string name="scr_adblock_pack_light">light</string>
+    <string name="scr_adblock_pack_aggressive">aggressive</string>
+    <string name="scr_adblock_pack_extreme">extreme</string>
+
+    <!-- Color picker -->
+    <string name="scr_color_automatic">Automatic</string>
+    <string name="scr_color_transparent">Transparent</string>
+    <string name="scr_color_back_to_site">Back to the site\'s color</string>
+    <string name="scr_color_before">Before</string>
+    <string name="scr_color_new">New</string>
+    <string name="scr_color_none">None</string>
+    <string name="scr_color_how_blends">How it blends</string>
+    <string name="scr_color_keep_title">Color to keep (the image\'s colors, most used first)</string>
+    <string name="scr_color_keep_hint">Color to keep, e.g. #ffffff</string>
+    <string name="scr_color_hue">Hue</string>
+    <string name="scr_color_saturation">Saturation</string>
+    <string name="scr_color_brightness">Brightness</string>
+    <string name="scr_color_from_site">From the site</string>
+    <string name="scr_color_from_icon">From the icon</string>
+    <string name="scr_color_opposite">Opposite colors</string>
+    <string name="scr_color_more">More colors</string>
+    <string name="scr_color_code_hint">Code, e.g. #1a73e8</string>
+    <string name="scr_color_no_color">No color</string>
+    <!-- %1$s: "Before" or "New"; shown when no color is chosen -->
+    <string name="scr_color_caption_none">%1$s (none)</string>
+</resources>

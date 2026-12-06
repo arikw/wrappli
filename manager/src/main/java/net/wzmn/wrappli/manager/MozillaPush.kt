@@ -210,8 +210,8 @@ object MozillaPush {
                 val uaid = prefs(ctx).getString("uaid", "") ?: ""
                 val channels = registrations(ctx).filter { it.endpoint != null }.map { it.channelId }
                 ws.send(Json.write(mapOf("messageType" to "hello", "uaid" to uaid, "use_webpush" to true, "channelIDs" to channels, "broadcasts" to emptyMap<String, Any>())))
-                val hello = Json.parseObject(ws.receive(15_000) ?: throw java.io.IOException("closed"))
-                val newUaid = hello["uaid"] as? String ?: throw java.io.IOException("no uaid")
+                val hello = Json.parseObject(ws.receive(15_000) ?: throw java.io.IOException(ctx.getString(R.string.core_push_closed)))
+                val newUaid = hello["uaid"] as? String ?: throw java.io.IOException(ctx.getString(R.string.core_push_no_id))
                 if (uaid.isNotEmpty() && newUaid != uaid) {
                     // The server forgot us: every address is gone. New ones are asked for below; each
                     // app then tells its site ("pushsubscriptionchange").
@@ -229,7 +229,7 @@ object MozillaPush {
                     val text = try { ws.receive(10_000) } catch (_: java.net.SocketTimeoutException) { "" } ?: break
                     val now = System.currentTimeMillis()
                     if (text.isNotEmpty()) expectingSince = 0L
-                    else if (expectingSince != 0L && now - expectingSince > ANSWER_MS) throw java.io.IOException("no answer from the server")
+                    else if (expectingSince != 0L && now - expectingSince > ANSWER_MS) throw java.io.IOException(ctx.getString(R.string.core_push_no_answer))
                     if (now - lastPing > PING_MS) { ws.send("{}"); lastPing = now; if (expectingSince == 0L) expectingSince = now }
                     if (text.isEmpty() || text == "{}") continue
                     handle(ctx, ws, Json.parseObject(text))

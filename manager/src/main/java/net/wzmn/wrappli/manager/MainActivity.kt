@@ -97,6 +97,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -276,41 +279,41 @@ private fun HomeScreen(c: ManagerController) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Wrappli", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.main_app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                         var menu by remember { mutableStateOf(false) }
                         var themeDialog by remember { mutableStateOf(false) }
                         if (themeDialog) ThemeDialog { themeDialog = false }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = "More options") }
+                            IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(text = { Text("Backup…") }, leadingIcon = { Icon(UiIcons.Save, null) },
+                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_backup)) }, leadingIcon = { Icon(UiIcons.Save, null) },
                                     enabled = !c.busy, onClick = { menu = false; startBackup() })
-                                DropdownMenuItem(text = { Text("Restore…") }, leadingIcon = { Icon(UiIcons.Restore, null) },
+                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_restore)) }, leadingIcon = { Icon(UiIcons.Restore, null) },
                                     enabled = !c.busy, onClick = { menu = false; openFrom.launch(arrayOf("*/*")) })
-                                DropdownMenuItem(text = { Text("Notifications…") }, leadingIcon = { Icon(UiIcons.Bell, null) },
+                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_notifications)) }, leadingIcon = { Icon(UiIcons.Bell, null) },
                                     onClick = { menu = false; c.showNotifications = true })
-                                DropdownMenuItem(text = { Text("Ad blocking…") }, leadingIcon = { Icon(UiIcons.Shield, null) },
+                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_ad_blocking)) }, leadingIcon = { Icon(UiIcons.Shield, null) },
                                     onClick = { menu = false; c.showAdBlock = true })
-                                DropdownMenuItem(text = { Text("Theme…") }, leadingIcon = { Icon(UiIcons.Theme, null) },
+                                DropdownMenuItem(text = { Text(stringResource(R.string.main_menu_theme)) }, leadingIcon = { Icon(UiIcons.Theme, null) },
                                     onClick = { menu = false; themeDialog = true })
-                                if (c.apps.size > 1) DropdownMenuItem(text = { Text("Reorder apps") }, leadingIcon = { Icon(UiIcons.DragHandle, null) },
+                                if (c.apps.size > 1) DropdownMenuItem(text = { Text(stringResource(R.string.main_reorder_apps)) }, leadingIcon = { Icon(UiIcons.DragHandle, null) },
                                     onClick = { menu = false; arranging = true })
                             }
                         }
                     }
                     if (showInput) {
-                        Text("Turn a website into its own app. You can also share a link to Wrappli.", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.main_home_intro), style = MaterialTheme.typography.bodyMedium)
                         OutlinedTextField(
-                            value = url, onValueChange = { url = it }, label = { Text("Website address") },
+                            value = url, onValueChange = { url = it }, label = { Text(stringResource(R.string.main_website_address)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().then(if (adding) Modifier.focusRequester(focus) else Modifier),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = !c.busy && url.isNotBlank(), onClick = { c.startDraft(url); url = ""; adding = false }) {
-                                Text("Continue")
+                                Text(stringResource(R.string.main_continue))
                             }
-                            if (c.apps.isNotEmpty()) TextButton(onClick = { adding = false; url = "" }) { Text("Cancel") }
+                            if (c.apps.isNotEmpty()) TextButton(onClick = { adding = false; url = "" }) { Text(stringResource(R.string.main_cancel)) }
                         }
                     }
                     StatusLine(c)
@@ -320,10 +323,9 @@ private fun HomeScreen(c: ManagerController) {
             if (c.missing.isNotEmpty()) {
                 item(key = "missing") {
                     ActionCard(
-                        if (c.missing.size == 1) "1 app in the list is not installed on this phone."
-                        else "${c.missing.size} apps in the list are not installed on this phone.",
-                        "Install all", enabled = !c.busy, onClick = c::installMissing,
-                        secondary = "Not now", onSecondary = c::hideMissing,
+                        pluralStringResource(R.plurals.main_missing_apps, c.missing.size, c.missing.size),
+                        stringResource(R.string.main_install_all), enabled = !c.busy, onClick = c::installMissing,
+                        secondary = stringResource(R.string.main_not_now), onSecondary = c::hideMissing,
                     )
                 }
             }
@@ -333,23 +335,23 @@ private fun HomeScreen(c: ManagerController) {
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (c.outdated.size == 1) "1 app can be updated to the new version of Wrappli."
-                                else "${c.outdated.size} apps can be updated to the new version of Wrappli.",
+                                pluralStringResource(R.plurals.main_outdated_apps, c.outdated.size, c.outdated.size),
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
                             )
                             Spacer(Modifier.width(12.dp))
-                            Button(enabled = !c.busy, onClick = { c.updateAll() }) { Text("Update all") }
+                            Button(enabled = !c.busy, onClick = { c.updateAll() }) { Text(stringResource(R.string.main_update_all)) }
                         }
                         // What the update brings: the notes the oldest of these apps has not got.
-                        val notes = remember(c.outdated) { TemplateNotes.since(c.outdated.minOf { it.notesSeen }) }
+                        val notesCtx = LocalContext.current
+                        val notes = remember(c.outdated) { TemplateNotes.since(notesCtx, c.outdated.minOf { it.notesSeen }) }
                         if (notes.isNotEmpty()) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("What's new", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.main_whats_new), style = MaterialTheme.typography.labelLarge)
                             // Many notes (an app several versions behind): they scroll, in at most
                             // half the screen, so the list of apps stays in view.
                             val maxHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 2).dp
                             Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                for (n in notes) Text("• $n", style = MaterialTheme.typography.bodySmall)
+                                for (n in notes) Text(stringResource(R.string.main_bullet, n), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -362,7 +364,7 @@ private fun HomeScreen(c: ManagerController) {
             }
 
             if (c.pending.isNotEmpty()) {
-                item { Text("Updates from your apps", style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.main_updates_from_apps), style = MaterialTheme.typography.titleMedium) }
                 items(c.pending, key = { "p:" + it.update.packageName }) { row -> PendingCard(c, row) }
             }
 
@@ -370,11 +372,11 @@ private fun HomeScreen(c: ManagerController) {
                 item {
                     if (arranging) Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                            Text("Reorder apps", style = MaterialTheme.typography.titleMedium)
-                            Text("Drag the apps into the order you want.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.main_reorder_apps), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.main_reorder_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Button(onClick = { arranging = false }) { Text("Done") }
-                    } else Text("Your apps", style = MaterialTheme.typography.titleMedium)
+                        Button(onClick = { arranging = false }) { Text(stringResource(R.string.main_done)) }
+                    } else Text(stringResource(R.string.main_your_apps), style = MaterialTheme.typography.titleMedium)
                 }
                 items(c.apps, key = { it.record.packageName }) { row ->
                     val key = row.record.packageName
@@ -404,7 +406,7 @@ private fun HomeScreen(c: ManagerController) {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
                 modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
-            ) { Text("+  Add app") }
+            ) { Text(stringResource(R.string.main_add_app)) }
         }
     }
 }
@@ -435,16 +437,16 @@ private fun NotificationsCard(c: ManagerController) {
             Icon(if (on) UiIcons.Bell else UiIcons.BellOff, contentDescription = null)
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (apps == 1) "Notifications from 1 app" else "Notifications from $apps apps",
+                    pluralStringResource(R.plurals.main_notifications_from_apps, apps, apps),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
                     when {
-                        !on -> "Listening is off"
-                        !PushListenerService.mayRunInBackground(ctx) -> "Android may stop listening. Tap to fix."
-                        connection == MozillaPush.Connection.CONNECTED -> "Listening"
-                        connection == MozillaPush.Connection.OFF -> "Not listening"
-                        else -> "Connecting…"
+                        !on -> stringResource(R.string.main_listening_off)
+                        !PushListenerService.mayRunInBackground(ctx) -> stringResource(R.string.main_listening_may_stop)
+                        connection == MozillaPush.Connection.CONNECTED -> stringResource(R.string.main_listening)
+                        connection == MozillaPush.Connection.OFF -> stringResource(R.string.main_not_listening)
+                        else -> stringResource(R.string.main_connecting)
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -485,24 +487,22 @@ private fun PasswordDialog(isBackup: Boolean, onDismiss: () -> Unit, onDone: (Ch
     val ok = if (isBackup) pw.length >= 8 && pw == again else pw.isNotEmpty()
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isBackup) "Backup" else "Restore") },
+        title = { Text(stringResource(if (isBackup) R.string.main_backup else R.string.main_restore)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (isBackup) "The backup holds the key that signs your apps. Choose a password of at least 8 characters, " +
-                        "and keep it: without it the backup cannot be opened. Sign-ins and site data are not in the backup."
-                    else "The password chosen when the backup was made.",
+                    stringResource(if (isBackup) R.string.main_backup_password_help else R.string.main_restore_password_help),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                PasswordField("Password", pw) { pw = it }
+                PasswordField(stringResource(R.string.main_password), pw) { pw = it }
                 if (isBackup) {
-                    PasswordField("Password again", again) { again = it }
-                    if (again.isNotEmpty() && again != pw) Text("The passwords differ.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    PasswordField(stringResource(R.string.main_password_again), again) { again = it }
+                    if (again.isNotEmpty() && again != pw) Text(stringResource(R.string.main_passwords_differ), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
-        confirmButton = { TextButton(enabled = ok, onClick = { onDone(pw.toCharArray()) }) { Text(if (isBackup) "Save backup" else "Restore") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(enabled = ok, onClick = { onDone(pw.toCharArray()) }) { Text(stringResource(if (isBackup) R.string.main_save_backup else R.string.main_restore)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.main_cancel)) } },
     )
 }
 
@@ -518,7 +518,7 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         trailingIcon = {
             IconButton(onClick = { shown = !shown }) {
-                Icon(if (shown) UiIcons.Hide else UiIcons.Show, contentDescription = if (shown) "Hide password" else "Show password")
+                Icon(if (shown) UiIcons.Hide else UiIcons.Show, contentDescription = stringResource(if (shown) R.string.main_hide_password else R.string.main_show_password))
             }
         },
     )
@@ -528,10 +528,10 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
 private fun StatusLine(c: ManagerController) {
     if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
     if (c.awaitingConfirmation) {
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.showConfirmation() }) { Text("Confirm install") }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.showConfirmation() }) { Text(stringResource(R.string.main_confirm_install)) }
     }
     c.justInstalled?.let { pkg ->
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.open(pkg) }) { Text("Open app") }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.open(pkg) }) { Text(stringResource(R.string.main_open_app)) }
     }
 }
 
@@ -540,7 +540,7 @@ private fun StatusLine(c: ManagerController) {
 private fun SharedLinkDialog(c: ManagerController, s: SharedLink) {
     AlertDialog(
         onDismissRequest = { c.dismissShared() },
-        title = { Text("Open this link") },
+        title = { Text(stringResource(R.string.main_open_this_link)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(s.url, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -553,7 +553,7 @@ private fun SharedLinkDialog(c: ManagerController, s: SharedLink) {
                     ) {
                         AppIcon(row.icon, 40)
                         Spacer(Modifier.width(12.dp))
-                        Text("Open in ${row.record.label}", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.main_open_in, row.record.label), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 Row(
@@ -563,12 +563,12 @@ private fun SharedLinkDialog(c: ManagerController, s: SharedLink) {
                 ) {
                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Text("+", style = MaterialTheme.typography.headlineMedium) }
                     Spacer(Modifier.width(12.dp))
-                    Text("Make a new app from this link", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.main_make_new_app_from_link), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = { c.dismissShared() }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { c.dismissShared() }) { Text(stringResource(R.string.main_cancel)) } },
     )
 }
 
@@ -601,32 +601,32 @@ private fun AppCard(c: ManagerController, row: AppRow, arranging: Boolean, modif
                 if (row.installed) {
                     Text(android.net.Uri.parse(r.startUrl).host.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (c.installing == r.packageName) {
-                    Text("Installing…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.main_installing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    Text("Not installed · tap to install", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.main_not_installed_tap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
-            if (arranging) Icon(UiIcons.DragHandle, contentDescription = "Drag to move", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
+            if (arranging) Icon(UiIcons.DragHandle, contentDescription = stringResource(R.string.main_drag_to_move), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
             else Box {
-                IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = "More options") }
+                IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (row.installed) {
-                        DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { Icon(UiIcons.Edit, null) },
+                        DropdownMenuItem(text = { Text(stringResource(R.string.main_settings)) }, leadingIcon = { Icon(UiIcons.Edit, null) },
                             enabled = !c.busy, onClick = { menu = false; c.startEdit(r) })
-                        DropdownMenuItem(text = { Text("Make a copy") }, leadingIcon = { Icon(UiIcons.Copy, null) },
+                        DropdownMenuItem(text = { Text(stringResource(R.string.main_make_copy)) }, leadingIcon = { Icon(UiIcons.Copy, null) },
                             enabled = !c.busy, onClick = { menu = false; c.startCopy(r) })
                         if (c.homeScreenSupported) {
-                            DropdownMenuItem(text = { Text("Add to home screen") }, leadingIcon = { Icon(UiIcons.Home, null) },
+                            DropdownMenuItem(text = { Text(stringResource(R.string.main_add_to_home_screen)) }, leadingIcon = { Icon(UiIcons.Home, null) },
                                 onClick = { menu = false; c.addToHomeScreen(r) })
                         }
-                        DropdownMenuItem(text = { Text("Open links in this app") }, leadingIcon = { Icon(UiIcons.Link, null) },
+                        DropdownMenuItem(text = { Text(stringResource(R.string.main_open_links_in_app)) }, leadingIcon = { Icon(UiIcons.Link, null) },
                             onClick = { menu = false; c.openLinkSettings(r.packageName) })
-                        DropdownMenuItem(text = { Text("Remove") }, leadingIcon = { Icon(UiIcons.Delete, null) },
+                        DropdownMenuItem(text = { Text(stringResource(R.string.main_remove)) }, leadingIcon = { Icon(UiIcons.Delete, null) },
                             enabled = !c.busy, onClick = { menu = false; c.remove(r.packageName) })
                     } else {
-                        DropdownMenuItem(text = { Text("Install") }, leadingIcon = { Icon(UiIcons.Download, null) },
+                        DropdownMenuItem(text = { Text(stringResource(R.string.main_install)) }, leadingIcon = { Icon(UiIcons.Download, null) },
                             enabled = !c.busy, onClick = { menu = false; c.reinstall(r) })
-                        DropdownMenuItem(text = { Text("Forget") }, leadingIcon = { Icon(UiIcons.Delete, null) },
+                        DropdownMenuItem(text = { Text(stringResource(R.string.main_forget)) }, leadingIcon = { Icon(UiIcons.Delete, null) },
                             onClick = { menu = false; c.forget(r.packageName) })
                     }
                 }
@@ -646,14 +646,14 @@ private fun PendingCard(c: ManagerController, row: PendingRow) {
                     Text(row.record.label, style = MaterialTheme.typography.titleSmall)
                     val changes = row.changes
                     Text(
-                        if (changes.isEmpty()) "The site sent its details." else "The site suggests " + changes.joinToString(", "),
+                        if (changes.isEmpty()) stringResource(R.string.main_site_sent_details) else stringResource(R.string.main_site_suggests, changes.joinToString(", ")),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = !c.busy, onClick = { c.applyPending(row) }) { Text("Update app") }
-                TextButton(onClick = { c.dismissPending(row) }) { Text("Ignore") }
+                Button(enabled = !c.busy, onClick = { c.applyPending(row) }) { Text(stringResource(R.string.main_update_app)) }
+                TextButton(onClick = { c.dismissPending(row) }) { Text(stringResource(R.string.main_ignore)) }
             }
         }
     }
@@ -664,7 +664,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
     var iconScreen by rememberSaveable { mutableStateOf(false) }
     var draftPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     draftPage?.let { p ->
-        SettingsFrame(p.title, onBack = { draftPage = null }, note = "Used when the app is installed. Later, change them in the app's Settings.") {
+        SettingsFrame(p.title, onBack = { draftPage = null }, note = stringResource(R.string.main_draft_note)) {
             SettingsGroup(p, d, Gate.ALL, forNewApp = true, host = android.net.Uri.parse(d.startUrl).host, changed = {})
         }
         return
@@ -673,7 +673,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
         IconScreen(d.preview, onBack = { iconScreen = false }) {
             val siteColors = listOfNotNull(d.siteTheme, d.backgroundColor)
             val logo = remember(d.iconPng) { d.iconPng?.let(Icons::logoColors).orEmpty() }
-            ColorField("Icon background", d.iconBgHex.ifEmpty { CssColor.toHex(d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
+            ColorField(stringResource(R.string.main_icon_background), d.iconBgHex.ifEmpty { CssColor.toHex(d.backgroundColor ?: Icons.DEFAULT_BACKGROUND) },
                 { d.iconBgHex = it; c.updateDraftPreview(d) }, siteColors, logoColors = logo,
                 icon = iconOnColor(d.iconPng, d.iconMaskable, d.iconShape, d.iconScale, d.backgroundColor, d.iconCutout, CssColor.parse(d.iconTintHex), d.iconTintMode))
             IconSizeSlider(d.iconScale, { d.iconScale = it }) { c.updateDraftPreview(d) }
@@ -687,7 +687,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
         return
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("New app", onBack = { c.cancelDraft() })
+        TopBar(stringResource(R.string.main_new_app), onBack = { c.cancelDraft() })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -699,8 +699,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             if (d.redirectedAway && d.fetchError == null) {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
-                        "The site showed Wrappli a sign-in or browser-check page, so the name and icon may be that page's. " +
-                            "The app will send the real ones once it gets past it.",
+                        stringResource(R.string.main_redirected_note),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(12.dp),
                     )
@@ -709,8 +708,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             d.fetchError?.let {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
-                        "Wrappli could not reach the site, maybe it needs a VPN or a sign-in. " +
-                            "The app will send its real name and icon the first time you open it.",
+                        stringResource(R.string.main_fetch_error_note),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(12.dp),
                     )
@@ -718,15 +716,15 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
             }
             IconAndName(d.preview, d.label, { d.label = it }, onIconClick = if (d.iconPng != null) ({ iconScreen = true }) else null)
             OutlinedTextField(
-                value = d.startUrl, onValueChange = { d.startUrl = it }, label = { Text("Address") },
+                value = d.startUrl, onValueChange = { d.startUrl = it }, label = { Text(stringResource(R.string.main_address)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
-            SectionLabel("Appearance")
+            SectionLabel(stringResource(R.string.main_appearance))
             val siteColors = listOfNotNull(d.siteTheme, d.backgroundColor)
             val logo = remember(d.iconPng) { d.iconPng?.let(Icons::logoColors).orEmpty() }
             // Without its own color the app shows the background color there; show what the user sees.
-            ColorField("App color", d.themeHex.ifEmpty { d.backgroundColor?.let(CssColor::toHex).orEmpty() }, { d.themeHex = it }, siteColors, logoColors = logo)
+            ColorField(stringResource(R.string.main_app_color), d.themeHex.ifEmpty { d.backgroundColor?.let(CssColor::toHex).orEmpty() }, { d.themeHex = it }, siteColors, logoColors = logo)
             if (d.iconPng != null) IconRow(d.preview) { iconScreen = true }
             // Everything else, folded away so a new app is not a wall of settings: the same groups
             // as the app's settings, as starting values.
@@ -736,8 +734,8 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                    Text("More settings", style = MaterialTheme.typography.bodyLarge)
-                    Text("Site permissions, pulling down, theme, background play, links and more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.main_more_settings), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.main_more_settings_summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -752,15 +750,18 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 enabled = !c.busy && d.label.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 onClick = { c.createFromDraft() },
-            ) { Text("Create app") }
+            ) { Text(stringResource(R.string.main_create_app)) }
         }
     }
 }
 
 /** The pages of an app's settings: the list, and one page per group. */
-private enum class SettingsPage(val title: String) {
-    MAIN("Settings"), DETAILS("App details"), BEHAVIOR("Behavior"), LOOK("Appearance"),
-    MEDIA("Video and sound"), NOTIFICATIONS("Notifications"), PRIVACY("Privacy and permissions"), ADVANCED("Advanced"), ICON("Icon"), OPEN_LINKS("Link handling"),
+private enum class SettingsPage(@StringRes val titleRes: Int) {
+    MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.main_page_behavior), LOOK(R.string.main_appearance),
+    MEDIA(R.string.main_page_media), NOTIFICATIONS(R.string.main_notifications), PRIVACY(R.string.main_page_privacy), ADVANCED(R.string.main_page_advanced), ICON(R.string.main_icon), OPEN_LINKS(R.string.main_page_link_handling),
+    ;
+
+    val title: String @Composable get() = stringResource(titleRes)
 }
 
 /**
@@ -781,9 +782,9 @@ private fun NeedsUpdateRow(label: String, onUpdate: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Needs an update of the app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.main_needs_update), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (onUpdate != null) TextButton(onClick = onUpdate) { Text("Update") }
+        if (onUpdate != null) TextButton(onClick = onUpdate) { Text(stringResource(R.string.main_update)) }
     }
 }
 
@@ -825,10 +826,11 @@ private fun SettingsFrame(
     }
 }
 
+@Composable
 private fun pullLabel(v: String) = when (v) {
-    PullAction.READER -> "Opens reader view"
-    PullAction.NONE -> "Does nothing"
-    else -> "Refreshes the page"
+    PullAction.READER -> stringResource(R.string.main_pull_reader)
+    PullAction.NONE -> stringResource(R.string.main_pull_none)
+    else -> stringResource(R.string.main_pull_refresh)
 }
 
 /** The ways an app's screen can look: header bar, floating menu button, full screen (with the button), with or without the navigation bar. */
@@ -841,18 +843,20 @@ private fun screenOf(s: AppSettingsState) = when {
     else -> ScreenKind.BUTTON
 }
 
+@Composable
 private fun screenLabel(k: ScreenKind) = when (k) {
-    ScreenKind.HEADER -> "Header bar"
-    ScreenKind.BUTTON -> "Menu button"
-    ScreenKind.FULL_NAV -> "Full screen with navigation bar"
-    ScreenKind.FULL -> "Full screen"
+    ScreenKind.HEADER -> stringResource(R.string.main_screen_header)
+    ScreenKind.BUTTON -> stringResource(R.string.main_screen_button)
+    ScreenKind.FULL_NAV -> stringResource(R.string.main_screen_full_nav)
+    ScreenKind.FULL -> stringResource(R.string.main_screen_full)
 }
 
+@Composable
 private fun screenDetail(k: ScreenKind) = when (k) {
-    ScreenKind.HEADER -> "The app's name and menu above the page"
-    ScreenKind.BUTTON -> "A round menu button on the edge of the page"
-    ScreenKind.FULL_NAV -> "The status bar hidden, the navigation bar kept, so the back gesture doesn't bring the bars back; the round menu button"
-    ScreenKind.FULL -> "Android's bars hidden too (swipe from the edge to see them); the round menu button"
+    ScreenKind.HEADER -> stringResource(R.string.main_screen_header_detail)
+    ScreenKind.BUTTON -> stringResource(R.string.main_screen_button_detail)
+    ScreenKind.FULL_NAV -> stringResource(R.string.main_screen_full_nav_detail)
+    ScreenKind.FULL -> stringResource(R.string.main_screen_full_detail)
 }
 
 /**
@@ -863,7 +867,7 @@ private fun screenDetail(k: ScreenKind) = when (k) {
 @Composable
 private fun ScreenChoice(s: AppSettingsState, g: Gate, changed: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Text("Screen", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.main_screen), style = MaterialTheme.typography.bodyLarge)
         var missing = false
         Column(Modifier.selectableGroup().padding(start = 8.dp)) {
             for (k in ScreenKind.entries) {
@@ -898,34 +902,43 @@ private fun ScreenChoice(s: AppSettingsState, g: Gate, changed: (String) -> Unit
                 }
             }
         }
-        if (missing) NeedsUpdateRow("Full screen", g.onUpdate)
+        if (missing) NeedsUpdateRow(stringResource(R.string.main_screen_full), g.onUpdate)
     }
 }
 
-private fun themeLabel(v: String) = when (v) { "light" -> "Light"; "dark" -> "Dark"; else -> "Like the phone" }
+@Composable
+private fun themeLabel(v: String) = stringResource(when (v) { "light" -> R.string.main_theme_light; "dark" -> R.string.main_theme_dark; else -> R.string.main_theme_system })
 
-private val PERMISSION_KINDS = listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location", "notifications" to "Notifications", "drm" to "Protected content (DRM)")
+private val PERMISSION_KINDS = listOf("camera" to R.string.main_perm_camera, "microphone" to R.string.main_perm_microphone, "location" to R.string.main_perm_location, "notifications" to R.string.main_notifications, "drm" to R.string.main_perm_drm)
 
 /** The kinds on the Privacy page: notifications have their own page. */
 private val PRIVACY_KINDS = PERMISSION_KINDS.filter { it.first != "notifications" }
 
 /** What each group's line in the list says. */
+@Composable
 private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
-    SettingsPage.DETAILS -> "Name, address and icon"
+    SettingsPage.DETAILS -> stringResource(R.string.main_summary_details)
     SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
-    SettingsPage.BEHAVIOR -> "Pulling down: " + (if (s.pullOn) pullLabel(s.pullAction).lowercase() else "off") + " · " + screenLabel(screenOf(s)).lowercase()
-    SettingsPage.LOOK -> "Theme: ${themeLabel(s.theme).lowercase()}" + if (s.darkenSites) " · darkens sites" else ""
+    SettingsPage.BEHAVIOR -> stringResource(R.string.main_summary_pulling, if (s.pullOn) pullLabel(s.pullAction).lowercase() else stringResource(R.string.main_summary_off)) + " · " + screenLabel(screenOf(s)).lowercase()
+    SettingsPage.LOOK -> listOfNotNull(
+        stringResource(R.string.main_summary_theme, themeLabel(s.theme).lowercase()),
+        if (s.darkenSites) stringResource(R.string.main_summary_darkens) else null,
+    ).joinToString(" · ")
     SettingsPage.MEDIA -> listOf(
-        if (s.backgroundPlay) "Plays in the background" else "Stops in the background",
-        if (s.pictureInPicture) "floating video" else "no floating video",
+        stringResource(if (s.backgroundPlay) R.string.main_summary_bg_play else R.string.main_summary_bg_stop),
+        stringResource(if (s.pictureInPicture) R.string.main_summary_pip else R.string.main_summary_no_pip),
     ).joinToString(" · ")
     SettingsPage.PRIVACY -> {
-        val blocked = PRIVACY_KINDS.filter { it.first in s.blockedPermissions }.map { it.second.lowercase() }
-        (if (blocked.isEmpty()) "Sites ask before using the camera, location…" else "Blocked: " + blocked.joinToString(", ")) +
-            (if (s.blockAds) " · blocks ads" else "") + (if (s.safeBrowsing) " · Safe Browsing" else "") + if (s.plainHttp != PlainHttp.OFF) " · allows http" else ""
+        val blocked = PRIVACY_KINDS.filter { it.first in s.blockedPermissions }.map { stringResource(it.second).lowercase() }
+        listOfNotNull(
+            if (blocked.isEmpty()) stringResource(R.string.main_summary_privacy_default) else stringResource(R.string.main_summary_blocked, blocked.joinToString(", ")),
+            if (s.blockAds) stringResource(R.string.main_summary_blocks_ads) else null,
+            if (s.safeBrowsing) stringResource(R.string.main_summary_safe_browsing) else null,
+            if (s.plainHttp != PlainHttp.OFF) stringResource(R.string.main_summary_allows_http) else null,
+        ).joinToString(" · ")
     }
-    SettingsPage.NOTIFICATIONS -> if ("notifications" in s.blockedPermissions) "Off: sites cannot ask" else "Sites may ask to send notifications"
-    SettingsPage.ADVANCED -> "Desktop site, browser identity"
+    SettingsPage.NOTIFICATIONS -> stringResource(if ("notifications" in s.blockedPermissions) R.string.main_summary_notif_off else R.string.main_summary_notif_on)
+    SettingsPage.ADVANCED -> stringResource(R.string.main_summary_advanced)
     else -> ""
 }
 
@@ -942,13 +955,13 @@ private fun SettingsGroup(
 ) {
     when (page) {
         SettingsPage.BEHAVIOR -> {
-            Gated(g, "pullAction", "Pull-down gesture") {
+            Gated(g, "pullAction", stringResource(R.string.main_pull_gesture)) {
                 Column(Modifier.fillMaxWidth()) {
                     // A neutral name, and the choices always in view: named after one action, a
                     // switch that is off looked like a feature the user did not want.
-                    SwitchRow("Pull-down gesture", if (s.pullOn) "On: pulling the page down from its top " + pullLabel(s.pullAction).lowercase() else "Off: pulling the page down does nothing", s.pullOn) { s.pullOn = it; changed("pullOn") }
+                    SwitchRow(stringResource(R.string.main_pull_gesture), if (s.pullOn) stringResource(R.string.main_pull_on, pullLabel(s.pullAction).lowercase()) else stringResource(R.string.main_pull_off), s.pullOn) { s.pullOn = it; changed("pullOn") }
                     run {
-                        Text("What pulling down does", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        Text(stringResource(R.string.main_what_pulling_does), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         var missing = false
                         Column(Modifier.selectableGroup().padding(start = 8.dp)) {
                             for (v in PullAction.ACTIONS) {
@@ -968,77 +981,76 @@ private fun SettingsGroup(
                                 }
                             }
                         }
-                        if (missing) NeedsUpdateRow("Greyed out", g.onUpdate)
+                        if (missing) NeedsUpdateRow(stringResource(R.string.main_greyed_out), g.onUpdate)
                     }
                 }
             }
-            Gated(g, "headerShown", "Screen") { ScreenChoice(s, g, changed) }
-            Gated(g, "showAddress", "Show the address") {
-                SwitchRow("Show the address", "The header bar shows the page's address instead of its title", s.showAddress) { s.showAddress = it; changed("showAddress") }
+            Gated(g, "headerShown", stringResource(R.string.main_screen)) { ScreenChoice(s, g, changed) }
+            Gated(g, "showAddress", stringResource(R.string.main_show_address)) {
+                SwitchRow(stringResource(R.string.main_show_address), stringResource(R.string.main_show_address_desc), s.showAddress) { s.showAddress = it; changed("showAddress") }
             }
         }
         SettingsPage.LOOK -> {
             color?.invoke()
-            Gated(g, "theme", "Theme") { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
-            Gated(g, "darkenSites", "Darken sites without a dark design") {
-                SwitchRow("Darken sites without a dark design", "When the app is dark, sites with no dark look of their own are darkened", s.darkenSites) { s.darkenSites = it; changed("darkenSites") }
+            Gated(g, "theme", stringResource(R.string.main_theme)) { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
+            Gated(g, "darkenSites", stringResource(R.string.main_darken_sites)) {
+                SwitchRow(stringResource(R.string.main_darken_sites), stringResource(R.string.main_darken_sites_desc), s.darkenSites) { s.darkenSites = it; changed("darkenSites") }
             }
         }
         SettingsPage.MEDIA -> {
-            Gated(g, "backgroundPlay", "Keep playing in the background") {
-                SwitchRow("Keep playing in the background", "Audio and video go on when you leave the app", s.backgroundPlay) { s.backgroundPlay = it; changed("backgroundPlay") }
+            Gated(g, "backgroundPlay", stringResource(R.string.main_bg_play)) {
+                SwitchRow(stringResource(R.string.main_bg_play), stringResource(R.string.main_bg_play_desc), s.backgroundPlay) { s.backgroundPlay = it; changed("backgroundPlay") }
             }
-            Gated(g, "pictureInPicture", "Floating video window") {
-                SwitchRow("Floating video window", "A video in full screen goes on in a small window when you leave the app", s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
+            Gated(g, "pictureInPicture", stringResource(R.string.main_floating_video)) {
+                SwitchRow(stringResource(R.string.main_floating_video), stringResource(R.string.main_floating_video_desc), s.pictureInPicture) { s.pictureInPicture = it; changed("pictureInPicture") }
             }
         }
         SettingsPage.NOTIFICATIONS -> {
-            Gated(g, "blockedPermissions", "Notifications") {
+            Gated(g, "blockedPermissions", stringResource(R.string.main_notifications)) {
                 val mayAsk = "notifications" !in s.blockedPermissions
-                SwitchRow("Notifications", if (mayAsk) "A site that wants to send notifications asks you first" else "Off: no site in this app can ask, and subscriptions end", mayAsk) { on ->
+                SwitchRow(stringResource(R.string.main_notifications), stringResource(if (mayAsk) R.string.main_notif_ask else R.string.main_notif_off_desc), mayAsk) { on ->
                     s.blockedPermissions = if (on) s.blockedPermissions - "notifications" else s.blockedPermissions + "notifications"
                     changed("blockedPermissions")
                 }
             }
         }
         SettingsPage.PRIVACY -> {
-            SectionLabel("Site permissions")
-            Gated(g, "blockedPermissions", "Site permissions") {
+            SectionLabel(stringResource(R.string.main_site_permissions))
+            Gated(g, "blockedPermissions", stringResource(R.string.main_site_permissions)) {
                 Column {
                     Text(
-                        "Nothing is allowed in advance: when a site needs one of these, the app asks you, for that site only. Turn a kind off and no site in this app can even ask." +
-                            if (forNewApp) "" else " Your decisions for each site are listed below.",
+                        stringResource(if (forNewApp) R.string.main_site_permissions_help else R.string.main_site_permissions_help_list),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     for ((kind, label) in PRIVACY_KINDS) {
                         val mayAsk = kind !in s.blockedPermissions
-                        SwitchRow(label, if (mayAsk) "Ask when a site needs it" else "Blocked: sites cannot ask", mayAsk) { on ->
+                        SwitchRow(stringResource(label), stringResource(if (mayAsk) R.string.main_perm_ask else R.string.main_perm_blocked), mayAsk) { on ->
                             s.blockedPermissions = if (on) s.blockedPermissions - kind else s.blockedPermissions + kind
                             changed("blockedPermissions")
                         }
                     }
                 }
             }
-            SectionLabel("Ads")
-            Gated(g, "blockAds", "Block ads") {
+            SectionLabel(stringResource(R.string.main_ads))
+            Gated(g, "blockAds", stringResource(R.string.main_block_ads)) {
                 val ctx = LocalContext.current
                 val on = remember { ctx.getSharedPreferences("adblock", android.content.Context.MODE_PRIVATE).getBoolean("enabled", false) }
-                SwitchRow("Block ads", if (on) "With the lists chosen in Wrappli's Ad blocking" else "Ad blocking is off in Wrappli: turn it on in its menu, Ad blocking", s.blockAds) { s.blockAds = it; changed("blockAds") }
+                SwitchRow(stringResource(R.string.main_block_ads), stringResource(if (on) R.string.main_block_ads_on else R.string.main_block_ads_off), s.blockAds) { s.blockAds = it; changed("blockAds") }
             }
-            SectionLabel("Dangerous sites")
-            Gated(g, "safeBrowsing", "Google Safe Browsing") {
+            SectionLabel(stringResource(R.string.main_dangerous_sites))
+            Gated(g, "safeBrowsing", stringResource(R.string.main_safe_browsing)) {
                 SwitchRow(
-                    "Google Safe Browsing",
-                    "Warns before sites known to be dangerous. The addresses you visit are checked with Google. Needs Google Play services on the phone.",
+                    stringResource(R.string.main_safe_browsing),
+                    stringResource(R.string.main_safe_browsing_desc),
                     s.safeBrowsing,
                 ) { s.safeBrowsing = it; changed("safeBrowsing") }
             }
-            SectionLabel("Connections")
+            SectionLabel(stringResource(R.string.main_connections))
             PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
         }
         SettingsPage.ADVANCED -> {
-            if (!forNewApp) Gated(g, "desktop", "Desktop site") { DesktopSwitch(s.desktop) { s.desktop = it; changed("desktop") } }
-            Gated(g, "userAgentMode", "User agent") {
+            if (!forNewApp) Gated(g, "desktop", stringResource(R.string.main_desktop_site)) { DesktopSwitch(s.desktop) { s.desktop = it; changed("desktop") } }
+            Gated(g, "userAgentMode", stringResource(R.string.main_user_agent)) {
                 UserAgentChoice(s.userAgentMode, s.userAgentCustom, { s.userAgentMode = it; changed("userAgentMode") }, { s.userAgentCustom = it; changed("userAgentCustom") })
             }
             appId?.let { AppIdRow(it) }
@@ -1068,7 +1080,7 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
     if (!loaded) return
     val d = data
     if (d == null) {
-        Text("The app did not answer, so what it keeps itself cannot be shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.main_app_no_answer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     fun change(block: () -> Unit) = scope.launch { withContext(Dispatchers.IO) { block() }; version++ }
@@ -1076,48 +1088,48 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     when (page) {
         SettingsPage.LOOK -> {
-            SectionLabel("Text and zoom")
+            SectionLabel(stringResource(R.string.main_text_and_zoom))
             var zoom by remember(d) { mutableFloatStateOf(d.textZoom.toFloat()) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Text size", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text("${Math.round(zoom)}%", style = MaterialTheme.typography.bodyMedium, color = dim)
+                Text(stringResource(R.string.main_text_size), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.main_percent, Math.round(zoom)), style = MaterialTheme.typography.bodyMedium, color = dim)
             }
             Slider(
                 value = zoom, onValueChange = { zoom = it }, valueRange = 50f..200f, steps = 14,
                 onValueChangeFinished = { val z = Math.round(zoom); change { AppSiteData.setText(ctx, pkg, textZoom = z) } },
             )
-            SwitchRow("Force allow zoom", "Pinch to zoom also on sites that turn it off", d.forceZoom) { on -> change { AppSiteData.setText(ctx, pkg, forceZoom = on) } }
+            SwitchRow(stringResource(R.string.main_force_zoom), stringResource(R.string.main_force_zoom_desc), d.forceZoom) { on -> change { AppSiteData.setText(ctx, pkg, forceZoom = on) } }
         }
         SettingsPage.PRIVACY -> {
-            SectionLabel("Per-site permission decisions")
+            SectionLabel(stringResource(R.string.main_per_site_decisions))
             val decisions = d.permissions.filter { it.kind != "notifications" }
-            if (decisions.isEmpty()) Text("No site has asked yet.", style = small, color = dim)
+            if (decisions.isEmpty()) Text(stringResource(R.string.main_no_site_asked), style = small, color = dim)
             for (p in decisions) {
-                val kind = PERMISSION_KINDS.firstOrNull { it.first == p.kind }?.second ?: p.kind
+                val kind = PERMISSION_KINDS.firstOrNull { it.first == p.kind }?.second?.let { stringResource(it) } ?: p.kind
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(end = 16.dp)) {
                         Text(android.net.Uri.parse(p.origin).host ?: p.origin, style = MaterialTheme.typography.bodyLarge)
-                        Text("$kind: " + if (p.allowed) "allowed" else "not allowed", style = small, color = dim)
+                        Text(stringResource(if (p.allowed) R.string.main_kind_allowed else R.string.main_kind_not_allowed, kind), style = small, color = dim)
                     }
                     TextButton(onClick = {
                         change {
                             AppSiteData.forgetPermission(ctx, pkg, p.key)
                             if (p.kind == "notifications") MozillaPush.endSite(ctx, pkg, p.origin)
                         }
-                    }) { Text("Forget") }
+                    }) { Text(stringResource(R.string.main_forget)) }
                 }
             }
-            SectionLabel("Trusted certificates")
-            if (d.certs.isEmpty()) Text("None. A site whose certificate is not trusted asks first.", style = small, color = dim)
+            SectionLabel(stringResource(R.string.main_trusted_certificates))
+            if (d.certs.isEmpty()) Text(stringResource(R.string.main_no_certs), style = small, color = dim)
             val dates = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
             for (c in d.certs) {
                 val lines = buildList {
-                    add(if (c.thisTimeOnly) "Until the app closes" else if (c.until > 0) "Until " + dates.format(java.util.Date(c.until)) else "Trusted")
-                    if (c.issuer.isNotBlank()) add("issued by ${c.issuer}")
+                    add(if (c.thisTimeOnly) stringResource(R.string.main_cert_until_close) else if (c.until > 0) stringResource(R.string.main_cert_until, dates.format(java.util.Date(c.until))) else stringResource(R.string.main_cert_trusted))
+                    if (c.issuer.isNotBlank()) add(stringResource(R.string.main_cert_issued_by, c.issuer))
                 }.joinToString(", ")
                 val seen = when {
-                    c.replaced -> "The site now shows a different certificate: this one can probably go."
-                    c.lastSeen > 0 -> "Last shown " + android.text.format.DateUtils.getRelativeTimeSpanString(c.lastSeen, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)
+                    c.replaced -> stringResource(R.string.main_cert_replaced)
+                    c.lastSeen > 0 -> stringResource(R.string.main_last_shown, android.text.format.DateUtils.getRelativeTimeSpanString(c.lastSeen, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS))
                     else -> null
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1126,7 +1138,7 @@ private fun AppDataSection(page: SettingsPage, pkg: String) {
                         Text(lines, style = small, color = dim)
                         seen?.let { Text(it, style = small, color = if (c.replaced) MaterialTheme.colorScheme.primary else dim) }
                     }
-                    TextButton(onClick = { change { AppSiteData.forgetCert(ctx, pkg, c.host) } }) { Text("Stop trusting") }
+                    TextButton(onClick = { change { AppSiteData.forgetCert(ctx, pkg, c.host) } }) { Text(stringResource(R.string.main_stop_trusting)) }
                 }
             }
         }
@@ -1158,38 +1170,36 @@ private fun NotificationsStatus(r: AppRecord, gate: Gate) {
     fun host(origin: String) = android.net.Uri.parse(origin).host ?: origin
     // A subscription names its site by name ("Yahoo"); its scope is the address.
     fun subHost(r: MozillaPush.Registration) = r.scope?.let { android.net.Uri.parse(it).host } ?: r.site
-    SectionLabel("Sites")
+    SectionLabel(stringResource(R.string.main_sites))
     val sites = (decisions.orEmpty().map { host(it.origin) } + subs.map(::subHost)).filter { it.isNotEmpty() }.distinct()
-    if (sites.isEmpty()) Text("No site in this app has asked to send notifications.", style = small, color = dim)
+    if (sites.isEmpty()) Text(stringResource(R.string.main_no_site_notif), style = small, color = dim)
     for (site in sites) {
         val perm = decisions?.firstOrNull { host(it.origin) == site }
         val sub = subs.firstOrNull { subHost(it) == site }
         val state = when {
-            sub != null -> "Sends notifications" + (if (sub.lastMessage > 0) " · last " + android.text.format.DateUtils.getRelativeTimeSpanString(sub.lastMessage, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS) else " · none yet")
-            perm?.allowed == true -> "Allowed · subscribes the next time the app opens"
-            perm != null -> "Not allowed"
-            else -> "Sends notifications"
+            sub != null -> if (sub.lastMessage > 0) stringResource(R.string.main_sends_notif_last, android.text.format.DateUtils.getRelativeTimeSpanString(sub.lastMessage, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)) else stringResource(R.string.main_sends_notif_none)
+            perm?.allowed == true -> stringResource(R.string.main_allowed_subscribes)
+            perm != null -> stringResource(R.string.main_not_allowed)
+            else -> stringResource(R.string.main_sends_notif)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(site, style = MaterialTheme.typography.bodyLarge)
                 Text(state, style = small, color = dim)
             }
-            if (perm != null && perm.allowed && canSet) TextButton(onClick = { change { AppSiteData.setPermission(ctx, pkg, perm.key, false); MozillaPush.endSite(ctx, pkg, perm.origin) } }) { Text("Block") }
-            if (perm != null && !perm.allowed && canSet) TextButton(onClick = { change { AppSiteData.setPermission(ctx, pkg, perm.key, true) } }) { Text("Allow") }
-            if (perm != null) TextButton(onClick = { change { AppSiteData.forgetPermission(ctx, pkg, perm.key); MozillaPush.endSite(ctx, pkg, perm.origin) } }) { Text("Forget") }
-            else if (sub != null) TextButton(onClick = { change { MozillaPush.stopApp(ctx, sub) } }) { Text("Stop") }
+            if (perm != null && perm.allowed && canSet) TextButton(onClick = { change { AppSiteData.setPermission(ctx, pkg, perm.key, false); MozillaPush.endSite(ctx, pkg, perm.origin) } }) { Text(stringResource(R.string.main_block)) }
+            if (perm != null && !perm.allowed && canSet) TextButton(onClick = { change { AppSiteData.setPermission(ctx, pkg, perm.key, true) } }) { Text(stringResource(R.string.main_allow)) }
+            if (perm != null) TextButton(onClick = { change { AppSiteData.forgetPermission(ctx, pkg, perm.key); MozillaPush.endSite(ctx, pkg, perm.origin) } }) { Text(stringResource(R.string.main_forget)) }
+            else if (sub != null) TextButton(onClick = { change { MozillaPush.stopApp(ctx, sub) } }) { Text(stringResource(R.string.main_stop)) }
         }
     }
     if (subs.isNotEmpty() && !MozillaPush.enabled(ctx)) {
-        Text("Wrappli is not listening for notifications now: turn it on in Wrappli's menu, Notifications.", style = small, color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.main_not_listening_hint), style = small, color = MaterialTheme.colorScheme.error)
     }
     if (subs.isEmpty()) {
-        SectionLabel("Site does not offer notifications?")
+        SectionLabel(stringResource(R.string.main_site_no_offer_title))
         Text(
-            "Some sites offer notifications only on their desktop version. It is worth a try: turn on Desktop site " +
-                "in the app's menu for a moment and wait a little. If the site then asks to send notifications, allow them, " +
-                "and turn Desktop site off again. The notifications usually keep coming in the usual version of the site too.",
+            stringResource(R.string.main_desktop_tip),
             style = small, color = dim,
         )
     }
@@ -1214,13 +1224,13 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
     when (page) {
         SettingsPage.ICON -> {
             IconScreen(e.preview, onBack = { page = SettingsPage.DETAILS }, actions = {
-                OutlinedButton(onClick = pickIcon) { Text("Choose image…") }
-                if (e.iconIsOwn) OutlinedButton(onClick = { c.resetIcon(e) }) { Text("Site's icon") }
+                OutlinedButton(onClick = pickIcon) { Text(stringResource(R.string.main_choose_image)) }
+                if (e.iconIsOwn) OutlinedButton(onClick = { c.resetIcon(e) }) { Text(stringResource(R.string.main_site_icon)) }
             }) {
                 val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
                 val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
                 // Show the color actually drawn behind the icon, default included.
-                ColorField("Icon background", e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
+                ColorField(stringResource(R.string.main_icon_background), e.iconBgHex.ifEmpty { CssColor.toHex(e.siteBackground ?: Icons.DEFAULT_BACKGROUND) },
                     { e.iconBgHex = it; c.updateEditPreview(e) }, siteColors, logoColors = logo,
                     onReset = if (e.iconBgIsOwn) ({ c.resetIconBackground(e) }) else null,
                     icon = iconOnColor(e.iconPng, e.iconMaskable, e.iconShape, e.iconScale, e.siteBackground, e.iconCutout, CssColor.parse(e.iconTintHex), e.iconTintMode))
@@ -1247,17 +1257,17 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
             if (confirmLeave) {
                 AlertDialog(
                     onDismissRequest = { confirmLeave = false },
-                    title = { Text("Discard changes?") },
-                    text = { Text("The deep links you changed were not saved.") },
-                    confirmButton = { TextButton(onClick = { confirmLeave = false; e.linkHandlers = r.linkHandlers; page = SettingsPage.MAIN }) { Text("Discard") } },
-                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep editing") } },
+                    title = { Text(stringResource(R.string.main_discard_changes_title)) },
+                    text = { Text(stringResource(R.string.main_discard_links_text)) },
+                    confirmButton = { TextButton(onClick = { confirmLeave = false; e.linkHandlers = r.linkHandlers; page = SettingsPage.MAIN }) { Text(stringResource(R.string.main_discard)) } },
+                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.main_keep_editing)) } },
                 )
             }
             SettingsFrame(
                 SettingsPage.OPEN_LINKS.title, onBack = { if (dirty) confirmLeave = true else page = SettingsPage.MAIN },
-                note = if (dirty) "Saving installs the app again, which keeps its data and sign-ins, and the app opens again." else null,
+                note = if (dirty) stringResource(R.string.main_saving_installs_again) else null,
                 bottom = if (live) ({
-                    Button(enabled = !c.busy && dirty, modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = { c.saveEdit() }) { Text("Save") }
+                    Button(enabled = !c.busy && dirty, modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = { c.saveEdit() }) { Text(stringResource(R.string.main_save)) }
                 }) else null,
             ) {
                 // The app's own record: addresses it found arrive while this page is open.
@@ -1265,9 +1275,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                 if (fresh.extraHosts != e.extraHosts) e.extraHosts = fresh.extraHosts
                 OpeningLinks(e, android.net.Uri.parse(e.startUrl).host, states, fresh.registeredPatterns) {}
                 if (installed) {
-                    Button(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text("Turn on or off in Android") }
+                    Button(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_turn_on_off_android)) }
                     if (states != null && e.extraHosts.any { LinkApproval.of(states, it) == LinkApproval.State.NOT_IN_APP }) {
-                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !c.busy, onClick = { c.reinstall(fresh) }) { Text("Update the app now") }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !c.busy, onClick = { c.reinstall(fresh) }) { Text(stringResource(R.string.main_update_app_now)) }
                     }
                 }
             }
@@ -1287,14 +1297,14 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
             val save = { if (origin(e.startUrl.trim()) != origin(r.startUrl)) confirmOrigin = true else c.saveEdit() }
             SettingsFrame(
                 SettingsPage.DETAILS.title, onBack = leave,
-                note = if (live) "Android reads these from the app itself: saving them installs the app again, which keeps its data and sign-ins, and the app opens again." else null,
+                note = if (live) stringResource(R.string.main_android_reads_note) else null,
                 menu = { close ->
-                    DropdownMenuItem(text = { Text("Choose icon…") }, onClick = { close(); pickIcon() })
-                    DropdownMenuItem(text = { Text("Reset to site") }, onClick = { close(); c.useSiteDetails(e) })
-                    DropdownMenuItem(text = { Text("Read the site again") }, onClick = { close(); c.readSiteAgain(e) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.main_choose_icon)) }, onClick = { close(); pickIcon() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.main_reset_to_site)) }, onClick = { close(); c.useSiteDetails(e) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.main_read_site_again)) }, onClick = { close(); c.readSiteAgain(e) })
                 },
                 bottom = if (live) ({
-                    Button(enabled = !c.busy && dirty && e.label.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = save) { Text("Save") }
+                    Button(enabled = !c.busy && dirty && e.label.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(16.dp), onClick = save) { Text(stringResource(R.string.main_save)) }
                 }) else null,
             ) {
                 if (c.message.isNotEmpty()) Text(c.message, style = MaterialTheme.typography.bodyMedium)
@@ -1304,11 +1314,11 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     onIconReset = if (e.iconIsOwn) ({ c.resetIcon(e) }) else null,
                 )
                 OutlinedTextField(
-                    value = e.startUrl, onValueChange = { e.startUrl = it }, label = { Text("Address") },
+                    value = e.startUrl, onValueChange = { e.startUrl = it }, label = { Text(stringResource(R.string.main_address)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     supportingText = if (live && origin(e.startUrl.trim()) != origin(r.startUrl)) {
-                        { Text("Another site: you will be asked to confirm.") }
+                        { Text(stringResource(R.string.main_another_site_hint)) }
                     } else null,
                 )
                 IconRow(e.preview) { page = SettingsPage.ICON }
@@ -1316,33 +1326,28 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
             if (confirmOrigin) {
                 AlertDialog(
                     onDismissRequest = { confirmOrigin = false },
-                    title = { Text("Another site?") },
+                    title = { Text(stringResource(R.string.main_another_site_title)) },
                     text = {
-                        Text(
-                            "The app keeps its data and sign-ins, but they belong to the old site. On the new one:\n\n" +
-                                "• \"Open links in this app\" must be turned on again (Android allows it per site).\n" +
-                                "• You sign in again.\n" +
-                                "• Sites ask again for permissions, and certificates you trusted are asked about again.",
-                        )
+                        Text(stringResource(R.string.main_another_site_text))
                     },
-                    confirmButton = { TextButton(onClick = { confirmOrigin = false; c.saveEdit() }) { Text("Change") } },
-                    dismissButton = { TextButton(onClick = { confirmOrigin = false }) { Text("Cancel") } },
+                    confirmButton = { TextButton(onClick = { confirmOrigin = false; c.saveEdit() }) { Text(stringResource(R.string.main_change)) } },
+                    dismissButton = { TextButton(onClick = { confirmOrigin = false }) { Text(stringResource(R.string.main_cancel)) } },
                 )
             }
             if (confirmLeave) {
                 AlertDialog(
                     // Outside or Back: stay on the page, nothing lost.
                     onDismissRequest = { confirmLeave = false },
-                    title = { Text("Discard changes?") },
-                    text = { Text("The changes on this page were not saved.") },
-                    confirmButton = { TextButton(onClick = { confirmLeave = false; c.discardDetails(e); page = SettingsPage.MAIN }) { Text("Discard") } },
-                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep editing") } },
+                    title = { Text(stringResource(R.string.main_discard_changes_title)) },
+                    text = { Text(stringResource(R.string.main_changes_not_saved)) },
+                    confirmButton = { TextButton(onClick = { confirmLeave = false; c.discardDetails(e); page = SettingsPage.MAIN }) { Text(stringResource(R.string.main_discard)) } },
+                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.main_keep_editing)) } },
                 )
             }
         }
         SettingsPage.MAIN -> {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                TopBar(if (e.isNewCopy) "New copy" else "Settings", onBack = onBack)
+                TopBar(stringResource(if (e.isNewCopy) R.string.main_new_copy else R.string.main_settings), onBack = onBack)
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1358,8 +1363,8 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     if (installed && !SettingVersions.supported(r.notesSeen, "theme")) {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("This app was made with an older Wrappli. Update it to change its settings here.", style = MaterialTheme.typography.bodyMedium)
-                                Button(enabled = !c.busy, onClick = { c.reinstall(r) }) { Text("Update the app") }
+                                Text(stringResource(R.string.main_older_wrappli), style = MaterialTheme.typography.bodyMedium)
+                                Button(enabled = !c.busy, onClick = { c.reinstall(r) }) { Text(stringResource(R.string.main_update_the_app)) }
                             }
                         }
                     }
@@ -1367,11 +1372,11 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                         NavRow(p.title, summary(p, e)) { page = p }
                     }
                     if (installed) {
-                        SectionLabel("On this phone")
+                        SectionLabel(stringResource(R.string.main_on_this_phone))
                         if (c.homeScreenSupported) {
-                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(r) }) { Text("Add to home screen") }
+                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.addToHomeScreen(r) }) { Text(stringResource(R.string.main_add_to_home_screen)) }
                         }
-                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text("Open links in this app") }
+                        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { c.openLinkSettings(r.packageName) }) { Text(stringResource(R.string.main_open_links_in_app)) }
                     }
                 }
                 if (e.isNewCopy) {
@@ -1379,7 +1384,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                         enabled = !c.busy && e.label.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         onClick = { c.saveEdit() },
-                    ) { Text("Create copy") }
+                    ) { Text(stringResource(R.string.main_create_copy)) }
                 }
             }
         }
@@ -1389,10 +1394,10 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
             newHttp?.let { v ->
                 AlertDialog(
                     onDismissRequest = { newHttp = null },
-                    title = { Text("Install the app again?") },
-                    text = { Text("This is part of the app itself: changing it installs the app again, which keeps its data and sign-ins, and the app opens again.") },
-                    confirmButton = { TextButton(onClick = { newHttp = null; e.plainHttp = v; c.saveEdit() }) { Text("Change") } },
-                    dismissButton = { TextButton(onClick = { newHttp = null }) { Text("Cancel") } },
+                    title = { Text(stringResource(R.string.main_install_again_title)) },
+                    text = { Text(stringResource(R.string.main_install_again_text)) },
+                    confirmButton = { TextButton(onClick = { newHttp = null; e.plainHttp = v; c.saveEdit() }) { Text(stringResource(R.string.main_change)) } },
+                    dismissButton = { TextButton(onClick = { newHttp = null }) { Text(stringResource(R.string.main_cancel)) } },
                 )
             }
             SettingsFrame(p.title, onBack = { page = SettingsPage.MAIN }) {
@@ -1401,8 +1406,8 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     color = {
                         val siteColors = listOfNotNull(e.site.themeColor, e.site.backgroundColor, e.siteBackground)
                         val logo = remember(e.iconPng) { e.iconPng?.let(Icons::logoColors).orEmpty() }
-                        Gated(gate, "themeColor", "App color") {
-                            ColorField("App color", e.themeHex.ifEmpty { e.siteBackground?.let(CssColor::toHex).orEmpty() }, { e.themeHex = it; e.reset -= Field.COLOR; changed("themeColor") }, siteColors, logoColors = logo,
+                        Gated(gate, "themeColor", stringResource(R.string.main_app_color)) {
+                            ColorField(stringResource(R.string.main_app_color), e.themeHex.ifEmpty { e.siteBackground?.let(CssColor::toHex).orEmpty() }, { e.themeHex = it; e.reset -= Field.COLOR; changed("themeColor") }, siteColors, logoColors = logo,
                                 onReset = if (e.colorIsOwn) ({ c.resetColor(e); changed("themeColor") }) else null)
                         }
                     },
@@ -1413,7 +1418,7 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                     NotificationsStatus(r, gate)
                 }
                 if (installed && (p == SettingsPage.LOOK || p == SettingsPage.PRIVACY)) {
-                    Gated(gate, SettingVersions.SITE_DATA, if (p == SettingsPage.LOOK) "Text size and zoom" else "Per-site permission decisions, trusted certificates") {
+                    Gated(gate, SettingVersions.SITE_DATA, stringResource(if (p == SettingsPage.LOOK) R.string.main_text_and_zoom else R.string.main_per_site_and_certs)) {
                         AppDataSection(p, r.packageName)
                     }
                 }
@@ -1428,15 +1433,15 @@ private fun AppIdRow(id: String) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text("App ID", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.main_app_id), style = MaterialTheme.typography.bodyLarge)
             Text(id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         TextButton(onClick = {
             val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("App ID", id))
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.main_app_id), id))
             // Android 13 and later show their own note when something is copied.
-            if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
-        }) { Text("Copy") }
+            if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, context.getString(R.string.main_copied), android.widget.Toast.LENGTH_SHORT).show()
+        }) { Text(stringResource(R.string.main_copy)) }
     }
 }
 
@@ -1450,7 +1455,7 @@ private fun ReadingProgress(d: Draft) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CircularProgressIndicator(Modifier.size(24.dp))
-            Text("Reading ${d.inputUrl}…")
+            Text(stringResource(R.string.main_reading, d.inputUrl))
         }
         val max = step?.maxMs
         if (step != null && max != null) {
@@ -1459,7 +1464,7 @@ private fun ReadingProgress(d: Draft) {
             val elapsed = (now - d.stepSince).coerceIn(0, max)
             Text(step.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.material3.LinearProgressIndicator(progress = { elapsed.toFloat() / max }, modifier = Modifier.fillMaxWidth())
-            Text("At most ${(max - elapsed + 999) / 1000} s more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.main_at_most_more, (max - elapsed + 999) / 1000), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -1468,12 +1473,12 @@ private fun ReadingProgress(d: Draft) {
 @Composable
 internal fun TopBar(title: String, onBack: () -> Unit, menu: (@Composable (close: () -> Unit) -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(UiIcons.Back, contentDescription = "Back") }
+        IconButton(onClick = onBack) { Icon(UiIcons.Back, contentDescription = stringResource(R.string.main_back)) }
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
         if (menu != null) {
             var open by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { open = true }) { Icon(UiIcons.More, contentDescription = "More options") }
+                IconButton(onClick = { open = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) { menu { open = false } }
             }
         }
@@ -1496,12 +1501,12 @@ private fun IconAndName(
                     Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp).size(28.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = onIconReset),
                     contentAlignment = Alignment.Center,
-                ) { Icon(UiIcons.Undo, contentDescription = "Back to the site's icon", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+                ) { Icon(UiIcons.Undo, contentDescription = stringResource(R.string.main_back_to_site_icon), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
             }
         }
         OutlinedTextField(
-            value = label, onValueChange = onLabel, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f),
-            trailingIcon = onLabelReset?.let { reset -> { IconButton(onClick = reset) { Icon(UiIcons.Undo, contentDescription = "Back to the site's name") } } },
+            value = label, onValueChange = onLabel, label = { Text(stringResource(R.string.main_name)) }, singleLine = true, modifier = Modifier.weight(1f),
+            trailingIcon = onLabelReset?.let { reset -> { IconButton(onClick = reset) { Icon(UiIcons.Undo, contentDescription = stringResource(R.string.main_back_to_site_name)) } } },
         )
     }
 }
@@ -1516,8 +1521,8 @@ private fun IconRow(preview: android.graphics.Bitmap?, onClick: () -> Unit) {
     ) {
         AppIcon(preview, 40)
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text("Icon", style = MaterialTheme.typography.bodyLarge)
-            Text("Image, background, size and shape", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.main_icon), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.main_icon_row_summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -1532,7 +1537,7 @@ private fun IconScreen(
 ) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("Icon", onBack)
+        TopBar(stringResource(R.string.main_icon), onBack)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1583,10 +1588,10 @@ private fun iconOnColor(png: ByteArray?, maskable: Boolean, shape: String, scale
 private fun IconSizeSlider(value: Float, onChange: (Float) -> Unit, onPreview: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Icon size", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text("${Math.round(value * 100)}%", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.main_icon_size), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.main_percent, Math.round(value * 100)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (Math.round(value * 100) != 100) {
-                IconButton(onClick = { onChange(1f); onPreview() }) { Icon(UiIcons.Undo, contentDescription = "Back to 100%", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = { onChange(1f); onPreview() }) { Icon(UiIcons.Undo, contentDescription = stringResource(R.string.main_back_to_100), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         Slider(
@@ -1602,10 +1607,10 @@ private fun ThemeDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Theme") },
+        title = { Text(stringResource(R.string.main_theme)) },
         text = {
             Column {
-                for ((v, label) in listOf(ThemeSetting.SYSTEM to "Like the phone", ThemeSetting.LIGHT to "Light", ThemeSetting.DARK to "Dark")) {
+                for ((v, label) in listOf(ThemeSetting.SYSTEM to stringResource(R.string.main_theme_system), ThemeSetting.LIGHT to stringResource(R.string.main_theme_light), ThemeSetting.DARK to stringResource(R.string.main_theme_dark))) {
                     Row(
                         Modifier.fillMaxWidth().clickable { ThemeSetting.set(context, v); onDismiss() }.heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1616,7 +1621,7 @@ private fun ThemeDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.main_close)) } },
     )
 }
 
@@ -1627,16 +1632,16 @@ private fun ThemeDialog(onDismiss: () -> Unit) {
 @Composable
 private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, onChange: (List<LinkHandler>) -> Unit) {
     var adding by remember { mutableStateOf(false) }
-    SectionLabel("Deep links")
+    SectionLabel(stringResource(R.string.main_deep_links))
     Text(
-        "Links of the site's own kind, not web addresses. Tapped anywhere on the phone, they open in this app.",
+        stringResource(R.string.main_deep_links_help),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     // Learned from the pages of addresses added above, kept by Wrappli.
     for (p in patterns) {
         Column {
             Text("${p.scheme}:", style = MaterialTheme.typography.bodyLarge)
-            Text("Learned from ${p.host}: opens its page", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.main_learned_from, p.host), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     for (h in list) {
@@ -1645,14 +1650,14 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net
                 Text("${h.scheme}:", style = MaterialTheme.typography.bodyLarge)
                 Text(h.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = { onChange(list - h) }) { Icon(UiIcons.Delete, contentDescription = "Remove ${h.scheme}:") }
+            IconButton(onClick = { onChange(list - h) }) { Icon(UiIcons.Delete, contentDescription = stringResource(R.string.main_remove_scheme, h.scheme)) }
         }
     }
     if (list.size < LinkHandler.MAX) {
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { adding = true }) {
             Icon(UiIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Add a deep link")
+            Text(stringResource(R.string.main_add_deep_link))
         }
     }
     if (adding) {
@@ -1663,33 +1668,35 @@ private fun LinkTypes(list: List<LinkHandler>, host: String?, patterns: List<net
         val ok = LinkHandler.validScheme(s) && list.none { it.scheme == s } && LinkHandler.validUrl(url.trim(), origin)
         AlertDialog(
             onDismissRequest = { adding = false },
-            title = { Text("Add a deep link") },
+            title = { Text(stringResource(R.string.main_add_deep_link)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(scheme, { scheme = it }, label = { Text("Links that start with, e.g. tg") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(url, { url = it }, label = { Text("Open them at this address") }, modifier = Modifier.fillMaxWidth(),
-                        supportingText = { Text("%s stands for the link that was tapped.") })
+                    OutlinedTextField(scheme, { scheme = it }, label = { Text(stringResource(R.string.main_links_start_with)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.main_open_at_address)) }, modifier = Modifier.fillMaxWidth(),
+                        supportingText = { Text(stringResource(R.string.main_s_stands_for)) })
                 }
             },
-            confirmButton = { TextButton(enabled = ok, onClick = { onChange(list + LinkHandler(s, url.trim())); adding = false }) { Text("Add") } },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(enabled = ok, onClick = { onChange(list + LinkHandler(s, url.trim())); adding = false }) { Text(stringResource(R.string.main_add)) } },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.main_cancel)) } },
         )
     }
 }
 
 /** One line for "Link handling": how many addresses. */
+@Composable
 private fun openingLinksSummary(s: AppSettingsState): String {
     val n = 1 + s.extraHosts.size
-    return (if (n == 1) "This site's address" else "$n addresses") + (if (s.linkHandlers.isNotEmpty()) " · deep links" else "")
+    return (if (n == 1) stringResource(R.string.main_this_site_address) else pluralStringResource(R.plurals.main_addresses, n, n)) +
+        (if (s.linkHandlers.isNotEmpty()) " · " + stringResource(R.string.main_summary_deep_links) else "")
 }
 
 /** Whether Android opens an address's links in the app (on or off in its settings), or the app lacks it yet. */
 @Composable
 private fun LinkStateText(state: LinkApproval.State?) {
     val text = when (state) {
-        LinkApproval.State.ON -> "On: opens in this app"
-        LinkApproval.State.OFF -> "Off: opens in the browser"
-        LinkApproval.State.NOT_IN_APP -> "Comes with the app's next update"
+        LinkApproval.State.ON -> stringResource(R.string.main_link_on)
+        LinkApproval.State.OFF -> stringResource(R.string.main_link_off)
+        LinkApproval.State.NOT_IN_APP -> stringResource(R.string.main_link_not_in_app)
         null -> return
     }
     Text(text, style = MaterialTheme.typography.bodySmall, color = if (state == LinkApproval.State.ON) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1706,9 +1713,9 @@ private fun OpeningLinks(
     s: AppSettingsState, host: String?, states: Map<String, LinkApproval.State>?,
     patterns: List<net.wzmn.wrappli.webmanifest.LinkPattern>, onChange: () -> Unit,
 ) {
-    SectionLabel("Addresses")
+    SectionLabel(stringResource(R.string.main_addresses_title))
     Text(
-        "Links to these addresses can open in this app. Besides the site's own, Wrappli finds its other addresses by itself: each says, in a file of its own, that it belongs to the same app. Turn each on or off in Android's settings.",
+        stringResource(R.string.main_addresses_help),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     for (h in listOfNotNull(host) + s.extraHosts) {
@@ -1723,16 +1730,16 @@ private fun OpeningLinks(
 /** The site sees a computer: for sites that hide features from phones. */
 @Composable
 private fun DesktopSwitch(value: Boolean, onChange: (Boolean) -> Unit) =
-    SwitchRow("Desktop site", "The site sees a computer, not a phone", value, onChange)
+    SwitchRow(stringResource(R.string.main_desktop_site), stringResource(R.string.main_desktop_desc), value, onChange)
 
 /** The app's own light or dark look; sites with a dark design follow it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppThemeChoice(value: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Theme", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.main_theme), style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((v, label) in listOf("system" to "Like the phone", "light" to "Light", "dark" to "Dark")) {
+            for ((v, label) in listOf("system" to stringResource(R.string.main_theme_system), "light" to stringResource(R.string.main_theme_light), "dark" to stringResource(R.string.main_theme_dark))) {
                 FilterChip(selected = value == v, onClick = { onChange(v) }, label = { Text(label) })
             }
         }
@@ -1747,22 +1754,22 @@ private fun AppThemeChoice(value: String, onChange: (String) -> Unit) {
 @Composable
 private fun UserAgentChoice(mode: String, custom: String, onMode: (String) -> Unit, onCustom: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("User agent", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.main_user_agent), style = MaterialTheme.typography.bodyLarge)
         Text(
             when (mode) {
-                UserAgents.MODE_WEBVIEW -> "Android WebView's own, unchanged. Some sites then give a simpler version, or send links to their Android app."
-                UserAgents.MODE_CUSTOM -> "Sent exactly as you write it."
-                else -> "Chrome on Android, with the phone's WebView version. Recommended."
+                UserAgents.MODE_WEBVIEW -> stringResource(R.string.main_ua_webview)
+                UserAgents.MODE_CUSTOM -> stringResource(R.string.main_ua_custom)
+                else -> stringResource(R.string.main_ua_chrome)
             },
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((v, label) in listOf(UserAgents.MODE_CHROME to "Chrome", UserAgents.MODE_WEBVIEW to "Android WebView", UserAgents.MODE_CUSTOM to "Custom")) {
+            for ((v, label) in listOf(UserAgents.MODE_CHROME to stringResource(R.string.main_ua_label_chrome), UserAgents.MODE_WEBVIEW to stringResource(R.string.main_ua_label_webview), UserAgents.MODE_CUSTOM to stringResource(R.string.main_ua_label_custom))) {
                 FilterChip(selected = mode == v, onClick = { onMode(v) }, label = { Text(label) })
             }
         }
         if (mode == UserAgents.MODE_CUSTOM) {
-            OutlinedTextField(custom, onCustom, label = { Text("User agent") }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
+            OutlinedTextField(custom, onCustom, label = { Text(stringResource(R.string.main_user_agent)) }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
         }
     }
 }
@@ -1775,17 +1782,17 @@ private fun UserAgentChoice(mode: String, custom: String, onMode: (String) -> Un
 @Composable
 private fun PlainHttpChoice(value: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Unencrypted connections (http)", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.main_http_title), style = MaterialTheme.typography.bodyLarge)
         Text(
             when (value) {
-                PlainHttp.LOCAL -> "Allowed to addresses on the local network, like a media server at home. Blocked elsewhere."
-                PlainHttp.ALL -> "Allowed everywhere. Anyone on the way can read or change them."
-                else -> "Blocked."
+                PlainHttp.LOCAL -> stringResource(R.string.main_http_local_desc)
+                PlainHttp.ALL -> stringResource(R.string.main_http_all_desc)
+                else -> stringResource(R.string.main_http_blocked_desc)
             },
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((v, label) in listOf(PlainHttp.OFF to "Blocked", PlainHttp.LOCAL to "Local network only", PlainHttp.ALL to "Allowed")) {
+            for ((v, label) in listOf(PlainHttp.OFF to stringResource(R.string.main_http_blocked), PlainHttp.LOCAL to stringResource(R.string.main_http_local), PlainHttp.ALL to stringResource(R.string.main_http_all))) {
                 FilterChip(selected = value == v, onClick = { onChange(v) }, label = { Text(label) })
             }
         }
@@ -1798,15 +1805,15 @@ private fun PlainHttpChoice(value: String, onChange: (String) -> Unit) {
 private fun IconCutoutChoice(value: String, backgroundChosen: Boolean, onChange: (String) -> Unit) {
     val now = IconCutout.effective(value, backgroundChosen)
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Icon image background removal", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.main_cutout_title), style = MaterialTheme.typography.bodyLarge)
         Text(
-            "Clears the background drawn inside the image, so the icon background shows. Where to look for its color:",
+            stringResource(R.string.main_cutout_help),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((m, label) in listOf(
-                IconCutout.NONE to "Off", IconCutout.AUTO to "Automatic",
-                IconCutout.EDGES to "All the edges", IconCutout.SIDES to "Middle of the sides",
+                IconCutout.NONE to stringResource(R.string.main_off), IconCutout.AUTO to stringResource(R.string.main_automatic),
+                IconCutout.EDGES to stringResource(R.string.main_cutout_edges), IconCutout.SIDES to stringResource(R.string.main_cutout_sides),
             )) {
                 FilterChip(selected = now == m, onClick = { onChange(m) }, label = { Text(label) })
             }
@@ -1821,24 +1828,27 @@ private fun IconCutoutChoice(value: String, backgroundChosen: Boolean, onChange:
 @Composable
 private fun IconTintField(hex: String, mode: String, logo: List<Int>, imageColors: List<Int>, preview: @Composable (Int?, String) -> IconOnColor?, onMode: (String) -> Unit, onChange: (String) -> Unit) {
     val modes = listOf(
-        IconTintMode.FILL to ("Whole image" to "The image in the color, its shape kept."),
-        IconTintMode.NOT_LIGHTEST to ("All but the lightest" to "Everything takes the color except the image's lightest color."),
-        IconTintMode.NOT_DARKEST to ("All but the darkest" to "Everything takes the color except the image's darkest color."),
-        IconTintMode.KEEP to ("All but one color" to "Everything takes the color except exactly the one color you pick below."),
-        IconTintMode.MULTIPLY to ("Light parts" to "Light parts take the color, dark ones stay (Multiply)."),
-        IconTintMode.SCREEN to ("Dark parts" to "Dark parts take the color, light ones stay (Screen)."),
-        IconTintMode.OVERLAY to ("Overlay" to "The color mixed in, light and dark kept (Overlay)."),
-        IconTintMode.COLOR to ("Color only" to "The color's hue, the image's own shading (Color)."),
+        IconTintMode.FILL to (stringResource(R.string.main_tint_fill) to stringResource(R.string.main_tint_fill_desc)),
+        IconTintMode.NOT_LIGHTEST to (stringResource(R.string.main_tint_not_lightest) to stringResource(R.string.main_tint_not_lightest_desc)),
+        IconTintMode.NOT_DARKEST to (stringResource(R.string.main_tint_not_darkest) to stringResource(R.string.main_tint_not_darkest_desc)),
+        IconTintMode.KEEP to (stringResource(R.string.main_tint_keep) to stringResource(R.string.main_tint_keep_desc)),
+        IconTintMode.MULTIPLY to (stringResource(R.string.main_tint_multiply) to stringResource(R.string.main_tint_multiply_desc)),
+        IconTintMode.SCREEN to (stringResource(R.string.main_tint_screen) to stringResource(R.string.main_tint_screen_desc)),
+        IconTintMode.OVERLAY to (stringResource(R.string.main_tint_overlay) to stringResource(R.string.main_tint_overlay_desc)),
+        IconTintMode.COLOR to (stringResource(R.string.main_tint_color) to stringResource(R.string.main_tint_color_desc)),
     )
     ColorField(
-        "Icon image color overlay", hex, onChange, suggestions = listOf(0xffffffff.toInt(), 0xff000000.toInt()), allowNone = true, logoColors = logo,
+        stringResource(R.string.main_tint_title), hex, onChange, suggestions = listOf(0xffffffff.toInt(), 0xff000000.toInt()), allowNone = true, logoColors = logo,
         onReset = if (hex.isNotEmpty()) ({ onChange("") }) else null,
         blend = BlendChoice(modes, mode.ifEmpty { IconTintMode.FILL }, onMode, preview, keepColors = imageColors),
     )
     Text(
-        if (hex.isEmpty()) "Off: the image keeps its own colors."
-        else "How it blends: " + (modes.firstOrNull { it.first == IconTintMode.base(mode) } ?: modes.first()).second.first +
-            (IconTintMode.kept(mode)?.let { " (" + CssColor.toHex(it) + ")" } ?: ""),
+        if (hex.isEmpty()) stringResource(R.string.main_tint_off)
+        else {
+            val blendName = (modes.firstOrNull { it.first == IconTintMode.base(mode) } ?: modes.first()).second.first
+            val kept = IconTintMode.kept(mode)
+            if (kept != null) stringResource(R.string.main_tint_how_color, blendName, CssColor.toHex(kept)) else stringResource(R.string.main_tint_how, blendName)
+        },
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
@@ -1846,9 +1856,9 @@ private fun IconTintField(hex: String, mode: String, logo: List<Int>, imageColor
 @Composable
 private fun IconShapeChoice(value: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Icon shape", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.main_icon_shape), style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((shape, label) in listOf(IconShape.FULL to "Launcher's", IconShape.CIRCLE to "Circle", IconShape.ROUNDED to "Rounded square")) {
+            for ((shape, label) in listOf(IconShape.FULL to stringResource(R.string.main_shape_launcher), IconShape.CIRCLE to stringResource(R.string.main_shape_circle), IconShape.ROUNDED to stringResource(R.string.main_shape_rounded))) {
                 FilterChip(selected = value == shape, onClick = { onChange(shape) }, label = { Text(label) })
             }
         }

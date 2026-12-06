@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ManagerController: messages shown on the screens -->
+    <string name="core_enter_address">Enter a web address.</string>
+    <string name="core_app_not_in_list">That app is not in Wrappli\'s list.</string>
+    <string name="core_app_not_in_wrappli">This app is not in Wrappli.</string>
+    <string name="core_image_unreadable">That image could not be read.</string>
+    <string name="core_asking_app">Asking the app to read its site…</string>
+    <string name="core_app_read_site">The app read its site. Save to use it.</string>
+    <string name="core_reading_site">Reading the site…</string>
+    <!-- %1$s is what Wrappli is doing, %2$d the longest wait in seconds -->
+    <string name="core_step_up_to">%1$s (up to %2$d s)</string>
+    <string name="core_site_signin_page">The site showed a sign-in or browser-check page. The app will read its name and icon itself, next time you open it. Save to ask it.</string>
+    <string name="core_site_read">Read the site. Save to use it.</string>
+    <string name="core_site_unreachable">Wrappli could not reach the site.</string>
+    <string name="core_saved">Saved.</string>
+    <string name="core_home_shortcut_added">This adds a shortcut, with a small Wrappli mark. For the app\'s own icon, drag it from the app list.</string>
+    <string name="core_home_not_supported">This launcher does not let apps add icons to the home screen.</string>
+    <string name="core_cannot_open">Cannot open %1$s</string>
+    <string name="core_removing">Removing…</string>
+    <!-- Progress of updating several apps, e.g. "(2 of 5)" -->
+    <string name="core_progress_of">(%1$d of %2$d)</string>
+    <string name="core_removed">Removed.</string>
+    <string name="core_all_done">All done.</string>
+    <string name="core_installed">Installed.</string>
+    <string name="core_failed">Failed: %1$s</string>
+    <!-- %1$s is the technical name of the error, %2$s its message -->
+    <string name="core_failed_detail">Failed: %1$s: %2$s</string>
+    <!-- %1$s is the app\'s name, %2$s its progress such as "(2 of 5)" (may be empty) -->
+    <string name="core_building">Building %1$s… %2$s</string>
+    <string name="core_installing">Installing %1$s… %2$s</string>
+    <string name="core_saving_backup">Saving backup…</string>
+    <string name="core_backup_saved">Backup saved. Keep the file and its password somewhere safe, off this phone too.</string>
+    <string name="core_backup_failed">Backup failed: %1$s</string>
+    <string name="core_restoring">Restoring…</string>
+    <plurals name="core_restored_apps">
+        <item quantity="one">Restored %1$d app.</item>
+        <item quantity="other">Restored %1$d apps.</item>
+    </plurals>
+    <plurals name="core_restored_missing">
+        <item quantity="one">%1$d of them is not on this phone.</item>
+        <item quantity="other">%1$d of them are not on this phone.</item>
+    </plurals>
+    <!-- %1$s is a comma-separated list of app names -->
+    <string name="core_restore_key_conflict">Not restored: these apps were made on this phone with another key and could no longer be updated: %1$s. Remove them first, then restore.</string>
+    <string name="core_wrong_password">Wrong password, or the file is damaged.</string>
+    <string name="core_not_a_backup">This is not a Wrappli backup.</string>
+    <string name="core_restore_failed">Restore failed: %1$s</string>
+    <string name="core_allow_install">Allow Wrappli to install apps, then try again.</string>
+
+    <!-- AppStore: short descriptions of what a site changed, listed on the update card -->
+    <string name="core_change_name">name: %1$s</string>
+    <string name="core_change_icon">new icon</string>
+    <string name="core_change_color">color %1$s</string>
+    <string name="core_change_background">background color %1$s</string>
+
+    <!-- HomeScreen: reason shown by the launcher on the greyed-out shortcut -->
+    <string name="core_app_removed">The app was removed</string>
+
+    <!-- Installer -->
+    <string name="core_installer_no_intent">installer asked for confirmation without an intent</string>
+    <string name="core_install_status">status %1$d</string>
+
+    <!-- UpdateActivity -->
+    <string name="core_updating">Updating %1$s</string>
+    <string name="core_starting">Starting…</string>
+    <string name="core_close">Close</string>
+
+    <!-- SiteFetcher -->
+    <string name="core_site_browser_check">The site checks that this is a browser; waiting for it to let Wrappli in…</string>
+    <string name="core_page_not_loaded">the page could not be loaded</string>
+    <string name="core_site_no_answer">the site did not answer: %1$s</string>
+
+    <!-- MozillaPush: connection errors shown on the Notifications screen -->
+    <string name="core_push_closed">closed</string>
+    <string name="core_push_no_id">no uaid</string>
+    <string name="core_push_no_answer">no answer from the server</string>
+
+    <!-- PushListenerService and PushSetupActivity -->
+    <string name="core_listen_title">Listening for notifications</string>
+    <string name="core_listen_channel_desc">Shown while Wrappli listens for your sites\' notifications. You can hide it here; listening goes on.</string>
+    <plurals name="core_listen_for_apps">
+        <item quantity="one">For %1$d app</item>
+        <item quantity="other">For %1$d apps</item>
+    </plurals>
+    <string name="core_a_site">A site</string>
+    <string name="core_push_dialog_title">Notifications from %1$s</string>
+    <string name="core_push_dialog_text">%1$s wants to send you notifications, also while its app is closed.</string>
+    <string name="core_push_point_connection">Wrappli listens for all your apps through one connection to Mozilla\'s push server, the one Firefox uses.</string>
+    <string name="core_push_point_encrypted">Messages are encrypted for this phone. The server only passes them on.</string>
+    <string name="core_push_point_battery">Android will ask to let Wrappli run in the background. A silent notification shows while it listens.</string>
+    <string name="core_turn_on">Turn on</string>
+    <string name="core_not_now">Not now</string>
+    <string name="core_not_turned_on">Not turned on</string>
+    <string name="core_battery_refused">Without running in the background, Android would end Wrappli\'s connection and notifications would not arrive.</string>
+    <string name="core_try_again">Try again</string>
+
+    <!-- KeyRepository: errors that can end up on the screen -->
+    <string name="core_key_save_failed">could not save %1$s</string>
+    <string name="core_key_damaged">signing key file is damaged</string>
+    <string name="core_key_wrap_missing">the signing key\'s protection key is missing on this phone; restore the key from a backup</string>
+
+    <!-- AdBlock: progress and errors shown on the ad blocking screen -->
+    <string name="core_ab_getting_lists">Getting RethinkDNS\'s lists…</string>
+    <string name="core_ab_catalog_empty">The catalog looks empty</string>
+    <string name="core_ab_starting">Starting…</string>
+    <string name="core_ab_downloading">Downloading %1$d of %2$d: %3$s</string>
+    <string name="core_ab_downloading_rules">Downloading page rules (EasyList) %1$d of %2$d</string>
+    <string name="core_ab_preparing">Preparing…</string>
+    <string name="core_ab_could_not_download">Could not download: %1$s</string>
+    <string name="core_ab_no_list">No list is chosen</string>
+    <string name="core_ab_cannot_save">Cannot save the lists</string>
+    <string name="core_ab_partial">Could not download: %1$s. The rest is in use.</string>
+    <string name="core_ab_no_connection">No connection</string>
+    <!-- %1$s is a host name, %2$d an HTTP status code -->
+    <string name="core_ab_answered">%1$s answered %2$d</string>
+    <string name="app_name" translatable="false">Wrappli</string>
+</resources>

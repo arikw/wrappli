@@ -81,7 +81,7 @@ class InstallReceiver : BroadcastReceiver() {
                     @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 }
                 confirm?.let { InstallEvent.NeedsConfirmation(pkg, it) }
-                    ?: InstallEvent.Failure(pkg, "installer asked for confirmation without an intent")
+                    ?: InstallEvent.Failure(pkg, context.getString(R.string.core_installer_no_intent))
             }
             PackageInstaller.STATUS_SUCCESS -> {
                 if (uninstall && pkg != null) { AppStore.delete(context, pkg); AppUsage.forget(context, pkg) }
@@ -92,7 +92,7 @@ class InstallReceiver : BroadcastReceiver() {
             }
             else -> InstallEvent.Failure(
                 pkg,
-                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status",
+                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: context.getString(R.string.core_install_status, status),
             )
         }
         Installer.emit(event)

@@ -36,7 +36,7 @@ object HomeScreen {
     /** The app was removed: its home screen icon is greyed out by the launcher. */
     fun disable(ctx: Context, pkg: String) {
         val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
-        runCatching { sm.disableShortcuts(listOf(pkg), "The app was removed") }
+        runCatching { sm.disableShortcuts(listOf(pkg), ctx.getString(R.string.core_app_removed)) }
     }
 
     private fun shortcut(ctx: Context, r: AppRecord): ShortcutInfo? {

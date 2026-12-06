@@ -105,7 +105,7 @@ class ShellLinkProvider : ContentProvider() {
         val out = Bundle()
         var p = AppStore.pending(ctx).firstOrNull { it.packageName == record.packageName }
         // Waiting from before, and changing nothing visible (the same icon at a new address): take it quietly.
-        if (p != null && siteChanges(record, p.site, AppStore.sameAsSiteIcon(ctx, record.packageName, AppStore.pendingIcon(ctx, record.packageName))).isEmpty()) {
+        if (p != null && siteChanges(ctx, record, p.site, AppStore.sameAsSiteIcon(ctx, record.packageName, AppStore.pendingIcon(ctx, record.packageName))).isEmpty()) {
             AppStore.save(ctx, record.copy(site = p.site), siteIconPng = AppStore.pendingIcon(ctx, record.packageName))
             AppStore.deletePending(ctx, record.packageName)
             p = null
@@ -137,7 +137,7 @@ class ShellLinkProvider : ContentProvider() {
             if (record.templateVersion != current) {
                 out.putString("kind", "template")
                 out.putString("id", current)
-                out.putStringArrayList("notes", ArrayList(TemplateNotes.since(record.notesSeen)))
+                out.putStringArrayList("notes", ArrayList(TemplateNotes.since(ctx, record.notesSeen)))
             }
         }
         return out
@@ -243,7 +243,7 @@ class ShellLinkProvider : ContentProvider() {
         // Only what would change in the app, and that the user did not set by hand, is worth asking
         // about. (A background color alone, under an icon background the user chose, changed
         // nothing visible, and the card said only "The site sent its details": math-center.org.)
-        val worthAsking = siteChanges(record, reported, AppStore.sameAsSiteIcon(ctx, caller, icon)).isNotEmpty()
+        val worthAsking = siteChanges(ctx, record, reported, AppStore.sameAsSiteIcon(ctx, caller, icon)).isNotEmpty()
         if (worthAsking) {
             AppStore.savePending(ctx, PendingUpdate(caller, reported, extras.getBoolean("iconMaskable")), icon.takeIf { iconUrl != null })
         } else {

@@ -53,8 +53,8 @@ class PushListenerService : Service() {
         if (!MozillaPush.enabled(this) || MozillaPush.registrations(this).isEmpty()) { stopSelf(); return START_NOT_STICKY }
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Listening for notifications", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "Shown while Wrappli listens for your sites' notifications. You can hide it here; listening goes on."
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.core_listen_title), NotificationManager.IMPORTANCE_MIN).apply {
+                description = getString(R.string.core_listen_channel_desc)
                 // A notification that is always there would keep a dot on Wrappli's icon for good.
                 setShowBadge(false)
             })
@@ -67,8 +67,8 @@ class PushListenerService : Service() {
         )
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_listening)
-            .setContentTitle("Listening for notifications")
-            .setContentText(if (count == 1) "For 1 app" else "For $count apps")
+            .setContentTitle(getString(R.string.core_listen_title))
+            .setContentText(resources.getQuantityString(R.plurals.core_listen_for_apps, count, count))
             .setContentIntent(open)
             .setOngoing(true)
             .setShowWhen(false)
@@ -199,7 +199,7 @@ class PushSetupActivity : ComponentActivity() {
         if (MozillaPush.enabled(this) && PushListenerService.mayRunInBackground(this)) { setResult(RESULT_OK); finish(); return }
         ThemeSetting.load(applicationContext)
         setFinishOnTouchOutside(false)
-        val site = intent.getStringExtra(EXTRA_SITE)?.takeIf { it.isNotBlank() } ?: "A site"
+        val site = intent.getStringExtra(EXTRA_SITE)?.takeIf { it.isNotBlank() } ?: getString(R.string.core_a_site)
         setContent {
             val ctx = LocalContext.current
             MaterialTheme(colorScheme = if (ThemeSetting.isDark()) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)) {
@@ -207,25 +207,25 @@ class PushSetupActivity : ComponentActivity() {
                     Step.ASK -> AlertDialog(
                         onDismissRequest = ::refuse,
                         icon = { Icon(UiIcons.Bell, contentDescription = null) },
-                        title = { Text("Notifications from $site") },
+                        title = { Text(getString(R.string.core_push_dialog_title, site)) },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("$site wants to send you notifications, also while its app is closed.", style = MaterialTheme.typography.bodyLarge)
-                                Point(UiIcons.Link, "Wrappli listens for all your apps through one connection to Mozilla's push server, the one Firefox uses.")
-                                Point(UiIcons.Lock, "Messages are encrypted for this phone. The server only passes them on.")
-                                Point(UiIcons.Battery, "Android will ask to let Wrappli run in the background. A silent notification shows while it listens.")
+                                Text(getString(R.string.core_push_dialog_text, site), style = MaterialTheme.typography.bodyLarge)
+                                Point(UiIcons.Link, getString(R.string.core_push_point_connection))
+                                Point(UiIcons.Lock, getString(R.string.core_push_point_encrypted))
+                                Point(UiIcons.Battery, getString(R.string.core_push_point_battery))
                             }
                         },
-                        confirmButton = { TextButton(onClick = ::turnOn) { Text("Turn on") } },
-                        dismissButton = { TextButton(onClick = ::refuse) { Text("Not now") } },
+                        confirmButton = { TextButton(onClick = ::turnOn) { Text(getString(R.string.core_turn_on)) } },
+                        dismissButton = { TextButton(onClick = ::refuse) { Text(getString(R.string.core_not_now)) } },
                     )
                     Step.BATTERY_REFUSED -> AlertDialog(
                         onDismissRequest = ::refuse,
                         icon = { Icon(UiIcons.Battery, contentDescription = null) },
-                        title = { Text("Not turned on") },
-                        text = { Text("Without running in the background, Android would end Wrappli's connection and notifications would not arrive.") },
-                        confirmButton = { TextButton(onClick = ::askBattery) { Text("Try again") } },
-                        dismissButton = { TextButton(onClick = ::refuse) { Text("Not now") } },
+                        title = { Text(getString(R.string.core_not_turned_on)) },
+                        text = { Text(getString(R.string.core_battery_refused)) },
+                        confirmButton = { TextButton(onClick = ::askBattery) { Text(getString(R.string.core_try_again)) } },
+                        dismissButton = { TextButton(onClick = ::refuse) { Text(getString(R.string.core_not_now)) } },
                     )
                 }
             }

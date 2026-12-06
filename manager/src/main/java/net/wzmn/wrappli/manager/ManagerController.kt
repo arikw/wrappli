@@ -233,7 +233,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 val pend = AppStore.pending(ctx).mapNotNull { u ->
                     val r = byPkg[u.packageName]?.takeIf { u.packageName in installedPkgs } ?: return@mapNotNull null
                     // Waiting from before it was checked, and changing nothing visible: take it quietly.
-                    val changes = siteChanges(r, u.site, AppStore.sameAsSiteIcon(ctx, u.packageName, AppStore.pendingIcon(ctx, u.packageName)))
+                    val changes = siteChanges(ctx, r, u.site, AppStore.sameAsSiteIcon(ctx, u.packageName, AppStore.pendingIcon(ctx, u.packageName)))
                     if (changes.isEmpty()) {
                         AppStore.save(ctx, r.copy(site = u.site), siteIconPng = AppStore.pendingIcon(ctx, u.packageName))
                         AppStore.deletePending(ctx, u.packageName)
@@ -323,7 +323,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun startDraft(input: String, shared: Shared? = null) {
         // Always tried as https first, even when typed as http.
         val uri = UrlInput.normalize(input)
-        if (uri == null) { message = "Enter a web address."; return }
+        if (uri == null) { message = ctx.getString(R.string.core_enter_address); return }
         val typedHttp = input.trim().startsWith("http://", ignoreCase = true)
         val d = Draft(uri.toString())
         draft = d
@@ -418,7 +418,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     fun createFromDraft() {
         val d = draft ?: return
-        val start = UrlInput.normalize(d.startUrl, d.plainHttp) ?: run { message = "Enter a web address."; return }
+        val start = UrlInput.normalize(d.startUrl, d.plainHttp) ?: run { message = ctx.getString(R.string.core_enter_address); return }
         if (!ensureInstallPermission()) return
         val pkg = PackageNames.forHost(start.host!!)
         val existing = AppStore.get(ctx, pkg)
@@ -532,7 +532,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** "Manage in Wrappli" in an app's menu. @return false if the app is not known here. */
     fun startEditFromApp(pkg: String, url: String?): Boolean {
-        val r = AppStore.get(ctx, pkg) ?: run { message = "That app is not in Wrappli's list."; return false }
+        val r = AppStore.get(ctx, pkg) ?: run { message = ctx.getString(R.string.core_app_not_in_list); return false }
         draft = null
         startEdit(r)
         returnTo = pkg to url
@@ -585,7 +585,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             val png = withContext(Dispatchers.IO) {
                 runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()?.let(Icons::normalize)
             }
-            if (png == null) { message = "That image could not be read."; return@launch }
+            if (png == null) { message = ctx.getString(R.string.core_image_unreadable); return@launch }
             e.iconPng = png
             e.iconChanged = true
             e.reset = e.reset - Field.ICON
@@ -610,28 +610,28 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 // manager reads the site only when the app does not answer.
                 // Only when the address is still the app's: a new address is not what it would read.
                 if (isInstalled(e.record.packageName) && e.startUrl.trim() == e.record.startUrl) {
-                    message = "Asking the app to read its site…"
+                    message = ctx.getString(R.string.core_asking_app)
                     val r = askAppToRead(e.record.packageName)
                     if (r != null) {
                         applySiteRead(e, r.metadata, r.iconPng, r.iconUrl, r.iconMaskable)
-                        message = "The app read its site. Save to use it."
+                        message = ctx.getString(R.string.core_app_read_site)
                         return@launch
                     }
                 }
-                message = "Reading the site…"
+                message = ctx.getString(R.string.core_reading_site)
                 // The address in the form: it may have just been changed.
                 val address = UrlInput.normalize(e.startUrl, e.plainHttp)?.toString() ?: e.record.startUrl
-                val s = SiteFetcher.fetch(ctx, address) { st -> message = st.text + (st.maxMs?.let { " (up to ${it / 1000} s)" } ?: "") }
+                val s = SiteFetcher.fetch(ctx, address) { st -> message = st.maxMs?.let { ctx.getString(R.string.core_step_up_to, st.text, it / 1000) } ?: st.text }
                 if (s.redirectedAway) {
                     // A sign-in page, not the site: the app reads it after you sign in there.
                     e.askApp = true
-                    message = "The site showed a sign-in or browser-check page. The app will read its name and icon itself, next time you open it. Save to ask it."
+                    message = ctx.getString(R.string.core_site_signin_page)
                     return@launch
                 }
                 applySiteRead(e, s.metadata, s.iconPng, s.iconUrl, s.iconMaskable)
-                message = "Read the site. Save to use it."
+                message = ctx.getString(R.string.core_site_read)
             } catch (ex: Exception) {
-                message = "Wrappli could not reach the site."
+                message = ctx.getString(R.string.core_site_unreachable)
             } finally {
                 e.fetching = false
             }
@@ -734,7 +734,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     fun saveEdit() {
         val e = edit ?: return
         val r = e.record
-        val start = UrlInput.normalize(e.startUrl, e.plainHttp) ?: run { message = "Enter a web address."; return }
+        val start = UrlInput.normalize(e.startUrl, e.plainHttp) ?: run { message = ctx.getString(R.string.core_enter_address); return }
         val theme = CssColor.parse(e.themeHex)
         val oldStart = Uri.parse(r.startUrl)
         // Keep the scope while the new address stays inside it; otherwise the whole new site.
@@ -805,7 +805,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         AppStore.save(ctx, saved, siteIconPng = siteIcon)
         sendSettings(record.packageName)
         settled(e, saved)
-        message = "Saved."
+        message = ctx.getString(R.string.core_saved)
         returnTo?.takeIf { it.first == record.packageName }?.let { (pkg, _) ->
             returnTo = null
             // Back to the app as it was; it makes its screen again with the new settings.
@@ -892,9 +892,9 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** Android's "Open by default" page of the app, where the user lets it open the site's links. */
     fun addToHomeScreen(r: AppRecord) {
         message = if (HomeScreen.request(ctx, r)) {
-            "This adds a shortcut, with a small Wrappli mark. For the app's own icon, drag it from the app list."
+            ctx.getString(R.string.core_home_shortcut_added)
         } else {
-            "This launcher does not let apps add icons to the home screen."
+            ctx.getString(R.string.core_home_not_supported)
         }
     }
 
@@ -922,11 +922,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     fun open(pkg: String) {
         ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            ?: run { message = "Cannot open $pkg" }
+            ?: run { message = ctx.getString(R.string.core_cannot_open, pkg) }
     }
 
     fun remove(pkg: String) {
-        message = "Removing…"
+        message = ctx.getString(R.string.core_removing)
         Installer.uninstall(ctx, pkg)
     }
 
@@ -947,7 +947,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
      * waiting, else a rebuild with the current template. @return false if it could not start.
      */
     fun updateFromApp(pkg: String): Boolean {
-        val r = AppStore.get(ctx, pkg) ?: run { lastError = "This app is not in Wrappli."; return false }
+        val r = AppStore.get(ctx, pkg) ?: run { lastError = ctx.getString(R.string.core_app_not_in_wrappli); return false }
         if (!ctx.packageManager.canRequestPackageInstalls()) { ensureInstallPermission(); return false }
         val p = AppStore.pending(ctx).firstOrNull { it.packageName == pkg }
         if (p != null) applyPending(PendingRow(p, r, null)) else reinstall(r)
@@ -980,7 +980,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         buildAndInstall(
             r.copy(versionCode = r.versionCode + 1, updatedAt = System.currentTimeMillis()),
             AppStore.icon(ctx, r.packageName),
-            progress = "($n of $updateTotal)",
+            progress = ctx.getString(R.string.core_progress_of, n, updateTotal),
         )
     }
 
@@ -1012,11 +1012,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 }
                 if (pkg != null && e.uninstalled) HomeScreen.disable(ctx, pkg)
                 if (e.uninstalled) {
-                    message = "Removed."
+                    message = ctx.getString(R.string.core_removed)
                 } else if (updateTotal > 0) {
-                    message = if (updateQueue.isEmpty()) "All done." else message
+                    message = if (updateQueue.isEmpty()) ctx.getString(R.string.core_all_done) else message
                 } else {
-                    message = "Installed."
+                    message = ctx.getString(R.string.core_installed)
                     justInstalled = e.packageName
                     // The settings screen of that app goes on with what was just installed.
                     edit?.takeIf { it.record.packageName == e.packageName }?.let { ed -> AppStore.get(ctx, ed.record.packageName)?.let { settled(ed, it) } }
@@ -1029,7 +1029,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 continueUpdates()
             }
             is InstallEvent.Failure -> {
-                busy = false; installing = null; message = "Failed: ${e.message}"; lastError = message; refresh(); continueUpdates()
+                busy = false; installing = null; message = ctx.getString(R.string.core_failed, e.message); lastError = message; refresh(); continueUpdates()
             }
         }
     }
@@ -1050,19 +1050,19 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         busy = true
         installing = record.packageName
         justInstalled = null
-        message = "Building ${record.label}… $progress".trim()
+        message = ctx.getString(R.string.core_building, record.label, progress).trim()
         scope.launch {
             try {
                 val apk = withContext(Dispatchers.IO) {
                     AppStore.save(ctx, record, iconPng, siteIconPng)
                     AppFactory.build(ctx, record, iconPng)
                 }
-                message = "Installing ${record.label}… $progress".trim()
+                message = ctx.getString(R.string.core_installing, record.label, progress).trim()
                 withContext(Dispatchers.IO) { Installer.install(ctx, apk, record.packageName) }
             } catch (e: Exception) {
                 busy = false
                 installing = null
-                message = "Failed: ${e.javaClass.simpleName}: ${e.message}"
+                message = ctx.getString(R.string.core_failed_detail, e.javaClass.simpleName, e.message)
                 lastError = message
                 continueUpdates()
             }
@@ -1081,7 +1081,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** Writes a backup to [uri] (a file the user picked). */
     fun backup(uri: Uri, password: CharArray) {
         busy = true
-        message = "Saving backup…"
+        message = ctx.getString(R.string.core_saving_backup)
         scope.launch {
             message = try {
                 withContext(Dispatchers.IO) {
@@ -1089,11 +1089,11 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
                     Backups.markDone(ctx)
                 }
-                "Backup saved. Keep the file and its password somewhere safe, off this phone too."
+                ctx.getString(R.string.core_backup_saved)
             } catch (e: Exception) {
                 // No empty or half-written file left behind.
                 runCatching { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, uri) }
-                "Backup failed: ${e.message ?: e.javaClass.simpleName}"
+                ctx.getString(R.string.core_backup_failed, e.message ?: e.javaClass.simpleName)
             } finally {
                 password.fill(' ')
                 busy = false
@@ -1104,7 +1104,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     fun restore(uri: Uri, password: CharArray) {
         busy = true
-        message = "Restoring…"
+        message = ctx.getString(R.string.core_restoring)
         scope.launch {
             message = try {
                 val result = withContext(Dispatchers.IO) {
@@ -1115,19 +1115,18 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                     is Backups.RestoreResult.Restored -> {
                         result.missing.forEach { Backups.setMissingHidden(ctx, it.packageName, false) }
                         Backups.markDone(ctx)
-                        "Restored ${result.count} apps." +
-                            if (result.missing.isNotEmpty()) " ${result.missing.size} of them are not on this phone." else ""
+                        ctx.resources.getQuantityString(R.plurals.core_restored_apps, result.count, result.count) +
+                            if (result.missing.isNotEmpty()) " " + ctx.resources.getQuantityString(R.plurals.core_restored_missing, result.missing.size, result.missing.size) else ""
                     }
                     is Backups.RestoreResult.KeyConflict ->
-                        "Not restored: these apps were made on this phone with another key and could no longer be " +
-                            "updated: ${result.apps.joinToString()}. Remove them first, then restore."
+                        ctx.getString(R.string.core_restore_key_conflict, result.apps.joinToString())
                 }
             } catch (_: net.wzmn.wrappli.apkengine.BackupFile.WrongPassword) {
-                "Wrong password, or the file is damaged."
+                ctx.getString(R.string.core_wrong_password)
             } catch (e: net.wzmn.wrappli.apkengine.BackupFile.NotABackup) {
-                "This is not a Wrappli backup."
+                ctx.getString(R.string.core_not_a_backup)
             } catch (e: Exception) {
-                "Restore failed: ${e.message ?: e.javaClass.simpleName}"
+                ctx.getString(R.string.core_restore_failed, e.message ?: e.javaClass.simpleName)
             } finally {
                 password.fill(' ')
                 busy = false
@@ -1138,7 +1137,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     private fun ensureInstallPermission(): Boolean {
         if (ctx.packageManager.canRequestPackageInstalls()) return true
-        message = "Allow Wrappli to install apps, then try again."
+        message = ctx.getString(R.string.core_allow_install)
         lastError = message
         ctx.startActivity(
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))

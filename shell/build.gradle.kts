@@ -3,6 +3,8 @@ plugins {
 }
 
 android {
+    // Android 13+ lists the app's languages in its per-app language setting.
+    androidResources { generateLocaleConfig = true }
     // Class names live under this namespace and are never rewritten.
     namespace = "net.wzmn.wrappli.shell"
     compileSdk {

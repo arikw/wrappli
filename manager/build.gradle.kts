@@ -45,7 +45,11 @@ android {
     buildFeatures { compose = true }
 
     // The template is an APK already; compressing it again gains nothing.
-    androidResources { noCompress += "apk" }
+    androidResources {
+        noCompress += "apk"
+        // Android 13+ lists the app's languages in its per-app language setting.
+        generateLocaleConfig = true
+    }
 
     packaging {
         resources {

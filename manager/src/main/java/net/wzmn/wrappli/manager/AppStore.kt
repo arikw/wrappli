@@ -183,12 +183,12 @@ fun backgroundShows(r: AppRecord, s: SiteSnapshot): Boolean =
  * the app already has from the site (only its address is new, or was not known: an app made while
  * Wrappli could not read the site), so it is not a new icon.
  */
-fun siteChanges(r: AppRecord, s: SiteSnapshot, sameIcon: Boolean = false): List<String> = buildList {
+fun siteChanges(ctx: android.content.Context, r: AppRecord, s: SiteSnapshot, sameIcon: Boolean = false): List<String> = buildList {
     val o = r.overrides
-    if (s.label != null && s.label != r.label && Field.LABEL !in o) add("name: ${s.label}")
-    if (!sameIcon && s.iconUrl != r.site.iconUrl && Field.ICON !in o) add("new icon")
-    if (s.themeColor != null && s.themeColor != r.themeColor && Field.COLOR !in o) add("color ${CssColor.toHex(s.themeColor)}")
-    else if (backgroundShows(r, s)) add("background color ${CssColor.toHex(s.backgroundColor!!)}")
+    if (s.label != null && s.label != r.label && Field.LABEL !in o) add(ctx.getString(R.string.core_change_name, s.label))
+    if (!sameIcon && s.iconUrl != r.site.iconUrl && Field.ICON !in o) add(ctx.getString(R.string.core_change_icon))
+    if (s.themeColor != null && s.themeColor != r.themeColor && Field.COLOR !in o) add(ctx.getString(R.string.core_change_color, CssColor.toHex(s.themeColor)))
+    else if (backgroundShows(r, s)) add(ctx.getString(R.string.core_change_background, CssColor.toHex(s.backgroundColor!!)))
 }
 
 /** The color behind the launcher icon. */

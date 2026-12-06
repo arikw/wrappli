@@ -1,5 +1,6 @@
 package net.wzmn.wrappli.manager
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
@@ -86,7 +88,7 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar("Notifications", onBack)
+        TopBar(stringResource(R.string.scr_notif_title), onBack)
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -96,9 +98,9 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Icon(if (enabled) UiIcons.Bell else UiIcons.BellOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f)) {
-                            Text("Listen for notifications", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.scr_notif_listen), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                statusLine(enabled, perApp.isNotEmpty(), connection),
+                                statusLine(ctx, enabled, perApp.isNotEmpty(), connection),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -110,14 +112,14 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "Android may stop listening: Wrappli is not allowed to run in the background.",
+                                stringResource(R.string.scr_notif_battery_warning),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = {
                                 @Suppress("BatteryLife")
                                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
-                            }) { Text("Allow") }
+                            }) { Text(stringResource(R.string.scr_notif_allow)) }
                         }
                     }
                 }
@@ -130,11 +132,11 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
             val rows = (decisions.map { d -> SiteRow(d.row.record.packageName, d.row, d.permission, byApp[d.row.record.packageName].takeIf { d.permission.allowed }) } +
                 perApp.filter { it.app !in decided }.map { SiteRow(it.app, apps[it.app], null, it) })
                 .sortedWith(compareByDescending<SiteRow> { it.push != null }.thenByDescending { it.permission?.allowed != false }.thenByDescending { it.push?.let { p -> maxOf(p.lastMessage, p.since) } ?: 0 })
-            item { SectionLabel("Sites and their notifications") }
+            item { SectionLabel(stringResource(R.string.scr_notif_sites)) }
             if (rows.isEmpty()) {
                 item {
                     Text(
-                        "None yet. When a site in one of your apps asks to send notifications, it appears here.",
+                        stringResource(R.string.scr_notif_none),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -144,10 +146,10 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                 val host = r.permission?.let { Uri.parse(it.origin).host } ?: r.push?.site?.ifEmpty { null }
                 val p = r.push
                 val state = when {
-                    p != null && p.lastMessage > 0 -> "Receiving · last notification ${ago(p.lastMessage, now)}"
-                    p != null -> "Receiving · nothing yet"
-                    r.permission?.allowed == true -> "Allowed · not subscribed now"
-                    else -> "Blocked"
+                    p != null && p.lastMessage > 0 -> stringResource(R.string.scr_notif_state_last, ago(ctx, p.lastMessage, now))
+                    p != null -> stringResource(R.string.scr_notif_state_nothing)
+                    r.permission?.allowed == true -> stringResource(R.string.scr_notif_state_allowed)
+                    else -> stringResource(R.string.scr_notif_state_blocked)
                 }
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(
@@ -160,16 +162,14 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
                             Text(label, style = MaterialTheme.typography.titleMedium)
                             Text(listOfNotNull(host, state).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        TextButton(onClick = { acting = r }) { Text(if (p != null) "Stop" else "Change") }
+                        TextButton(onClick = { acting = r }) { Text(stringResource(if (p != null) R.string.scr_notif_stop else R.string.scr_notif_change)) }
                     }
                 }
             }
 
             item {
                 Text(
-                    "Wrappli keeps one connection to Mozilla's push server, the one Firefox uses, for all your apps. " +
-                        "Each message is encrypted for the app on this phone; the server only passes it on. " +
-                        "Turning listening off keeps the apps' permissions: messages wait on the server for a while and arrive when it is on again.",
+                    stringResource(R.string.scr_notif_footer),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
                 )
@@ -178,7 +178,7 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
     }
 
     acting?.let { r ->
-        val label = r.row?.record?.label ?: r.push?.site?.ifEmpty { null } ?: "this app"
+        val label = r.row?.record?.label ?: r.push?.site?.ifEmpty { null } ?: stringResource(R.string.scr_notif_this_app)
         val pkg = r.app
         val perm = r.permission
         val canSet = r.row != null && SettingVersions.supported(r.row.record.notesSeen, SettingVersions.SET_PERMISSION)
@@ -187,45 +187,45 @@ internal fun NotificationsScreen(c: ManagerController, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = close,
             icon = { Icon(if (r.push != null) UiIcons.BellOff else UiIcons.Bell, contentDescription = null) },
-            title = { Text(if (r.push != null) "Stop notifications from $label?" else "Notifications from $label") },
+            title = { Text(if (r.push != null) stringResource(R.string.scr_notif_dialog_stop_title, label) else stringResource(R.string.scr_notif_dialog_title, label)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     // Each choice says what happens, so "Stop" is not a guess between the two.
-                    if (perm != null && perm.allowed && canSet) Choice("Block", "No notifications, and the site cannot ask again.") {
+                    if (perm != null && perm.allowed && canSet) Choice(stringResource(R.string.scr_notif_block), stringResource(R.string.scr_notif_block_what)) {
                         act { AppSiteData.setPermission(ctx, pkg, perm.key, false); MozillaPush.endSite(ctx, pkg, perm.origin) }
                     }
-                    if (perm != null && !perm.allowed && canSet) Choice("Allow", "The site may send notifications again. It subscribes the next time you open the app.") {
+                    if (perm != null && !perm.allowed && canSet) Choice(stringResource(R.string.scr_notif_allow), stringResource(R.string.scr_notif_allow_what)) {
                         act { AppSiteData.setPermission(ctx, pkg, perm.key, true) }
                     }
                     if (perm != null) Choice(
-                        "Forget",
-                        if (r.push != null) "No notifications now. The site can ask again, and you choose then." else "As if it never asked: it can ask again, and you choose then.",
+                        stringResource(R.string.scr_notif_forget),
+                        stringResource(if (r.push != null) R.string.scr_notif_forget_what_subscribed else R.string.scr_notif_forget_what),
                     ) { act { AppSiteData.forgetPermission(ctx, pkg, perm.key); MozillaPush.endSite(ctx, pkg, perm.origin) } }
                     // An app too old to be asked about its decisions: only its subscription ends.
                     val old = r.row == null || !SettingVersions.supported(r.row.record.notesSeen, SettingVersions.SITE_DATA)
-                    if (perm == null) Choice("Stop", if (old) "No notifications now. Update the app to choose between blocking and forgetting." else "No notifications now.") {
+                    if (perm == null) Choice(stringResource(R.string.scr_notif_stop), stringResource(if (old) R.string.scr_notif_stop_what_old else R.string.scr_notif_stop_what)) {
                         act { MozillaPush.stopApp(ctx, pkg) }
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.scr_cancel)) } },
         )
     }
 }
 
 private class AppPush(val app: String, val site: String, val since: Long, val lastMessage: Long)
 
-private fun statusLine(enabled: Boolean, anyApp: Boolean, connection: MozillaPush.Connection): String = when {
-    !enabled -> "Off. Sites cannot reach your apps."
-    !anyApp -> "On. Starts listening when a site is allowed to notify you."
-    connection == MozillaPush.Connection.CONNECTED -> "On and connected."
-    connection == MozillaPush.Connection.WAITING -> "On. No connection right now; trying again." + (MozillaPush.lastError?.let { " ($it)" } ?: "")
-    else -> "On. Connecting…"
+private fun statusLine(ctx: Context, enabled: Boolean, anyApp: Boolean, connection: MozillaPush.Connection): String = when {
+    !enabled -> ctx.getString(R.string.scr_notif_status_off)
+    !anyApp -> ctx.getString(R.string.scr_notif_status_idle)
+    connection == MozillaPush.Connection.CONNECTED -> ctx.getString(R.string.scr_notif_status_connected)
+    connection == MozillaPush.Connection.WAITING -> ctx.getString(R.string.scr_notif_status_waiting) + (MozillaPush.lastError?.let { " ($it)" } ?: "")
+    else -> ctx.getString(R.string.scr_notif_status_connecting)
 }
 
-private fun ago(time: Long, now: Long): String =
-    if (now - time < 60_000) "just now"
+private fun ago(ctx: Context, time: Long, now: Long): String =
+    if (now - time < 60_000) ctx.getString(R.string.scr_notif_just_now)
     else DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString().lowercase()
 
 /** A site's notification permission in one app, as the app keeps it. */

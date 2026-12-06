@@ -1,5 +1,8 @@
 package net.wzmn.wrappli.manager
 
+import android.content.Context
+import androidx.annotation.StringRes
+
 /**
  * What changed in the apps themselves (the shell template), in words for the user. Each app
  * remembers the last note it was built with ([AppRecord.notesSeen]); an update shows only the
@@ -9,55 +12,56 @@ package net.wzmn.wrappli.manager
  * grow; never renumber or remove a note.
  */
 object TemplateNotes {
-    class Note(val number: Int, val text: String)
+    class Note(val number: Int, @StringRes val text: Int)
 
     val all = listOf(
-        Note(1, "Links to other sites open in a window that shows it is loading, can be pulled to refresh, and opens in the browser at once."),
-        Note(2, "Sites with a certificate the phone does not trust: you can choose to always trust that certificate. Certificate authorities you installed are trusted."),
-        Note(3, "Videos in full screen can go on in a small floating window, and sound keeps playing with the screen off."),
-        Note(4, "Sites whose address moves to or from www (yad2.co.il → www.yad2.co.il) are read as the app's own site, so their name and icon arrive."),
-        Note(5, "An app whose address is plain http (a device at home, with unencrypted connections allowed) keeps that address and reads its own name and icon."),
-        Note(6, "The floating menu button shows on phones set to a right-to-left language (Hebrew, Arabic)."),
-        Note(7, "The floating menu button hides while a video is in full screen."),
-        Note(8, "Sites can send notifications, also while the app is closed, once you allow them. Wrappli lists them in its Notifications screen."),
-        Note(9, "Notifications show the app's own icon in its colour, not a bell."),
-        Note(10, "Pinch to zoom works in every app, also on sites that turn it off. \"Text and zoom\" in the menu sets the text size."),
-        Note(11, "Reader view: on a page with an article, \"Reader view\" in the menu shows the text alone."),
-        Note(12, "Ads and trackers can be blocked (in Wrappli: Ad blocking). Each app can turn it off for its site in its menu."),
-        Note(13, "A long press on text selects it, also next to a picture: the picture's menu no longer comes up instead."),
-        Note(14, "Selected text can be searched on the web, and sent to other apps (Translate…), as in the browser."),
-        Note(15, "Find in page, in the menu: looks for words on the page you are reading, match by match."),
-        Note(16, "The app reads its site's name and icon from its start page only, so other pages' titles are no longer offered as a new name."),
-        Note(17, "A site whose certificate is not trusted (a device at home) asks what to do also on the app's first page, instead of a black screen: continue this time, or trust that certificate until it expires."),
-        Note(18, "Certificates you chose to trust are listed under Site permissions in the menu, with when the site last showed each one and whether it now shows a different one; you can stop trusting one there. A trusted certificate is no longer accepted once it expires."),
-        Note(19, "Most settings changed in Wrappli (address on the same site, colors, theme, darkening, background play, permissions, user agent) reach the app without installing it again; only the name, icon, other kinds of links and unencrypted connections still need a reinstall."),
-        Note(20, "A Settings screen in each app's menu, with its settings in groups. New: what pulling the page down does (refresh, reader view or nothing). The header bar, the address and ad blocking moved there."),
-        Note(21, "The app's Settings also show what you allowed each site and the certificates you trusted (and can forget them), and set text size and zoom."),
-        Note(22, "The header bar, pulling down (named for what it does: Pull to refresh or Pull for reader view), ad blocking and desktop site are in the app's menu as quick on/off switches; Wrappli's settings keep the same choice."),
-        Note(23, "Stop on Wrappli's Notifications screen no longer blocks the site: it forgets its permission, so the site can ask again and you choose."),
-        Note(24, "Wrappli's Notifications screen lists every site that asked to send notifications, and can allow, block or forget each one."),
-        Note(25, "In the window over the app (another site), links that open a new window, such as links to a third site, open in that window; they did nothing before."),
-        Note(26, "The menu opens over the header bar, with a row of buttons on top (forward, copy link, open in the browser, home page, reload) and a quick button for the app you last shared to. Find in page closes when you go to another page."),
-        Note(27, "The app looks for its site's other addresses (t.me for Telegram) in the site's own pages; those whose own file says they belong to the same app are offered in its settings (Links and connections), and once added, their links and the app links they declare (tg:…) open in the app."),
-        Note(28, "When Wrappli is not on the phone, Settings in the menu says what that means for the app and offers to get Wrappli."),
-        Note(29, "A link to the app's own site (or its other addresses, like t.me) shared to the app asks whether to open it or send it on the site."),
-        Note(30, "A link opened from another app while the app is open loads its page afresh, so sites that read it only at start (a tg: link in Telegram Web) open the right chat."),
-        Note(31, "Deep links written without // (tg:resolve?domain=… from t.me's button) open like those with it."),
-        Note(32, "Sharing to a site that takes shares as a file form (Telegram Web) now reaches it: before, the app only opened."),
-        Note(33, "A share that reaches a site while its page is still starting up is handed to it again until the site takes it (Telegram Web lost shares)."),
-        Note(34, "Videos embedded from another site (an X post, a YouTube player) get the now-playing card and the floating window too."),
-        Note(35, "Tapping a link meant for another app (tg:, spotify:, whatsapp:…) opens that app; before, nothing happened."),
-        Note(36, "Long press on a link or picture in the pop-up (another site over the app) shows the same menu as on the app's own pages."),
-        Note(37, "Full screen: the app can cover the whole screen, with Android's bars hidden and the floating menu button (Settings → Behavior, or the app's menu)."),
-        Note(38, "Notifications of an app whose icon has a white, black or grey background are marked with the logo's own color."),
-        Note(39, "Choosing \"approximate\" in Android's location prompt now gives the site an approximate location; before, it counted as a refusal."),
-        Note(40, "A site icon that changes with dark mode (Stack Overflow's) is read in its light version: it had come out as a blank white icon."),
-        Note(41, "Google Safe Browsing can be turned on per app (Settings → Privacy): a warning before dangerous sites, on phones with Google Play services. Off unless you turn it on."),
-        Note(42, "A new screen choice, Full screen with navigation bar: only the status bar is hidden, so the back gesture no longer brings Android's bars back. Also, other apps on the phone no longer offer Wrappli as their push notification service."),
+        Note(1, R.string.scr_note_1),
+        Note(2, R.string.scr_note_2),
+        Note(3, R.string.scr_note_3),
+        Note(4, R.string.scr_note_4),
+        Note(5, R.string.scr_note_5),
+        Note(6, R.string.scr_note_6),
+        Note(7, R.string.scr_note_7),
+        Note(8, R.string.scr_note_8),
+        Note(9, R.string.scr_note_9),
+        Note(10, R.string.scr_note_10),
+        Note(11, R.string.scr_note_11),
+        Note(12, R.string.scr_note_12),
+        Note(13, R.string.scr_note_13),
+        Note(14, R.string.scr_note_14),
+        Note(15, R.string.scr_note_15),
+        Note(16, R.string.scr_note_16),
+        Note(17, R.string.scr_note_17),
+        Note(18, R.string.scr_note_18),
+        Note(19, R.string.scr_note_19),
+        Note(20, R.string.scr_note_20),
+        Note(21, R.string.scr_note_21),
+        Note(22, R.string.scr_note_22),
+        Note(23, R.string.scr_note_23),
+        Note(24, R.string.scr_note_24),
+        Note(25, R.string.scr_note_25),
+        Note(26, R.string.scr_note_26),
+        Note(27, R.string.scr_note_27),
+        Note(28, R.string.scr_note_28),
+        Note(29, R.string.scr_note_29),
+        Note(30, R.string.scr_note_30),
+        Note(31, R.string.scr_note_31),
+        Note(32, R.string.scr_note_32),
+        Note(33, R.string.scr_note_33),
+        Note(34, R.string.scr_note_34),
+        Note(35, R.string.scr_note_35),
+        Note(36, R.string.scr_note_36),
+        Note(37, R.string.scr_note_37),
+        Note(38, R.string.scr_note_38),
+        Note(39, R.string.scr_note_39),
+        Note(40, R.string.scr_note_40),
+        Note(41, R.string.scr_note_41),
+        Note(42, R.string.scr_note_42),
     )
 
     val latest: Int get() = all.maxOf { it.number }
 
     /** The notes an app built with note [seen] has not got yet. */
-    fun since(seen: Int): List<String> = all.filter { it.number > seen }.map { it.text }
+    fun since(context: Context, seen: Int): List<String> =
+        all.filter { it.number > seen }.map { context.getString(it.text) }
 }

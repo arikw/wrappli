@@ -67,7 +67,7 @@ object KeyRepository {
     @Synchronized
     fun writeBackupCopy(context: Context) {
         val key = existing(context) ?: return
-        writeAtomically(File(context.filesDir, BACKUP_FILE), key.toPkcs12(INNER_PASSWORD))
+        writeAtomically(context, File(context.filesDir, BACKUP_FILE), key.toPkcs12(INNER_PASSWORD))
     }
 
     fun deleteBackupCopy(context: Context) {
@@ -94,17 +94,17 @@ object KeyRepository {
             return key
         }
         if (!file.exists()) return null
-        return SigningKey.fromPkcs12(decrypt(file.readBytes()), INNER_PASSWORD)
+        return SigningKey.fromPkcs12(decrypt(context, file.readBytes()), INNER_PASSWORD)
     }
 
     private fun save(context: Context, key: SigningKey) {
-        writeAtomically(File(context.filesDir, FILE), encrypt(key.toPkcs12(INNER_PASSWORD)))
+        writeAtomically(context, File(context.filesDir, FILE), encrypt(key.toPkcs12(INNER_PASSWORD)))
     }
 
-    private fun writeAtomically(file: File, bytes: ByteArray) {
+    private fun writeAtomically(context: Context, file: File, bytes: ByteArray) {
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writeBytes(bytes)
-        check(tmp.renameTo(file)) { "could not save ${file.name}" }
+        check(tmp.renameTo(file)) { context.getString(R.string.core_key_save_failed, file.name) }
     }
 
     private fun encrypt(plain: ByteArray): ByteArray {
@@ -115,10 +115,10 @@ object KeyRepository {
         return MAGIC + iv + cipher.doFinal(plain)
     }
 
-    private fun decrypt(bytes: ByteArray): ByteArray {
-        check(bytes.size > MAGIC.size + IV_LENGTH && bytes.copyOf(MAGIC.size).contentEquals(MAGIC)) { "signing key file is damaged" }
+    private fun decrypt(context: Context, bytes: ByteArray): ByteArray {
+        check(bytes.size > MAGIC.size + IV_LENGTH && bytes.copyOf(MAGIC.size).contentEquals(MAGIC)) { context.getString(R.string.core_key_damaged) }
         val wrap = wrapKey(create = false)
-            ?: error("the signing key's protection key is missing on this phone; restore the key from a backup")
+            ?: error(context.getString(R.string.core_key_wrap_missing))
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, wrap, GCMParameterSpec(128, bytes, MAGIC.size, IV_LENGTH))
         return cipher.doFinal(bytes, MAGIC.size + IV_LENGTH, bytes.size - MAGIC.size - IV_LENGTH)

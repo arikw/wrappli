@@ -112,16 +112,16 @@ object AdBlock {
     fun fetchCatalog(ctx: Context) {
         val app = ctx.applicationContext
         if (_state.value.busy != null) return
-        busy("Getting RethinkDNS's lists…")
+        busy(app.getString(R.string.core_ab_getting_lists))
         Thread {
             val error = runCatching {
-                val text = get(CATALOG_URL).use { it.readBytes().toString(Charsets.UTF_8) }
+                val text = get(app, CATALOG_URL).use { it.readBytes().toString(Charsets.UTF_8) }
                 val list = parseCatalog(text)
-                check(list.size > 10) { "The catalog looks empty" }
+                check(list.size > 10) { app.getString(R.string.core_ab_catalog_empty) }
                 dir(app).mkdirs()
                 catalogFile(app).writeText(text)
                 _state.value = State(catalog = list)
-            }.exceptionOrNull()?.let(::describe)
+            }.exceptionOrNull()?.let { describe(app, it) }
             done(app, error)
         }.start()
     }
@@ -130,9 +130,9 @@ object AdBlock {
     fun update(ctx: Context) {
         val app = ctx.applicationContext
         if (_state.value.busy != null) return
-        busy("Starting…")
+        busy(app.getString(R.string.core_ab_starting))
         Thread {
-            val error = runCatching { build(app) }.exceptionOrNull()?.let(::describe)
+            val error = runCatching { build(app) }.exceptionOrNull()?.let { describe(app, it) }
             done(app, error)
         }.start()
     }
@@ -141,8 +141,8 @@ object AdBlock {
         val p = prefs(ctx)
         var catalog = _state.value.catalog
         if (catalog.isEmpty()) {
-            busy("Getting RethinkDNS's lists…")
-            val text = get(CATALOG_URL).use { it.readBytes().toString(Charsets.UTF_8) }
+            busy(ctx.getString(R.string.core_ab_getting_lists))
+            val text = get(ctx, CATALOG_URL).use { it.readBytes().toString(Charsets.UTF_8) }
             catalog = parseCatalog(text)
             dir(ctx).mkdirs()
             catalogFile(ctx).writeText(text)
@@ -157,10 +157,10 @@ object AdBlock {
         val failed = ArrayList<String>()
         val files = chosen.flatMap { e -> e.files.map { e to it } }
         files.forEachIndexed { i, (e, file) ->
-            busy("Downloading ${i + 1} of ${files.size}: ${e.name}")
+            busy(ctx.getString(R.string.core_ab_downloading, i + 1, files.size, e.name))
             val (format, url) = file
             runCatching {
-                get(url).bufferedReader().useLines { lines ->
+                get(ctx, url).bufferedReader().useLines { lines ->
                     if (format == "abp") lines.forEach { line ->
                         // Whole-domain rules go with the domains; the rest (paths, page rules) to the filters.
                         if (!domains.addLine(line, "abp")) filters.append(line).append('\n')
@@ -170,20 +170,20 @@ object AdBlock {
         }
         val pageRules = pageRuleLists()
         pageRules.forEachIndexed { i, url ->
-            busy("Downloading page rules (EasyList) ${i + 1} of ${pageRules.size}")
-            runCatching { filters.append(get(url).use { it.readBytes().toString(Charsets.UTF_8) }).append('\n') }.onFailure { failed += "EasyList" }
+            busy(ctx.getString(R.string.core_ab_downloading_rules, i + 1, pageRules.size))
+            runCatching { filters.append(get(ctx, url).use { it.readBytes().toString(Charsets.UTF_8) }).append('\n') }.onFailure { failed += "EasyList" }
         }
-        busy("Preparing…")
-        check(domains.count > 0 || filters.isNotEmpty()) { if (failed.isNotEmpty()) "Could not download: ${failed.joinToString()}" else "No list is chosen" }
+        busy(ctx.getString(R.string.core_ab_preparing))
+        check(domains.count > 0 || filters.isNotEmpty()) { if (failed.isNotEmpty()) ctx.getString(R.string.core_ab_could_not_download, failed.joinToString()) else ctx.getString(R.string.core_ab_no_list) }
         val rules = if (filters.isNotEmpty()) AdFilters.parse(filters.toString()).size else 0
         dir(ctx).mkdirs()
         val tmpD = File(dir(ctx), "domains.tmp")
         val unique = tmpD.outputStream().use { domains.write(it) }
         val tmpF = File(dir(ctx), "filters.tmp")
         tmpF.writeText(filters.toString())
-        check(tmpD.renameTo(domainsFile(ctx)) && tmpF.renameTo(filtersFile(ctx))) { "Cannot save the lists" }
+        check(tmpD.renameTo(domainsFile(ctx)) && tmpF.renameTo(filtersFile(ctx))) { ctx.getString(R.string.core_ab_cannot_save) }
         p.edit().putLong("updatedAt", System.currentTimeMillis()).putInt("domains", unique).putInt("rules", rules).putBoolean("stale", false).apply()
-        if (failed.isNotEmpty()) throw Partial("Could not download: ${failed.distinct().joinToString()}. The rest is in use.")
+        if (failed.isNotEmpty()) throw Partial(ctx.getString(R.string.core_ab_partial, failed.distinct().joinToString()))
     }
 
     private class Partial(message: String) : Exception(message)
@@ -196,18 +196,18 @@ object AdBlock {
         _state.value = _state.value.let { State(it.enabled, it.pageRules, it.chosen, it.updatedAt, it.domains, it.rules, null, error, it.catalog, it.stale) }
     }
 
-    private fun describe(t: Throwable) = when (t) {
+    private fun describe(ctx: Context, t: Throwable) = when (t) {
         is Partial -> t.message
-        is java.net.UnknownHostException, is java.net.ConnectException, is java.net.SocketTimeoutException -> "No connection"
+        is java.net.UnknownHostException, is java.net.ConnectException, is java.net.SocketTimeoutException -> ctx.getString(R.string.core_ab_no_connection)
         else -> t.message ?: t.javaClass.simpleName
     }
 
-    private fun get(url: String): java.io.InputStream {
+    private fun get(ctx: Context, url: String): java.io.InputStream {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
         c.instanceFollowRedirects = true
-        if (c.responseCode != 200) { c.disconnect(); error("${URL(url).host} answered ${c.responseCode}") }
+        if (c.responseCode != 200) { c.disconnect(); error(ctx.getString(R.string.core_ab_answered, URL(url).host, c.responseCode)) }
         return c.inputStream
     }
 

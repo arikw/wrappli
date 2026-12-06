@@ -55,18 +55,18 @@ class UpdateActivity : ComponentActivity() {
                 val error = controller.lastError
                 AlertDialog(
                     onDismissRequest = { if (error != null) finish() },
-                    title = { Text("Updating ${record.label}") },
+                    title = { Text(ctx.getString(R.string.core_updating, record.label)) },
                     text = {
                         if (error == null) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 CircularProgressIndicator(Modifier.size(24.dp))
-                                Text(controller.message.ifEmpty { "Starting…" })
+                                Text(controller.message.ifEmpty { ctx.getString(R.string.core_starting) })
                             }
                         } else {
                             Text(error)
                         }
                     },
-                    confirmButton = { if (error != null) TextButton(onClick = { finish() }) { Text("Close") } },
+                    confirmButton = { if (error != null) TextButton(onClick = { finish() }) { Text(ctx.getString(R.string.core_close)) } },
                 )
             }
         }

@@ -56,10 +56,10 @@ object SiteFetcher {
     suspend fun fetch(context: Context, url: String, onStep: (Step) -> Unit = {}): FetchedSite {
         val ua = net.wzmn.wrappli.webmanifest.UserAgents.chromeLike(WebSettings.getDefaultUserAgent(context))
         val plain = Source(
-            page = { withContext(Dispatchers.IO) { get(url, ua, MAX_HTML, page = true) } },
-            file = { u, max, manifest -> withContext(Dispatchers.IO) { get(u, ua, max, manifest = manifest)?.second } },
+            page = { withContext(Dispatchers.IO) { get(context, url, ua, MAX_HTML, page = true) } },
+            file = { u, max, manifest -> withContext(Dispatchers.IO) { get(context, u, ua, max, manifest = manifest)?.second } },
         )
-        val first = runCatching { readSite(url, plain) }
+        val first = runCatching { readSite(context, url, plain) }
         // No answer at all (nothing listens, no route, a refused secure connection): a browser
         // engine would not get one either, so do not wait for it.
         (first.exceptionOrNull() as? NoAnswer)?.let { throw it }
@@ -74,7 +74,7 @@ object SiteFetcher {
         // usually gets through where the manager's plain request does not. Also when only the
         // manifest was refused: the app would read it later and offer its icon as "new".
         Log.i("Wrappli", "$url: reading it with a hidden WebView")
-        onStep(Step("The site checks that this is a browser; waiting for it to let Wrappli in…", WebPageReader.TIMEOUT_MS))
+        onStep(Step(context.getString(R.string.core_site_browser_check), WebPageReader.TIMEOUT_MS))
         val reader = WebPageReader.open(context, url, ua)
             ?: return first.getOrThrow().let { withIcon(context, it, plain) }
         try {
@@ -82,7 +82,7 @@ object SiteFetcher {
                 page = { reader.url to reader.html.encodeToByteArray() },
                 file = { u, max, _ -> reader.get(u, max) },
             )
-            val read = readSite(url, web)
+            val read = readSite(context, url, web)
             // The WebView got no further (still elsewhere, as a sign-in page is): keep the plain
             // reading, which knows where a sign-in page returns to.
             if (read.manifestMissed || read.away) first.getOrNull()?.let { return withIcon(context, it, plain) }
@@ -109,8 +109,8 @@ object SiteFetcher {
     }
 
     /** The site's details, and whether the page came from another host than [url]'s. */
-    private suspend fun readSite(url: String, source: Source): Read {
-        val (finalUrl, html) = source.page() ?: throw IOException("the page could not be loaded")
+    private suspend fun readSite(context: Context, url: String, source: Source): Read {
+        val (finalUrl, html) = source.page() ?: throw IOException(context.getString(R.string.core_page_not_loaded))
         val finalHost = android.net.Uri.parse(finalUrl).host
         val askedHost = android.net.Uri.parse(url).host
         // yad2.co.il → www.yad2.co.il is the same site: the app's address must be where the site
@@ -225,13 +225,13 @@ object SiteFetcher {
     }
 
     /** The server did not answer the page's request at all. */
-    class NoAnswer(cause: IOException) : IOException("the site did not answer: ${cause.message}", cause)
+    class NoAnswer(context: Context, cause: IOException) : IOException(context.getString(R.string.core_site_no_answer, cause.message), cause)
 
     /**
      * GET over https; returns the final URL after redirects and the body, or null.
      * @throws NoAnswer for the page ([page]) when the server does not answer at all.
      */
-    private fun get(url: String, userAgent: String, max: Int, page: Boolean = false, manifest: Boolean = false): Pair<String, ByteArray>? {
+    private fun get(context: Context, url: String, userAgent: String, max: Int, page: Boolean = false, manifest: Boolean = false): Pair<String, ByteArray>? {
         if (!url.startsWith("https://", ignoreCase = true)) return null
         return try {
             val conn = URL(url).openConnection() as HttpURLConnection
@@ -254,7 +254,7 @@ object SiteFetcher {
                 conn.setRequestProperty("Sec-Fetch-Site", "same-origin")
             }
             try {
-                val code = try { conn.responseCode } catch (e: IOException) { if (page) throw NoAnswer(e) else throw e }
+                val code = try { conn.responseCode } catch (e: IOException) { if (page) throw NoAnswer(context, e) else throw e }
                 if (code !in 200..299) { Log.w("Wrappli", "GET $url: HTTP $code"); return null }
                 if (!conn.url.protocol.equals("https", true)) return null
                 val out = ByteArrayOutputStream()
