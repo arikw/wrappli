@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Wrappli 앱</string>
+    <string name="widget_description">Wrappli로 만든 모든 앱</string>
+    <string name="widget_empty">아직 앱이 없습니다. Wrappli에서 만들어 보세요.</string>
+</resources>

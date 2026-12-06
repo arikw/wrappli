@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">アプリのロック</string>
+    <string name="lock_switch">このアプリをロック</string>
+    <string name="lock_switch_desc">指紋、顔、または画面ロックの後にのみ開きます。最近のアプリではプレビューが非表示になります。</string>
+    <string name="lock_no_screen_lock">先にスマートフォンで画面ロックを設定してください。画面ロックがないとアプリをロックできません。</string>
+    <string name="lock_after_title">アプリを離れた後に再ロック</string>
+    <string name="lock_after_now">すぐに</string>
+    <string name="lock_after_1m">1 分後</string>
+    <string name="lock_after_5m">5 分後</string>
+    <string name="lock_summary">ロック中</string>
+    <string name="lock_note_43">アプリのロック（設定 → プライバシー）：アプリを開く前に指紋、顔、または画面ロックを求め、最近のアプリでプレビューを非表示にできます。</string>
+</resources>

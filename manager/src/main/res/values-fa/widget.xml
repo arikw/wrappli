@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">برنامه‌های Wrappli</string>
+    <string name="widget_description">همهٔ برنامه‌هایی که با Wrappli ساخته‌اید</string>
+    <string name="widget_empty">هنوز برنامه‌ای نیست. در Wrappli یکی بسازید.</string>
+</resources>

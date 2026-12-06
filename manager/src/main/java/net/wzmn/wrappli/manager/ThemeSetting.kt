@@ -49,3 +49,14 @@ object ThemeSetting {
 
     private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 }
+
+/**
+ * Wrappli's colors: the phone's own (Material You) on Android 12+, where they exist; the
+ * standard Material colors before (dynamic colors crash on Android 10 and 11).
+ */
+fun appColors(context: android.content.Context, dark: Boolean): androidx.compose.material3.ColorScheme =
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        if (dark) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)
+    } else {
+        if (dark) androidx.compose.material3.darkColorScheme() else androidx.compose.material3.lightColorScheme()
+    }

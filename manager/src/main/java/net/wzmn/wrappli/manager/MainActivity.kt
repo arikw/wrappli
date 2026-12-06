@@ -72,8 +72,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -134,7 +132,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val dark = ThemeSetting.isDark()
-            MaterialTheme(colorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)) {
+            MaterialTheme(colorScheme = appColors(context, dark)) {
                 Surface(Modifier.fillMaxSize()) {
                     LaunchedEffect(Unit) { Installer.events.collect(controller::onInstallEvent) }
                     val draft = controller.draft

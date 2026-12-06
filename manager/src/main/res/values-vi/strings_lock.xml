@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Khóa ứng dụng</string>
+    <string name="lock_switch">Khóa ứng dụng này</string>
+    <string name="lock_switch_desc">Chỉ mở sau khi xác thực vân tay, khuôn mặt hoặc khóa màn hình. Bản xem trước bị ẩn trong ứng dụng gần đây.</string>
+    <string name="lock_no_screen_lock">Hãy đặt khóa màn hình trên điện thoại trước: nếu không có, ứng dụng không thể bị khóa.</string>
+    <string name="lock_after_title">Khóa lại sau khi rời ứng dụng</string>
+    <string name="lock_after_now">Ngay lập tức</string>
+    <string name="lock_after_1m">Sau 1 phút</string>
+    <string name="lock_after_5m">Sau 5 phút</string>
+    <string name="lock_summary">Đã khóa</string>
+    <string name="lock_note_43">Khóa ứng dụng (Cài đặt → Quyền riêng tư): ứng dụng có thể yêu cầu vân tay, khuôn mặt hoặc khóa màn hình trước khi mở, và ẩn bản xem trước trong ứng dụng gần đây.</string>
+</resources>

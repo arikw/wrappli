@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Блокування застосунку</string>
+    <string name="lock_switch">Блокувати цей застосунок</string>
+    <string name="lock_switch_desc">Відкривається лише після відбитка пальця, обличчя або блокування екрана. Попередній перегляд приховано в нещодавніх застосунках.</string>
+    <string name="lock_no_screen_lock">Спершу налаштуйте блокування екрана на телефоні: без нього застосунок не можна заблокувати.</string>
+    <string name="lock_after_title">Знову блокувати після виходу із застосунку</string>
+    <string name="lock_after_now">Одразу</string>
+    <string name="lock_after_1m">Через 1 хвилину</string>
+    <string name="lock_after_5m">Через 5 хвилин</string>
+    <string name="lock_summary">Заблоковано</string>
+    <string name="lock_note_43">Блокування застосунку (Налаштування → Приватність): застосунок може запитувати відбиток пальця, обличчя або блокування екрана перед відкриттям і приховувати попередній перегляд у нещодавніх застосунках.</string>
+</resources>

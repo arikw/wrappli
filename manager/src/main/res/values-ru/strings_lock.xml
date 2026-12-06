@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Блокировка приложения</string>
+    <string name="lock_switch">Блокировать это приложение</string>
+    <string name="lock_switch_desc">Открывается только после отпечатка пальца, лица или блокировки экрана. Превью скрыто в недавних приложениях.</string>
+    <string name="lock_no_screen_lock">Сначала настройте блокировку экрана на телефоне: без неё приложение нельзя заблокировать.</string>
+    <string name="lock_after_title">Снова блокировать после выхода из приложения</string>
+    <string name="lock_after_now">Сразу</string>
+    <string name="lock_after_1m">Через 1 минуту</string>
+    <string name="lock_after_5m">Через 5 минут</string>
+    <string name="lock_summary">Заблокировано</string>
+    <string name="lock_note_43">Блокировка приложения (Настройки → Конфиденциальность): приложение может запрашивать отпечаток пальца, лицо или блокировку экрана перед открытием и скрывать превью в недавних приложениях.</string>
+</resources>

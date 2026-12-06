@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_enter_address">أدخل عنوان موقع ويب.</string>
+    <string name="core_app_not_in_list">هذا التطبيق ليس في قائمة Wrappli.</string>
+    <string name="core_app_not_in_wrappli">هذا التطبيق ليس في Wrappli.</string>
+    <string name="core_image_unreadable">تعذّرت قراءة هذه الصورة.</string>
+    <string name="core_asking_app">جارٍ طلب قراءة التطبيق لموقعه…</string>
+    <string name="core_app_read_site">قرأ التطبيق موقعه. احفظ لاستخدامه.</string>
+    <string name="core_reading_site">جارٍ قراءة الموقع…</string>
+    <string name="core_step_up_to">%1$s (حتى %2$d ث)</string>
+    <string name="core_site_signin_page">أظهر الموقع صفحة تسجيل دخول أو فحص متصفح. سيقرأ التطبيق اسمه وأيقونته بنفسه عند فتحه في المرة القادمة. احفظ لطلب ذلك.</string>
+    <string name="core_site_read">تمت قراءة الموقع. احفظ لاستخدامه.</string>
+    <string name="core_site_unreachable">تعذّر على Wrappli الوصول إلى الموقع.</string>
+    <string name="core_saved">تم الحفظ.</string>
+    <string name="core_home_shortcut_added">يضيف هذا اختصارًا بعلامة Wrappli صغيرة. للحصول على أيقونة التطبيق نفسها، اسحبها من قائمة التطبيقات.</string>
+    <string name="core_home_not_supported">لا يسمح هذا المشغّل للتطبيقات بإضافة أيقونات إلى الشاشة الرئيسية.</string>
+    <string name="core_cannot_open">تعذّر فتح %1$s</string>
+    <string name="core_removing">جارٍ الإزالة…</string>
+    <string name="core_progress_of">(%1$d من %2$d)</string>
+    <string name="core_removed">تمت الإزالة.</string>
+    <string name="core_all_done">تم كل شيء.</string>
+    <string name="core_installed">تم التثبيت.</string>
+    <string name="core_failed">فشل: %1$s</string>
+    <string name="core_failed_detail">فشل: %1$s: %2$s</string>
+    <string name="core_building">جارٍ بناء %1$s… %2$s</string>
+    <string name="core_installing">جارٍ تثبيت %1$s… %2$s</string>
+    <string name="core_saving_backup">جارٍ حفظ النسخة الاحتياطية…</string>
+    <string name="core_backup_saved">تم حفظ النسخة الاحتياطية. احتفظ بالملف وكلمة المرور في مكان آمن، خارج هذا الهاتف أيضًا.</string>
+    <string name="core_backup_failed">فشل النسخ الاحتياطي: %1$s</string>
+    <string name="core_restoring">جارٍ الاستعادة…</string>
+    <plurals name="core_restored_apps">
+        <item quantity="zero">تمت استعادة %1$d تطبيق.</item>
+        <item quantity="one">تمت استعادة %1$d تطبيق.</item>
+        <item quantity="two">تمت استعادة %1$d تطبيقين.</item>
+        <item quantity="few">تمت استعادة %1$d تطبيقات.</item>
+        <item quantity="many">تمت استعادة %1$d تطبيقًا.</item>
+        <item quantity="other">تمت استعادة %1$d تطبيق.</item>
+    </plurals>
+    <plurals name="core_restored_missing">
+        <item quantity="zero">ولا واحد منها على هذا الهاتف (%1$d).</item>
+        <item quantity="one">%1$d منها ليس على هذا الهاتف.</item>
+        <item quantity="two">%1$d منها ليسا على هذا الهاتف.</item>
+        <item quantity="few">%1$d منها ليست على هذا الهاتف.</item>
+        <item quantity="many">%1$d منها ليست على هذا الهاتف.</item>
+        <item quantity="other">%1$d منها ليست على هذا الهاتف.</item>
+    </plurals>
+    <string name="core_restore_key_conflict">لم تتم الاستعادة: أُنشئت هذه التطبيقات على هذا الهاتف بمفتاح آخر ولن يمكن تحديثها بعد ذلك: %1$s. أزلها أولًا ثم استعد.</string>
+    <string name="core_wrong_password">كلمة المرور خاطئة، أو الملف تالف.</string>
+    <string name="core_not_a_backup">هذه ليست نسخة احتياطية من Wrappli.</string>
+    <string name="core_restore_failed">فشلت الاستعادة: %1$s</string>
+    <string name="core_allow_install">اسمح لـ Wrappli بتثبيت التطبيقات ثم حاول مرة أخرى.</string>
+
+    <string name="core_change_name">الاسم: %1$s</string>
+    <string name="core_change_icon">أيقونة جديدة</string>
+    <string name="core_change_color">اللون %1$s</string>
+    <string name="core_change_background">لون الخلفية %1$s</string>
+
+    <string name="core_app_removed">تمت إزالة التطبيق</string>
+
+    <string name="core_installer_no_intent">طلب المثبّت تأكيدًا دون نيّة (intent)</string>
+    <string name="core_install_status">الحالة %1$d</string>
+
+    <string name="core_updating">جارٍ تحديث %1$s</string>
+    <string name="core_starting">جارٍ البدء…</string>
+    <string name="core_close">إغلاق</string>
+
+    <string name="core_site_browser_check">يتحقق الموقع من أن هذا متصفح؛ بانتظار أن يسمح لـ Wrappli بالدخول…</string>
+    <string name="core_page_not_loaded">تعذّر تحميل الصفحة</string>
+    <string name="core_site_no_answer">لم يستجب الموقع: %1$s</string>
+
+    <string name="core_push_closed">مغلق</string>
+    <string name="core_push_no_id">لا يوجد uaid</string>
+    <string name="core_push_no_answer">لا استجابة من الخادم</string>
+
+    <string name="core_listen_title">الاستماع إلى الإشعارات</string>
+    <string name="core_listen_channel_desc">يظهر أثناء استماع Wrappli إلى إشعارات مواقعك. يمكنك إخفاؤه هنا؛ ويستمر الاستماع.</string>
+    <plurals name="core_listen_for_apps">
+        <item quantity="zero">لأجل %1$d تطبيق</item>
+        <item quantity="one">لأجل %1$d تطبيق</item>
+        <item quantity="two">لأجل %1$d تطبيقين</item>
+        <item quantity="few">لأجل %1$d تطبيقات</item>
+        <item quantity="many">لأجل %1$d تطبيقًا</item>
+        <item quantity="other">لأجل %1$d تطبيق</item>
+    </plurals>
+    <string name="core_a_site">موقع</string>
+    <string name="core_push_dialog_title">إشعارات من %1$s</string>
+    <string name="core_push_dialog_text">يريد %1$s إرسال إشعارات إليك، حتى أثناء إغلاق تطبيقه.</string>
+    <string name="core_push_point_connection">يستمع Wrappli لجميع تطبيقاتك عبر اتصال واحد بخادم الدفع (push) التابع لـ Mozilla، وهو الذي يستخدمه Firefox.</string>
+    <string name="core_push_point_encrypted">الرسائل مشفرة لهذا الهاتف. الخادم يمررها فقط.</string>
+    <string name="core_push_point_battery">سيطلب Android السماح لـ Wrappli بالعمل في الخلفية. يظهر إشعار صامت أثناء الاستماع.</string>
+    <string name="core_turn_on">تفعيل</string>
+    <string name="core_not_now">ليس الآن</string>
+    <string name="core_not_turned_on">غير مفعّل</string>
+    <string name="core_battery_refused">دون العمل في الخلفية، سيُنهي Android اتصال Wrappli ولن تصل الإشعارات.</string>
+    <string name="core_try_again">إعادة المحاولة</string>
+
+    <string name="core_key_save_failed">تعذّر حفظ %1$s</string>
+    <string name="core_key_damaged">ملف مفتاح التوقيع تالف</string>
+    <string name="core_key_wrap_missing">مفتاح حماية مفتاح التوقيع مفقود على هذا الهاتف؛ استعد المفتاح من نسخة احتياطية</string>
+
+    <string name="core_ab_getting_lists">جارٍ جلب قوائم RethinkDNS…</string>
+    <string name="core_ab_catalog_empty">يبدو الفهرس فارغًا</string>
+    <string name="core_ab_starting">جارٍ البدء…</string>
+    <string name="core_ab_downloading">جارٍ تنزيل %1$d من %2$d: %3$s</string>
+    <string name="core_ab_downloading_rules">جارٍ تنزيل قواعد الصفحات (EasyList) %1$d من %2$d</string>
+    <string name="core_ab_preparing">جارٍ التحضير…</string>
+    <string name="core_ab_could_not_download">تعذّر التنزيل: %1$s</string>
+    <string name="core_ab_no_list">لم تُختر أي قائمة</string>
+    <string name="core_ab_cannot_save">تعذّر حفظ القوائم</string>
+    <string name="core_ab_partial">تعذّر التنزيل: %1$s. يُستخدم الباقي.</string>
+    <string name="core_ab_no_connection">لا يوجد اتصال</string>
+    <string name="core_ab_answered">استجاب %1$s بالرمز %2$d</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">앱 잠금</string>
+    <string name="lock_switch">이 앱 잠그기</string>
+    <string name="lock_switch_desc">지문, 얼굴 또는 화면 잠금 후에만 열립니다. 최근 앱에서 미리보기가 숨겨집니다.</string>
+    <string name="lock_no_screen_lock">먼저 휴대전화에 화면 잠금을 설정하세요. 화면 잠금이 없으면 앱을 잠글 수 없습니다.</string>
+    <string name="lock_after_title">앱을 나간 후 다시 잠그기</string>
+    <string name="lock_after_now">즉시</string>
+    <string name="lock_after_1m">1분 후</string>
+    <string name="lock_after_5m">5분 후</string>
+    <string name="lock_summary">잠김</string>
+    <string name="lock_note_43">앱 잠금(설정 → 개인정보 보호): 앱이 열리기 전에 지문, 얼굴 또는 화면 잠금을 요청하고, 최근 앱에서 미리보기를 숨길 수 있습니다.</string>
+</resources>

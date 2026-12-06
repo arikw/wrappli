@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Blocco app</string>
+    <string name="lock_switch">Blocca questa app</string>
+    <string name="lock_switch_desc">Si apre solo dopo impronta, volto o blocco schermo. L\'anteprima è nascosta nelle app recenti.</string>
+    <string name="lock_no_screen_lock">Imposta prima un blocco schermo sul telefono: senza, l\'app non può essere bloccata.</string>
+    <string name="lock_after_title">Blocca di nuovo dopo aver lasciato l\'app</string>
+    <string name="lock_after_now">Subito</string>
+    <string name="lock_after_1m">Dopo 1 minuto</string>
+    <string name="lock_after_5m">Dopo 5 minuti</string>
+    <string name="lock_summary">Bloccata</string>
+    <string name="lock_note_43">Blocco app (Impostazioni → Privacy): un\'app può chiedere impronta, volto o blocco schermo prima di aprirsi, e nascondere la sua anteprima nelle app recenti.</string>
+</resources>

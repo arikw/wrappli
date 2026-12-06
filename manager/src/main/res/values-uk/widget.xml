@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Застосунки Wrappli</string>
+    <string name="widget_description">Усі застосунки, які ви створили у Wrappli</string>
+    <string name="widget_empty">Застосунків поки немає. Створіть один у Wrappli.</string>
+</resources>

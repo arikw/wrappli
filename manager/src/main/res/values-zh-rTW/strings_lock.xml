@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">應用程式鎖定</string>
+    <string name="lock_switch">鎖定這個應用程式</string>
+    <string name="lock_switch_desc">只有通過指紋、臉孔或螢幕鎖定後才會開啟。在最近使用的應用程式中會隱藏預覽。</string>
+    <string name="lock_no_screen_lock">請先在手機上設定螢幕鎖定：沒有螢幕鎖定就無法鎖定應用程式。</string>
+    <string name="lock_after_title">離開應用程式後再次鎖定</string>
+    <string name="lock_after_now">立即</string>
+    <string name="lock_after_1m">1 分鐘後</string>
+    <string name="lock_after_5m">5 分鐘後</string>
+    <string name="lock_summary">已鎖定</string>
+    <string name="lock_note_43">應用程式鎖定（設定 → 隱私權）：應用程式可在開啟前要求指紋、臉孔或螢幕鎖定，並在最近使用的應用程式中隱藏預覽。</string>
+</resources>

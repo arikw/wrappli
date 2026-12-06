@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">قفل التطبيق</string>
+    <string name="lock_switch">قفل هذا التطبيق</string>
+    <string name="lock_switch_desc">لا يُفتح إلا بعد بصمة الإصبع أو الوجه أو قفل الشاشة. تُخفى معاينته في التطبيقات الحديثة.</string>
+    <string name="lock_no_screen_lock">اضبط قفل شاشة على الهاتف أولًا: بدونه لا يمكن قفل التطبيق.</string>
+    <string name="lock_after_title">القفل مجددًا بعد مغادرة التطبيق</string>
+    <string name="lock_after_now">فورًا</string>
+    <string name="lock_after_1m">بعد دقيقة واحدة</string>
+    <string name="lock_after_5m">بعد 5 دقائق</string>
+    <string name="lock_summary">مقفل</string>
+    <string name="lock_note_43">قفل التطبيق (الإعدادات ← الخصوصية): يمكن للتطبيق طلب بصمة الإصبع أو الوجه أو قفل الشاشة قبل فتحه، وإخفاء معاينته في التطبيقات الحديثة.</string>
+</resources>

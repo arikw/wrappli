@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">App-vergrendeling</string>
+    <string name="lock_switch">Deze app vergrendelen</string>
+    <string name="lock_switch_desc">Opent alleen na je vingerafdruk, gezicht of schermvergrendeling. De preview is verborgen bij recente apps.</string>
+    <string name="lock_no_screen_lock">Stel eerst een schermvergrendeling in op de telefoon: zonder kan de app niet worden vergrendeld.</string>
+    <string name="lock_after_title">Opnieuw vergrendelen na het verlaten van de app</string>
+    <string name="lock_after_now">Meteen</string>
+    <string name="lock_after_1m">Na 1 minuut</string>
+    <string name="lock_after_5m">Na 5 minuten</string>
+    <string name="lock_summary">Vergrendeld</string>
+    <string name="lock_note_43">App-vergrendeling (Instellingen → Privacy): een app kan om je vingerafdruk, gezicht of schermvergrendeling vragen voordat hij opent, en zijn preview bij recente apps verbergen.</string>
+</resources>

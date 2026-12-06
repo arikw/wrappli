@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">قفل برنامه</string>
+    <string name="lock_switch">قفل کردن این برنامه</string>
+    <string name="lock_switch_desc">فقط پس از اثر انگشت، چهره یا قفل صفحه باز می‌شود. پیش‌نمایش آن در برنامه‌های اخیر پنهان است.</string>
+    <string name="lock_no_screen_lock">ابتدا برای گوشی قفل صفحه تنظیم کنید: بدون آن نمی‌توان برنامه را قفل کرد.</string>
+    <string name="lock_after_title">قفل دوباره پس از خروج از برنامه</string>
+    <string name="lock_after_now">فوراً</string>
+    <string name="lock_after_1m">پس از ۱ دقیقه</string>
+    <string name="lock_after_5m">پس از ۵ دقیقه</string>
+    <string name="lock_summary">قفل‌شده</string>
+    <string name="lock_note_43">قفل برنامه (تنظیمات ← حریم خصوصی): برنامه می‌تواند پیش از باز شدن، اثر انگشت، چهره یا قفل صفحه بخواهد و پیش‌نمایش خود را در برنامه‌های اخیر پنهان کند.</string>
+</resources>

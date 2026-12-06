@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Ứng dụng Wrappli</string>
+    <string name="widget_description">Tất cả ứng dụng bạn đã tạo bằng Wrappli</string>
+    <string name="widget_empty">Chưa có ứng dụng nào. Hãy tạo một ứng dụng trong Wrappli.</string>
+</resources>

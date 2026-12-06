@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Wrappli uygulamaları</string>
+    <string name="widget_description">Wrappli ile yaptığınız tüm uygulamalar</string>
+    <string name="widget_empty">Henüz uygulama yok. Wrappli\'de bir tane yapın.</string>
+</resources>

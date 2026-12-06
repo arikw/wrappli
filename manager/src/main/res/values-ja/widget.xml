@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Wrappli のアプリ</string>
+    <string name="widget_description">Wrappli で作成したすべてのアプリ</string>
+    <string name="widget_empty">まだアプリがありません。Wrappli で作成してください。</string>
+</resources>

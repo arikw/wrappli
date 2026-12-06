@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">ऐप लॉक</string>
+    <string name="lock_switch">इस ऐप को लॉक करें</string>
+    <string name="lock_switch_desc">सिर्फ़ फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक के बाद खुलता है। हाल के ऐप में इसका प्रीव्यू छिपा रहता है।</string>
+    <string name="lock_no_screen_lock">पहले फ़ोन पर स्क्रीन लॉक सेट करें: उसके बिना ऐप लॉक नहीं हो सकता।</string>
+    <string name="lock_after_title">ऐप छोड़ने के बाद फिर से लॉक करें</string>
+    <string name="lock_after_now">तुरंत</string>
+    <string name="lock_after_1m">1 मिनट बाद</string>
+    <string name="lock_after_5m">5 मिनट बाद</string>
+    <string name="lock_summary">लॉक किया गया</string>
+    <string name="lock_note_43">ऐप लॉक (सेटिंग → निजता): कोई ऐप खुलने से पहले फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक मांग सकता है, और हाल के ऐप में अपना प्रीव्यू छिपा सकता है।</string>
+</resources>

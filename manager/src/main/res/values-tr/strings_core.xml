@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_enter_address">Bir web adresi girin.</string>
+    <string name="core_app_not_in_list">Bu uygulama Wrappli\'nin listesinde yok.</string>
+    <string name="core_app_not_in_wrappli">Bu uygulama Wrappli\'de yok.</string>
+    <string name="core_image_unreadable">Bu görsel okunamadı.</string>
+    <string name="core_asking_app">Uygulamadan sitesini okuması isteniyor…</string>
+    <string name="core_app_read_site">Uygulama sitesini okudu. Kullanmak için kaydedin.</string>
+    <string name="core_reading_site">Site okunuyor…</string>
+    <string name="core_step_up_to">%1$s (en fazla %2$d sn)</string>
+    <string name="core_site_signin_page">Site bir oturum açma veya tarayıcı denetimi sayfası gösterdi. Uygulama adını ve simgesini bir sonraki açışınızda kendisi okuyacak. İstemek için kaydedin.</string>
+    <string name="core_site_read">Site okundu. Kullanmak için kaydedin.</string>
+    <string name="core_site_unreachable">Wrappli siteye ulaşamadı.</string>
+    <string name="core_saved">Kaydedildi.</string>
+    <string name="core_home_shortcut_added">Bu, küçük bir Wrappli işaretiyle bir kısayol ekler. Uygulamanın kendi simgesi için onu uygulama listesinden sürükleyin.</string>
+    <string name="core_home_not_supported">Bu başlatıcı uygulamaların ana ekrana simge eklemesine izin vermiyor.</string>
+    <string name="core_cannot_open">%1$s açılamıyor</string>
+    <string name="core_removing">Kaldırılıyor…</string>
+    <string name="core_progress_of">(%1$d / %2$d)</string>
+    <string name="core_removed">Kaldırıldı.</string>
+    <string name="core_all_done">Hepsi tamam.</string>
+    <string name="core_installed">Yüklendi.</string>
+    <string name="core_failed">Başarısız: %1$s</string>
+    <string name="core_failed_detail">Başarısız: %1$s: %2$s</string>
+    <string name="core_building">%1$s oluşturuluyor… %2$s</string>
+    <string name="core_installing">%1$s yükleniyor… %2$s</string>
+    <string name="core_saving_backup">Yedek kaydediliyor…</string>
+    <string name="core_backup_saved">Yedek kaydedildi. Dosyayı ve parolasını güvenli bir yerde, bu telefon dışında da saklayın.</string>
+    <string name="core_backup_failed">Yedekleme başarısız: %1$s</string>
+    <string name="core_restoring">Geri yükleniyor…</string>
+    <plurals name="core_restored_apps">
+        <item quantity="one">%1$d uygulama geri yüklendi.</item>
+        <item quantity="other">%1$d uygulama geri yüklendi.</item>
+    </plurals>
+    <plurals name="core_restored_missing">
+        <item quantity="one">Bunlardan %1$d tanesi bu telefonda yok.</item>
+        <item quantity="other">Bunlardan %1$d tanesi bu telefonda yok.</item>
+    </plurals>
+    <string name="core_restore_key_conflict">Geri yüklenmedi: bu uygulamalar bu telefonda başka bir anahtarla yapılmış ve artık güncellenemezler: %1$s. Önce bunları kaldırın, sonra geri yükleyin.</string>
+    <string name="core_wrong_password">Parola yanlış veya dosya bozuk.</string>
+    <string name="core_not_a_backup">Bu bir Wrappli yedeği değil.</string>
+    <string name="core_restore_failed">Geri yükleme başarısız: %1$s</string>
+    <string name="core_allow_install">Wrappli\'nin uygulama yüklemesine izin verin, sonra tekrar deneyin.</string>
+
+    <string name="core_change_name">ad: %1$s</string>
+    <string name="core_change_icon">yeni simge</string>
+    <string name="core_change_color">renk %1$s</string>
+    <string name="core_change_background">arka plan rengi %1$s</string>
+
+    <string name="core_app_removed">Uygulama kaldırıldı</string>
+
+    <string name="core_installer_no_intent">yükleyici bir intent olmadan onay istedi</string>
+    <string name="core_install_status">durum %1$d</string>
+
+    <string name="core_updating">%1$s güncelleniyor</string>
+    <string name="core_starting">Başlatılıyor…</string>
+    <string name="core_close">Kapat</string>
+
+    <string name="core_site_browser_check">Site bunun bir tarayıcı olduğunu denetliyor; Wrappli\'yi içeri almasını bekliyor…</string>
+    <string name="core_page_not_loaded">sayfa yüklenemedi</string>
+    <string name="core_site_no_answer">site yanıt vermedi: %1$s</string>
+
+    <string name="core_push_closed">kapalı</string>
+    <string name="core_push_no_id">uaid yok</string>
+    <string name="core_push_no_answer">sunucudan yanıt yok</string>
+
+    <string name="core_listen_title">Bildirimler dinleniyor</string>
+    <string name="core_listen_channel_desc">Wrappli sitelerinizin bildirimlerini dinlerken gösterilir. Buradan gizleyebilirsiniz; dinleme sürer.</string>
+    <plurals name="core_listen_for_apps">
+        <item quantity="one">%1$d uygulama için</item>
+        <item quantity="other">%1$d uygulama için</item>
+    </plurals>
+    <string name="core_a_site">Bir site</string>
+    <string name="core_push_dialog_title">%1$s bildirimleri</string>
+    <string name="core_push_dialog_text">%1$s, uygulaması kapalıyken de size bildirim göndermek istiyor.</string>
+    <string name="core_push_point_connection">Wrappli tüm uygulamalarınız için Mozilla\'nın push sunucusuna, yani Firefox\'un kullandığına tek bir bağlantıyla kulak verir.</string>
+    <string name="core_push_point_encrypted">İletiler bu telefon için şifrelenir. Sunucu yalnızca iletir.</string>
+    <string name="core_push_point_battery">Android, Wrappli\'nin arka planda çalışmasına izin vermenizi isteyecek. Dinlerken sessiz bir bildirim gösterilir.</string>
+    <string name="core_turn_on">Aç</string>
+    <string name="core_not_now">Şimdi değil</string>
+    <string name="core_not_turned_on">Açılmadı</string>
+    <string name="core_battery_refused">Arka planda çalışmazsa Android Wrappli\'nin bağlantısını keser ve bildirimler gelmez.</string>
+    <string name="core_try_again">Tekrar dene</string>
+
+    <string name="core_key_save_failed">%1$s kaydedilemedi</string>
+    <string name="core_key_damaged">imzalama anahtarı dosyası bozuk</string>
+    <string name="core_key_wrap_missing">imzalama anahtarının koruma anahtarı bu telefonda yok; anahtarı bir yedekten geri yükleyin</string>
+
+    <string name="core_ab_getting_lists">RethinkDNS listeleri alınıyor…</string>
+    <string name="core_ab_catalog_empty">Katalog boş görünüyor</string>
+    <string name="core_ab_starting">Başlatılıyor…</string>
+    <string name="core_ab_downloading">İndiriliyor %1$d / %2$d: %3$s</string>
+    <string name="core_ab_downloading_rules">Sayfa kuralları (EasyList) indiriliyor %1$d / %2$d</string>
+    <string name="core_ab_preparing">Hazırlanıyor…</string>
+    <string name="core_ab_could_not_download">İndirilemedi: %1$s</string>
+    <string name="core_ab_no_list">Hiçbir liste seçilmedi</string>
+    <string name="core_ab_cannot_save">Listeler kaydedilemiyor</string>
+    <string name="core_ab_partial">İndirilemedi: %1$s. Geri kalanı kullanımda.</string>
+    <string name="core_ab_no_connection">Bağlantı yok</string>
+    <string name="core_ab_answered">%1$s şu yanıtı verdi: %2$d</string>
+</resources>

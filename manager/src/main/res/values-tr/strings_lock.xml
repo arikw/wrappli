@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Uygulama kilidi</string>
+    <string name="lock_switch">Bu uygulamayı kilitle</string>
+    <string name="lock_switch_desc">Yalnızca parmak izi, yüz veya ekran kilidinden sonra açılır. Son uygulamalarda önizlemesi gizlenir.</string>
+    <string name="lock_no_screen_lock">Önce telefonda bir ekran kilidi ayarlayın: o olmadan uygulama kilitlenemez.</string>
+    <string name="lock_after_title">Uygulamadan çıktıktan sonra tekrar kilitle</string>
+    <string name="lock_after_now">Hemen</string>
+    <string name="lock_after_1m">1 dakika sonra</string>
+    <string name="lock_after_5m">5 dakika sonra</string>
+    <string name="lock_summary">Kilitli</string>
+    <string name="lock_note_43">Uygulama kilidi (Ayarlar → Gizlilik): bir uygulama açılmadan önce parmak izi, yüz veya ekran kilidi isteyebilir ve son uygulamalardaki önizlemesini gizleyebilir.</string>
+</resources>

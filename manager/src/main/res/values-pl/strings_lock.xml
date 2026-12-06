@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Blokada aplikacji</string>
+    <string name="lock_switch">Zablokuj tę aplikację</string>
+    <string name="lock_switch_desc">Otwiera się tylko po odcisku palca, twarzy lub blokadzie ekranu. Podgląd jest ukryty w ostatnich aplikacjach.</string>
+    <string name="lock_no_screen_lock">Najpierw ustaw blokadę ekranu w telefonie: bez niej aplikacji nie można zablokować.</string>
+    <string name="lock_after_title">Zablokuj ponownie po wyjściu z aplikacji</string>
+    <string name="lock_after_now">Od razu</string>
+    <string name="lock_after_1m">Po 1 minucie</string>
+    <string name="lock_after_5m">Po 5 minutach</string>
+    <string name="lock_summary">Zablokowana</string>
+    <string name="lock_note_43">Blokada aplikacji (Ustawienia → Prywatność): aplikacja może prosić o odcisk palca, twarz lub blokadę ekranu przed otwarciem i ukrywać swój podgląd w ostatnich aplikacjach.</string>
+</resources>

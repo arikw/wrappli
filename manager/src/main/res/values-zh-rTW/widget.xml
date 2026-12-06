@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Wrappli 應用程式</string>
+    <string name="widget_description">你用 Wrappli 建立的所有應用程式</string>
+    <string name="widget_empty">還沒有應用程式。請在 Wrappli 中建立。</string>
+</resources>

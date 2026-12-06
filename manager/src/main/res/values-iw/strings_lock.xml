@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">נעילת אפליקציה</string>
+    <string name="lock_switch">נעילת האפליקציה</string>
+    <string name="lock_switch_desc">נפתחת רק אחרי טביעת אצבע, זיהוי פנים או נעילת המסך. התצוגה המקדימה שלה מוסתרת באפליקציות האחרונות.</string>
+    <string name="lock_no_screen_lock">קודם צריך להגדיר נעילת מסך בטלפון: בלעדיה אי אפשר לנעול את האפליקציה.</string>
+    <string name="lock_after_title">נעילה מחדש אחרי יציאה מהאפליקציה</string>
+    <string name="lock_after_now">מיד</string>
+    <string name="lock_after_1m">אחרי דקה</string>
+    <string name="lock_after_5m">אחרי 5 דקות</string>
+    <string name="lock_summary">נעולה</string>
+    <string name="lock_note_43">נעילת אפליקציה (הגדרות ← פרטיות): אפליקציה יכולה לבקש טביעת אצבע, זיהוי פנים או נעילת מסך לפני שהיא נפתחת, ולהסתיר את התצוגה המקדימה שלה באפליקציות האחרונות.</string>
+</resources>

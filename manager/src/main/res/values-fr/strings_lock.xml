@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Verrouillage de l\'application</string>
+    <string name="lock_switch">Verrouiller cette application</string>
+    <string name="lock_switch_desc">Ne s\'ouvre qu\'après votre empreinte, votre visage ou le verrouillage de l\'écran. Son aperçu est masqué dans les applis récentes.</string>
+    <string name="lock_no_screen_lock">Configurez d\'abord un verrouillage de l\'écran sur le téléphone : sans lui, l\'application ne peut pas être verrouillée.</string>
+    <string name="lock_after_title">Verrouiller à nouveau après avoir quitté l\'application</string>
+    <string name="lock_after_now">Immédiatement</string>
+    <string name="lock_after_1m">Après 1 minute</string>
+    <string name="lock_after_5m">Après 5 minutes</string>
+    <string name="lock_summary">Verrouillée</string>
+    <string name="lock_note_43">Verrouillage de l\'application (Paramètres → Confidentialité) : une application peut demander votre empreinte, votre visage ou le verrouillage de l\'écran avant de s\'ouvrir, et masquer son aperçu dans les applis récentes.</string>
+</resources>

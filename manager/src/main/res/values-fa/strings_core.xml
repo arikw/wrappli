@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_enter_address">یک نشانی وب وارد کنید.</string>
+    <string name="core_app_not_in_list">این برنامه در فهرست Wrappli نیست.</string>
+    <string name="core_app_not_in_wrappli">این برنامه در Wrappli نیست.</string>
+    <string name="core_image_unreadable">این تصویر خوانده نشد.</string>
+    <string name="core_asking_app">در حال درخواست از برنامه برای خواندن سایتش…</string>
+    <string name="core_app_read_site">برنامه سایتش را خواند. برای استفاده ذخیره کنید.</string>
+    <string name="core_reading_site">در حال خواندن سایت…</string>
+    <string name="core_step_up_to">%1$s (حداکثر %2$d ثانیه)</string>
+    <string name="core_site_signin_page">سایت صفحهٔ ورود یا بررسی مرورگر نشان داد. برنامه دفعهٔ بعد که باز شود نام و آیکون را خودش می‌خواند. برای درخواست از آن ذخیره کنید.</string>
+    <string name="core_site_read">سایت خوانده شد. برای استفاده ذخیره کنید.</string>
+    <string name="core_site_unreachable">Wrappli نتوانست به سایت دسترسی پیدا کند.</string>
+    <string name="core_saved">ذخیره شد.</string>
+    <string name="core_home_shortcut_added">این کار یک میان‌بر با یک نشان کوچک Wrappli اضافه می‌کند. برای آیکون خود برنامه، آن را از فهرست برنامه‌ها بکشید.</string>
+    <string name="core_home_not_supported">این لانچر به برنامه‌ها اجازهٔ افزودن آیکون به صفحهٔ اصلی را نمی‌دهد.</string>
+    <string name="core_cannot_open">%1$s باز نمی‌شود</string>
+    <string name="core_removing">در حال حذف…</string>
+    <string name="core_progress_of">(%1$d از %2$d)</string>
+    <string name="core_removed">حذف شد.</string>
+    <string name="core_all_done">همه انجام شد.</string>
+    <string name="core_installed">نصب شد.</string>
+    <string name="core_failed">ناموفق: %1$s</string>
+    <string name="core_failed_detail">ناموفق: %1$s: %2$s</string>
+    <string name="core_building">در حال ساخت %1$s… %2$s</string>
+    <string name="core_installing">در حال نصب %1$s… %2$s</string>
+    <string name="core_saving_backup">در حال ذخیرهٔ پشتیبان…</string>
+    <string name="core_backup_saved">پشتیبان ذخیره شد. فایل و گذرواژهٔ آن را در جای امن، از جمله بیرون از این گوشی، نگه دارید.</string>
+    <string name="core_backup_failed">پشتیبان‌گیری ناموفق بود: %1$s</string>
+    <string name="core_restoring">در حال بازیابی…</string>
+    <plurals name="core_restored_apps">
+        <item quantity="one">%1$d برنامه بازیابی شد.</item>
+        <item quantity="other">%1$d برنامه بازیابی شد.</item>
+    </plurals>
+    <plurals name="core_restored_missing">
+        <item quantity="one">%1$d مورد از آن‌ها روی این گوشی نیست.</item>
+        <item quantity="other">%1$d مورد از آن‌ها روی این گوشی نیست.</item>
+    </plurals>
+    <string name="core_restore_key_conflict">بازیابی نشد: این برنامه‌ها روی این گوشی با کلید دیگری ساخته شده‌اند و دیگر نمی‌توان آن‌ها را به‌روز کرد: %1$s. ابتدا آن‌ها را حذف کنید، سپس بازیابی کنید.</string>
+    <string name="core_wrong_password">گذرواژه نادرست است یا فایل آسیب دیده است.</string>
+    <string name="core_not_a_backup">این یک پشتیبان Wrappli نیست.</string>
+    <string name="core_restore_failed">بازیابی ناموفق بود: %1$s</string>
+    <string name="core_allow_install">به Wrappli اجازهٔ نصب برنامه بدهید، سپس دوباره تلاش کنید.</string>
+
+    <string name="core_change_name">نام: %1$s</string>
+    <string name="core_change_icon">آیکون جدید</string>
+    <string name="core_change_color">رنگ %1$s</string>
+    <string name="core_change_background">رنگ پس‌زمینه %1$s</string>
+
+    <string name="core_app_removed">برنامه حذف شد</string>
+
+    <string name="core_installer_no_intent">نصب‌کننده بدون intent تأیید خواست</string>
+    <string name="core_install_status">وضعیت %1$d</string>
+
+    <string name="core_updating">در حال به‌روزرسانی %1$s</string>
+    <string name="core_starting">در حال شروع…</string>
+    <string name="core_close">بستن</string>
+
+    <string name="core_site_browser_check">سایت بررسی می‌کند که این یک مرورگر باشد؛ در انتظار اجازهٔ ورود به Wrappli…</string>
+    <string name="core_page_not_loaded">صفحه بارگیری نشد</string>
+    <string name="core_site_no_answer">سایت پاسخ نداد: %1$s</string>
+
+    <string name="core_push_closed">بسته شد</string>
+    <string name="core_push_no_id">بدون uaid</string>
+    <string name="core_push_no_answer">پاسخی از سرور نیامد</string>
+
+    <string name="core_listen_title">گوش دادن به اعلان‌ها</string>
+    <string name="core_listen_channel_desc">تا وقتی Wrappli به اعلان‌های سایت‌های شما گوش می‌دهد نمایش داده می‌شود. می‌توانید آن را اینجا پنهان کنید؛ گوش دادن ادامه می‌یابد.</string>
+    <plurals name="core_listen_for_apps">
+        <item quantity="one">برای %1$d برنامه</item>
+        <item quantity="other">برای %1$d برنامه</item>
+    </plurals>
+    <string name="core_a_site">یک سایت</string>
+    <string name="core_push_dialog_title">اعلان‌های %1$s</string>
+    <string name="core_push_dialog_text">%1$s می‌خواهد برایتان اعلان بفرستد، حتی وقتی برنامه‌اش بسته است.</string>
+    <string name="core_push_point_connection">Wrappli با یک اتصال به سرور اعلان Mozilla، همانی که Firefox استفاده می‌کند، برای همهٔ برنامه‌های شما گوش می‌دهد.</string>
+    <string name="core_push_point_encrypted">پیام‌ها برای این گوشی رمزگذاری می‌شوند. سرور فقط آن‌ها را رد می‌کند.</string>
+    <string name="core_push_point_battery">Android می‌پرسد که آیا Wrappli در پس‌زمینه اجرا شود. هنگام گوش دادن یک اعلان بی‌صدا نمایش داده می‌شود.</string>
+    <string name="core_turn_on">روشن کردن</string>
+    <string name="core_not_now">حالا نه</string>
+    <string name="core_not_turned_on">روشن نشد</string>
+    <string name="core_battery_refused">بدون اجرا در پس‌زمینه، Android اتصال Wrappli را قطع می‌کند و اعلان‌ها نمی‌رسند.</string>
+    <string name="core_try_again">تلاش دوباره</string>
+
+    <string name="core_key_save_failed">%1$s ذخیره نشد</string>
+    <string name="core_key_damaged">فایل کلید امضا آسیب دیده است</string>
+    <string name="core_key_wrap_missing">کلید محافظ کلید امضا روی این گوشی نیست؛ کلید را از یک پشتیبان بازیابی کنید</string>
+
+    <string name="core_ab_getting_lists">در حال دریافت فهرست‌های RethinkDNS…</string>
+    <string name="core_ab_catalog_empty">فهرست کلی خالی به نظر می‌رسد</string>
+    <string name="core_ab_starting">در حال شروع…</string>
+    <string name="core_ab_downloading">در حال بارگیری %1$d از %2$d: %3$s</string>
+    <string name="core_ab_downloading_rules">در حال بارگیری قواعد صفحه (EasyList) %1$d از %2$d</string>
+    <string name="core_ab_preparing">در حال آماده‌سازی…</string>
+    <string name="core_ab_could_not_download">بارگیری ممکن نشد: %1$s</string>
+    <string name="core_ab_no_list">هیچ فهرستی انتخاب نشده است</string>
+    <string name="core_ab_cannot_save">فهرست‌ها ذخیره نمی‌شوند</string>
+    <string name="core_ab_partial">بارگیری ممکن نشد: %1$s. بقیه در حال استفاده است.</string>
+    <string name="core_ab_no_connection">بدون اتصال</string>
+    <string name="core_ab_answered">%1$s پاسخ %2$d داد</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_prompt_title">%1$s のロックを解除</string>
+    <string name="lock_unlock">ロックを解除</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">אפליקציות Wrappli</string>
+    <string name="widget_description">כל האפליקציות שיצרתם ב-Wrappli</string>
+    <string name="widget_empty">עדיין אין אפליקציות. אפשר ליצור אחת ב-Wrappli.</string>
+</resources>

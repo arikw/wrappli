@@ -12,8 +12,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +45,7 @@ class AppSettingsActivity : ComponentActivity() {
 
         setContent {
             val ctx = LocalContext.current
-            MaterialTheme(colorScheme = if (ThemeSetting.isDark()) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)) {
+            MaterialTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
                 Surface(Modifier.fillMaxSize()) {
                     LaunchedEffect(Unit) {
                         Installer.events.collect { e ->

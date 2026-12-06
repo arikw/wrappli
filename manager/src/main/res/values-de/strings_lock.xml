@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">App-Sperre</string>
+    <string name="lock_switch">Diese App sperren</string>
+    <string name="lock_switch_desc">Öffnet sich nur nach Fingerabdruck, Gesicht oder Displaysperre. Die Vorschau in „Letzte Apps“ wird ausgeblendet.</string>
+    <string name="lock_no_screen_lock">Richte zuerst eine Displaysperre auf dem Telefon ein: ohne sie kann die App nicht gesperrt werden.</string>
+    <string name="lock_after_title">Erneut sperren nach dem Verlassen der App</string>
+    <string name="lock_after_now">Sofort</string>
+    <string name="lock_after_1m">Nach 1 Minute</string>
+    <string name="lock_after_5m">Nach 5 Minuten</string>
+    <string name="lock_summary">Gesperrt</string>
+    <string name="lock_note_43">App-Sperre (Einstellungen → Datenschutz): Eine App kann vor dem Öffnen nach Fingerabdruck, Gesicht oder Displaysperre fragen und ihre Vorschau in „Letzte Apps“ ausblenden.</string>
+</resources>

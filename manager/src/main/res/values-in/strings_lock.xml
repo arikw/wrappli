@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Kunci aplikasi</string>
+    <string name="lock_switch">Kunci aplikasi ini</string>
+    <string name="lock_switch_desc">Hanya terbuka setelah sidik jari, wajah, atau kunci layar Anda. Pratinjaunya disembunyikan di aplikasi terbaru.</string>
+    <string name="lock_no_screen_lock">Atur kunci layar di ponsel terlebih dahulu: tanpanya, aplikasi tidak dapat dikunci.</string>
+    <string name="lock_after_title">Kunci lagi setelah keluar dari aplikasi</string>
+    <string name="lock_after_now">Segera</string>
+    <string name="lock_after_1m">Setelah 1 menit</string>
+    <string name="lock_after_5m">Setelah 5 menit</string>
+    <string name="lock_summary">Terkunci</string>
+    <string name="lock_note_43">Kunci aplikasi (Setelan → Privasi): aplikasi dapat meminta sidik jari, wajah, atau kunci layar sebelum terbuka, dan menyembunyikan pratinjaunya di aplikasi terbaru.</string>
+</resources>

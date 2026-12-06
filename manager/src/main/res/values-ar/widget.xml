@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">تطبيقات Wrappli</string>
+    <string name="widget_description">جميع التطبيقات التي أنشأتها بواسطة Wrappli</string>
+    <string name="widget_empty">لا توجد تطبيقات بعد. أنشئ تطبيقًا في Wrappli.</string>
+</resources>

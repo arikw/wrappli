@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_enter_address">יש להזין כתובת אתר.</string>
+    <string name="core_app_not_in_list">האפליקציה הזו לא ברשימה של Wrappli.</string>
+    <string name="core_app_not_in_wrappli">האפליקציה הזו לא ב-Wrappli.</string>
+    <string name="core_image_unreadable">לא ניתן לקרוא את התמונה.</string>
+    <string name="core_asking_app">מבקש מהאפליקציה לקרוא את האתר שלה…</string>
+    <string name="core_app_read_site">האפליקציה קראה את האתר שלה. אפשר לשמור כדי להשתמש בנתונים.</string>
+    <string name="core_reading_site">קורא את האתר…</string>
+    <string name="core_step_up_to">%1$s (עד %2$d שנ׳)</string>
+    <string name="core_site_signin_page">האתר הציג דף התחברות או בדיקת דפדפן. האפליקציה תקרא את השם והאייקון בעצמה בפתיחה הבאה. שמירה תבקש זאת ממנה.</string>
+    <string name="core_site_read">האתר נקרא. אפשר לשמור כדי להשתמש בנתונים.</string>
+    <string name="core_site_unreachable">Wrappli לא הצליחה להגיע לאתר.</string>
+    <string name="core_saved">נשמר.</string>
+    <string name="core_home_shortcut_added">נוסף קיצור דרך עם סימן קטן של Wrappli. כדי לקבל את האייקון של האפליקציה עצמה, יש לגרור אותו מרשימת האפליקציות.</string>
+    <string name="core_home_not_supported">המשגר הזה לא מאפשר לאפליקציות להוסיף אייקונים למסך הבית.</string>
+    <string name="core_cannot_open">לא ניתן לפתוח את %1$s</string>
+    <string name="core_removing">מסיר…</string>
+    <string name="core_progress_of">(%1$d מתוך %2$d)</string>
+    <string name="core_removed">הוסרה.</string>
+    <string name="core_all_done">הכול הושלם.</string>
+    <string name="core_installed">הותקנה.</string>
+    <string name="core_failed">נכשל: %1$s</string>
+    <string name="core_failed_detail">נכשל: %1$s: %2$s</string>
+    <string name="core_building">בונה את %1$s… %2$s</string>
+    <string name="core_installing">מתקין את %1$s… %2$s</string>
+    <string name="core_saving_backup">שומר גיבוי…</string>
+    <string name="core_backup_saved">הגיבוי נשמר. כדאי לשמור את הקובץ ואת הסיסמה שלו במקום בטוח, גם מחוץ לטלפון הזה.</string>
+    <string name="core_backup_failed">הגיבוי נכשל: %1$s</string>
+    <string name="core_restoring">משחזר…</string>
+    <plurals name="core_restored_apps">
+        <item quantity="one">שוחזרה %1$d אפליקציה.</item>
+        <item quantity="two">שוחזרו %1$d אפליקציות.</item>
+        <item quantity="other">שוחזרו %1$d אפליקציות.</item>
+    </plurals>
+    <plurals name="core_restored_missing">
+        <item quantity="one">%1$d מהן לא נמצאת בטלפון הזה.</item>
+        <item quantity="two">%1$d מהן לא נמצאות בטלפון הזה.</item>
+        <item quantity="other">%1$d מהן לא נמצאות בטלפון הזה.</item>
+    </plurals>
+    <string name="core_restore_key_conflict">לא שוחזר: האפליקציות האלה נוצרו בטלפון הזה עם מפתח אחר ולא היה אפשר לעדכן אותן עוד: %1$s. יש להסיר אותן קודם ואז לשחזר.</string>
+    <string name="core_wrong_password">הסיסמה שגויה, או שהקובץ פגום.</string>
+    <string name="core_not_a_backup">זה לא קובץ גיבוי של Wrappli.</string>
+    <string name="core_restore_failed">השחזור נכשל: %1$s</string>
+    <string name="core_allow_install">יש לאפשר ל-Wrappli להתקין אפליקציות ולנסות שוב.</string>
+
+    <string name="core_change_name">שם: %1$s</string>
+    <string name="core_change_icon">אייקון חדש</string>
+    <string name="core_change_color">צבע %1$s</string>
+    <string name="core_change_background">צבע רקע %1$s</string>
+
+    <string name="core_app_removed">האפליקציה הוסרה</string>
+
+    <string name="core_installer_no_intent">המתקין ביקש אישור בלי כוונה (intent)</string>
+    <string name="core_install_status">מצב %1$d</string>
+
+    <string name="core_updating">מעדכן את %1$s</string>
+    <string name="core_starting">מתחיל…</string>
+    <string name="core_close">סגירה</string>
+
+    <string name="core_site_browser_check">האתר בודק שזה דפדפן; ממתין שיכניס את Wrappli…</string>
+    <string name="core_page_not_loaded">לא ניתן לטעון את הדף</string>
+    <string name="core_site_no_answer">האתר לא ענה: %1$s</string>
+
+    <string name="core_push_closed">נסגר</string>
+    <string name="core_push_no_id">אין uaid</string>
+    <string name="core_push_no_answer">אין תשובה מהשרת</string>
+
+    <string name="core_listen_title">מאזין להתראות</string>
+    <string name="core_listen_channel_desc">מוצג כש-Wrappli מאזינה להתראות מהאתרים שלכם. אפשר להסתיר אותו כאן; ההאזנה נמשכת.</string>
+    <plurals name="core_listen_for_apps">
+        <item quantity="one">עבור %1$d אפליקציה</item>
+        <item quantity="two">עבור %1$d אפליקציות</item>
+        <item quantity="other">עבור %1$d אפליקציות</item>
+    </plurals>
+    <string name="core_a_site">אתר</string>
+    <string name="core_push_dialog_title">התראות מ-%1$s</string>
+    <string name="core_push_dialog_text">%1$s רוצה לשלוח לכם התראות, גם כשהאפליקציה שלו סגורה.</string>
+    <string name="core_push_point_connection">Wrappli מאזינה בשביל כל האפליקציות שלכם דרך חיבור אחד לשרת ההתראות של Mozilla, זה שבו משתמש Firefox.</string>
+    <string name="core_push_point_encrypted">ההודעות מוצפנות עבור הטלפון הזה. השרת רק מעביר אותן הלאה.</string>
+    <string name="core_push_point_battery">Android תבקש לאפשר ל-Wrappli לפעול ברקע. בזמן ההאזנה מוצגת התראה שקטה.</string>
+    <string name="core_turn_on">הפעלה</string>
+    <string name="core_not_now">לא עכשיו</string>
+    <string name="core_not_turned_on">לא הופעל</string>
+    <string name="core_battery_refused">בלי פעולה ברקע, Android תנתק את החיבור של Wrappli וההתראות לא יגיעו.</string>
+    <string name="core_try_again">ניסיון חוזר</string>
+
+    <string name="core_key_save_failed">לא ניתן לשמור את %1$s</string>
+    <string name="core_key_damaged">קובץ מפתח החתימה פגום</string>
+    <string name="core_key_wrap_missing">מפתח ההגנה של מפתח החתימה חסר בטלפון הזה; יש לשחזר את המפתח מגיבוי</string>
+
+    <string name="core_ab_getting_lists">מוריד את הרשימות של RethinkDNS…</string>
+    <string name="core_ab_catalog_empty">נראה שהקטלוג ריק</string>
+    <string name="core_ab_starting">מתחיל…</string>
+    <string name="core_ab_downloading">מוריד %1$d מתוך %2$d: %3$s</string>
+    <string name="core_ab_downloading_rules">מוריד כללי דפים (EasyList) %1$d מתוך %2$d</string>
+    <string name="core_ab_preparing">מכין…</string>
+    <string name="core_ab_could_not_download">לא ניתן להוריד: %1$s</string>
+    <string name="core_ab_no_list">לא נבחרה רשימה</string>
+    <string name="core_ab_cannot_save">לא ניתן לשמור את הרשימות</string>
+    <string name="core_ab_partial">לא ניתן להוריד: %1$s. השאר בשימוש.</string>
+    <string name="core_ab_no_connection">אין חיבור</string>
+    <string name="core_ab_answered">%1$s ענה %2$d</string>
+</resources>

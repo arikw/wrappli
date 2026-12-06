@@ -29,8 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -123,7 +121,8 @@ class PushListenerService : Service() {
 open class PushDistributorReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val token = intent.getStringExtra("token") ?: return
-        val pi = intent.getParcelableExtra("pi", PendingIntent::class.java)
+        val pi = if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("pi", PendingIntent::class.java)
+            else @Suppress("DEPRECATION") intent.getParcelableExtra<PendingIntent>("pi")
         val app = pi?.creatorPackage ?: intent.getStringExtra("application")
         val register = intent.action == ACTION_REGISTER || intent.action == "org.unifiedpush.android.distributor.REGISTER"
         if (!PushListenerService.isOurApp(context, app)) {
@@ -202,7 +201,7 @@ class PushSetupActivity : ComponentActivity() {
         val site = intent.getStringExtra(EXTRA_SITE)?.takeIf { it.isNotBlank() } ?: getString(R.string.core_a_site)
         setContent {
             val ctx = LocalContext.current
-            MaterialTheme(colorScheme = if (ThemeSetting.isDark()) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)) {
+            MaterialTheme(colorScheme = appColors(ctx, ThemeSetting.isDark())) {
                 when (step) {
                     Step.ASK -> AlertDialog(
                         onDismissRequest = ::refuse,

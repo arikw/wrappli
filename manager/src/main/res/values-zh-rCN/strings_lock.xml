@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">应用锁</string>
+    <string name="lock_switch">锁定此应用</string>
+    <string name="lock_switch_desc">只有通过指纹、面部或屏幕锁定后才能打开。在最近使用的应用中隐藏其预览。</string>
+    <string name="lock_no_screen_lock">请先在手机上设置屏幕锁定：没有屏幕锁定就无法锁定应用。</string>
+    <string name="lock_after_title">离开应用后再次锁定</string>
+    <string name="lock_after_now">立即</string>
+    <string name="lock_after_1m">1 分钟后</string>
+    <string name="lock_after_5m">5 分钟后</string>
+    <string name="lock_summary">已锁定</string>
+    <string name="lock_note_43">应用锁（设置 → 隐私）：应用可以在打开前要求指纹、面部或屏幕锁定，并在最近使用的应用中隐藏预览。</string>
+</resources>

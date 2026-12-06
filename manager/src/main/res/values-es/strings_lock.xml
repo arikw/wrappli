@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Bloqueo de app</string>
+    <string name="lock_switch">Bloquear esta app</string>
+    <string name="lock_switch_desc">Solo se abre tras tu huella, tu cara o el bloqueo de pantalla. Su vista previa se oculta en las apps recientes.</string>
+    <string name="lock_no_screen_lock">Primero configura un bloqueo de pantalla en el teléfono: sin él, la app no se puede bloquear.</string>
+    <string name="lock_after_title">Volver a bloquear tras salir de la app</string>
+    <string name="lock_after_now">Inmediatamente</string>
+    <string name="lock_after_1m">Tras 1 minuto</string>
+    <string name="lock_after_5m">Tras 5 minutos</string>
+    <string name="lock_summary">Bloqueada</string>
+    <string name="lock_note_43">Bloqueo de app (Ajustes → Privacidad): una app puede pedir tu huella, tu cara o el bloqueo de pantalla antes de abrirse, y ocultar su vista previa en las apps recientes.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Bloqueio do app</string>
+    <string name="lock_switch">Bloquear este app</string>
+    <string name="lock_switch_desc">Só abre depois da sua digital, rosto ou bloqueio de tela. A prévia fica oculta nos apps recentes.</string>
+    <string name="lock_no_screen_lock">Configure primeiro um bloqueio de tela no telefone: sem ele, o app não pode ser bloqueado.</string>
+    <string name="lock_after_title">Bloquear de novo depois de sair do app</string>
+    <string name="lock_after_now">Imediatamente</string>
+    <string name="lock_after_1m">Após 1 minuto</string>
+    <string name="lock_after_5m">Após 5 minutos</string>
+    <string name="lock_summary">Bloqueado</string>
+    <string name="lock_note_43">Bloqueio do app (Configurações → Privacidade): um app pode pedir sua digital, rosto ou bloqueio de tela antes de abrir, e ocultar a prévia nos apps recentes.</string>
+</resources>
