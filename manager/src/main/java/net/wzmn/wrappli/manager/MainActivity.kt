@@ -284,7 +284,7 @@ private fun HomeScreen(c: ManagerController) {
                         var themeDialog by remember { mutableStateOf(false) }
                         if (themeDialog) ThemeDialog { themeDialog = false }
                         var languageDialog by remember { mutableStateOf(false) }
-                        if (languageDialog) LanguageDialog { languageDialog = false }
+                        if (languageDialog) LanguageDialog(hasApps = c.apps.isNotEmpty(), forAll = c::setLanguageForAll) { languageDialog = false }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(UiIcons.More, contentDescription = stringResource(R.string.main_more_options)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -1630,13 +1630,30 @@ private fun IconSizeSlider(value: Float, onChange: (Float) -> Unit, onPreview: (
 
 /** Wrappli's language: like the phone, or one it is translated into ([LanguageSetting]). */
 @Composable
-private fun LanguageDialog(onDismiss: () -> Unit) {
+private fun LanguageDialog(hasApps: Boolean, forAll: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    LanguageDialog(remember { LanguageSetting.current(context) }, onChoose = { tag ->
+    // Chosen, waiting for "only Wrappli or every app" (asked first: Wrappli's screen is made
+    // again in the new language as soon as it is set).
+    var chosen by remember { mutableStateOf<String?>(null) }
+    fun apply(tag: String, all: Boolean) {
+        if (all) forAll(tag)
         LanguageSetting.set(context, tag)
         // Android 13+ makes the screens again by itself.
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) (context as? android.app.Activity)?.recreate()
-    }, onDismiss)
+    }
+    val tag = chosen
+    if (tag == null) {
+        LanguageDialog(remember { LanguageSetting.current(context) }, onChoose = { t -> if (hasApps) chosen = t else apply(t, false) }, onDismiss = { if (chosen == null) onDismiss() })
+    } else {
+        val name = if (tag.isEmpty()) stringResource(R.string.lang_system) else LanguageSetting.name(tag)
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.lang_scope_title)) },
+            text = { Text(stringResource(R.string.lang_scope_text, name)) },
+            confirmButton = { TextButton(onClick = { onDismiss(); apply(tag, true) }) { Text(stringResource(R.string.lang_scope_all)) } },
+            dismissButton = { TextButton(onClick = { onDismiss(); apply(tag, false) }) { Text(stringResource(R.string.lang_scope_wrappli)) } },
+        )
+    }
 }
 
 /** A language: "" (like the phone) or one of [LanguageSetting.TAGS]; [onChoose] only on a change. */

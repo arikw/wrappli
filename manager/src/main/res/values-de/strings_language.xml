@@ -4,4 +4,8 @@
     <string name="lang_title">Sprache</string>
     <string name="lang_system">Wie das Telefon</string>
     <string name="lang_note_44">Jede App kann eine eigene Sprache haben (Einstellungen → Darstellung → Sprache), unabhängig vom Telefon.</string>
+    <string name="lang_scope_title">Auch die Sprache der Apps ändern?</string>
+    <string name="lang_scope_text">Wrappli wird auf %1$s angezeigt. Die Apps können bleiben, wie sie sind, oder alle auf %1$s wechseln (die eigene Wahl jeder App wird ersetzt).</string>
+    <string name="lang_scope_all">Auch alle Apps</string>
+    <string name="lang_scope_wrappli">Nur Wrappli</string>
 </resources>

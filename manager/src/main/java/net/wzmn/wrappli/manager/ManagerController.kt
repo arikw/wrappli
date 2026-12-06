@@ -896,6 +896,16 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         refresh()
     }
 
+    /** Wrappli's language chosen for every app too: each app's own choice is replaced, and sent to it. */
+    fun setLanguageForAll(tag: String) {
+        for (r in AppStore.all(ctx)) {
+            if (r.language == tag) continue
+            AppStore.save(ctx, r.copy(language = tag, updatedAt = System.currentTimeMillis()))
+            sendSettings(r.packageName)
+        }
+        refresh()
+    }
+
     /** Whether [r]'s app (as installed) takes [key] (with [value]) from Wrappli without a new APK. */
     fun takesLive(r: AppRecord, key: String, value: String? = null): Boolean =
         !isInstalled(r.packageName) || SettingVersions.supported(r.notesSeen, key, value)
