@@ -917,8 +917,9 @@ private val PRIVACY_KINDS = PERMISSION_KINDS.filter { it.first != "notifications
 private fun summary(page: SettingsPage, s: AppSettingsState): String = when (page) {
     SettingsPage.DETAILS -> stringResource(R.string.main_summary_details)
     SettingsPage.OPEN_LINKS -> openingLinksSummary(s)
-    SettingsPage.BEHAVIOR -> stringResource(R.string.main_summary_pulling, if (s.pullOn) pullLabel(s.pullAction).lowercase() else stringResource(R.string.main_summary_off)) + " · " + screenLabel(screenOf(s)).lowercase()
+    SettingsPage.BEHAVIOR -> stringResource(R.string.main_summary_pulling, if (s.pullOn) pullLabel(s.pullAction).lowercase() else stringResource(R.string.main_summary_off))
     SettingsPage.LOOK -> listOfNotNull(
+        screenLabel(screenOf(s)),
         stringResource(R.string.main_summary_theme, themeLabel(s.theme).lowercase()),
         if (s.darkenSites) stringResource(R.string.main_summary_darkens) else null,
     ).joinToString(" · ")
@@ -984,12 +985,12 @@ private fun SettingsGroup(
                     }
                 }
             }
+        }
+        SettingsPage.LOOK -> {
             Gated(g, "headerShown", stringResource(R.string.main_screen)) { ScreenChoice(s, g, changed) }
             Gated(g, "showAddress", stringResource(R.string.main_show_address)) {
                 SwitchRow(stringResource(R.string.main_show_address), stringResource(R.string.main_show_address_desc), s.showAddress) { s.showAddress = it; changed("showAddress") }
             }
-        }
-        SettingsPage.LOOK -> {
             color?.invoke()
             Gated(g, "theme", stringResource(R.string.main_theme)) { AppThemeChoice(s.theme) { s.theme = it; changed("theme") } }
             Gated(g, "darkenSites", stringResource(R.string.main_darken_sites)) {
