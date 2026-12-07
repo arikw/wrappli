@@ -18,7 +18,7 @@
     <string name="us_error_not_same">此網址現在提供的是另一個指令碼。</string>
     <string name="us_runs_on">執行於：%1$s</string>
     <string name="us_runs_everywhere">在應用程式的所有頁面執行。</string>
-    <string name="us_requires">也會下載它需要的 %1$d 個程式庫。</string>
+    <string name="us_requires">也會下載它需要的程式庫（%1$d）。</string>
     <string name="us_warning">指令碼可以查看並修改這些頁面上的一切，包括你輸入的內容和登入資訊。只新增你信任的指令碼。</string>
     <string name="us_choose_app">要新增到哪個應用程式？</string>
     <string name="us_matches">為此網站製作</string>

@@ -18,7 +18,7 @@
     <string name="us_error_not_same">Alamat ini sekarang memberi skrip lain.</string>
     <string name="us_runs_on">Berjalan di: %1$s</string>
     <string name="us_runs_everywhere">Berjalan di setiap halaman aplikasi.</string>
-    <string name="us_requires">Juga mengunduh %1$d pustaka yang dibutuhkannya.</string>
+    <string name="us_requires">Juga mengunduh pustaka yang dibutuhkannya (%1$d).</string>
     <string name="us_warning">Skrip dapat melihat dan mengubah semua yang ada di halaman ini, termasuk yang Anda ketik dan login Anda. Tambahkan hanya skrip yang Anda percayai.</string>
     <string name="us_choose_app">Tambahkan ke aplikasi mana?</string>
     <string name="us_matches">Dibuat untuk situs ini</string>

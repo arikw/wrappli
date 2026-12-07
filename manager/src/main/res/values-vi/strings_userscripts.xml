@@ -18,7 +18,7 @@
     <string name="us_error_not_same">Địa chỉ này giờ cho một tập lệnh khác.</string>
     <string name="us_runs_on">Chạy trên: %1$s</string>
     <string name="us_runs_everywhere">Chạy trên mọi trang của ứng dụng.</string>
-    <string name="us_requires">Cũng tải %1$d thư viện mà nó cần.</string>
+    <string name="us_requires">Cũng tải các thư viện mà nó cần (%1$d).</string>
     <string name="us_warning">Tập lệnh có thể xem và thay đổi mọi thứ trên các trang này, kể cả những gì bạn gõ và các lần đăng nhập. Chỉ thêm tập lệnh bạn tin tưởng.</string>
     <string name="us_choose_app">Thêm vào ứng dụng nào?</string>
     <string name="us_matches">Làm cho trang này</string>

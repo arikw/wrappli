@@ -18,7 +18,7 @@
     <string name="us_error_not_same">Die Adresse liefert jetzt ein anderes Skript.</string>
     <string name="us_runs_on">Läuft auf: %1$s</string>
     <string name="us_runs_everywhere">Läuft auf jeder Seite der App.</string>
-    <string name="us_requires">Lädt auch die %1$d Bibliotheken, die es braucht.</string>
+    <string name="us_requires">Lädt auch die Bibliotheken, die es braucht (%1$d).</string>
     <string name="us_warning">Das Skript kann alles auf diesen Seiten sehen und ändern, auch was du eingibst und deine Anmeldungen. Füge nur Skripte hinzu, denen du vertraust.</string>
     <string name="us_choose_app">Zu welcher App hinzufügen?</string>
     <string name="us_matches">Für diese Website gemacht</string>

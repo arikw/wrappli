@@ -18,7 +18,7 @@
     <string name="us_error_not_same">O endereço agora dá outro script.</string>
     <string name="us_runs_on">Roda em: %1$s</string>
     <string name="us_runs_everywhere">Roda em todas as páginas do app.</string>
-    <string name="us_requires">Também baixa as %1$d bibliotecas de que precisa.</string>
+    <string name="us_requires">Também baixa as bibliotecas de que precisa (%1$d).</string>
     <string name="us_warning">O script pode ver e mudar tudo nestas páginas, inclusive o que você digita e seus logins. Adicione só scripts em que você confia.</string>
     <string name="us_choose_app">Adicionar a qual app?</string>
     <string name="us_matches">Feito para este site</string>

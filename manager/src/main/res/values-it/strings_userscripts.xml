@@ -18,7 +18,7 @@
     <string name="us_error_not_same">L\'indirizzo ora fornisce un altro script.</string>
     <string name="us_runs_on">Funziona su: %1$s</string>
     <string name="us_runs_everywhere">Funziona su tutte le pagine dell\'app.</string>
-    <string name="us_requires">Scarica anche le %1$d librerie di cui ha bisogno.</string>
+    <string name="us_requires">Scarica anche le librerie di cui ha bisogno (%1$d).</string>
     <string name="us_warning">Lo script può vedere e modificare tutto in queste pagine, compreso ciò che scrivi e i tuoi accessi. Aggiungi solo script di cui ti fidi.</string>
     <string name="us_choose_app">A quale app aggiungerlo?</string>
     <string name="us_matches">Fatto per questo sito</string>

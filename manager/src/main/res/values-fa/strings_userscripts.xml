@@ -18,7 +18,7 @@
     <string name="us_error_not_same">این نشانی اکنون اسکریپت دیگری می‌دهد.</string>
     <string name="us_runs_on">اجرا در: %1$s</string>
     <string name="us_runs_everywhere">در همهٔ صفحه‌های برنامه اجرا می‌شود.</string>
-    <string name="us_requires">%1$d کتابخانه‌ای را که لازم دارد هم دانلود می‌کند.</string>
+    <string name="us_requires">کتابخانه‌هایی را که لازم دارد هم دانلود می‌کند (%1$d).</string>
     <string name="us_warning">اسکریپت می‌تواند همه‌چیز را در این صفحه‌ها ببیند و تغییر دهد، از جمله آنچه تایپ می‌کنید و ورودهایتان. فقط اسکریپت‌هایی را اضافه کنید که به آن‌ها اعتماد دارید.</string>
     <string name="us_choose_app">به کدام برنامه اضافه شود؟</string>
     <string name="us_matches">ساخته‌شده برای این سایت</string>

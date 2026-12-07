@@ -18,7 +18,7 @@
     <string name="us_error_not_same">このアドレスは別のスクリプトになっています。</string>
     <string name="us_runs_on">動作するサイト: %1$s</string>
     <string name="us_runs_everywhere">アプリのすべてのページで動作します。</string>
-    <string name="us_requires">必要なライブラリ（%1$d 個）もダウンロードします。</string>
+    <string name="us_requires">必要なライブラリもダウンロードします（%1$d）。</string>
     <string name="us_warning">スクリプトはこれらのページのすべてを見て変更できます。入力した内容やログインも含みます。信頼できるスクリプトだけを追加してください。</string>
     <string name="us_choose_app">どのアプリに追加しますか？</string>
     <string name="us_matches">このサイト用</string>

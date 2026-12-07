@@ -18,7 +18,7 @@
     <string name="us_error_not_same">Dit adres geeft nu een ander script.</string>
     <string name="us_runs_on">Draait op: %1$s</string>
     <string name="us_runs_everywhere">Draait op elke pagina van de app.</string>
-    <string name="us_requires">Downloadt ook de %1$d bibliotheken die het nodig heeft.</string>
+    <string name="us_requires">Downloadt ook de bibliotheken die het nodig heeft (%1$d).</string>
     <string name="us_warning">Het script kan alles op deze pagina\'s zien en veranderen, ook wat je typt en je aanmeldingen. Voeg alleen scripts toe die je vertrouwt.</string>
     <string name="us_choose_app">Aan welke app toevoegen?</string>
     <string name="us_matches">Gemaakt voor deze site</string>

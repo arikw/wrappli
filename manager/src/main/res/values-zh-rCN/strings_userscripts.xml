@@ -18,7 +18,7 @@
     <string name="us_error_not_same">该地址现在提供的是另一个脚本。</string>
     <string name="us_runs_on">运行于：%1$s</string>
     <string name="us_runs_everywhere">在应用的所有页面上运行。</string>
-    <string name="us_requires">还会下载它需要的 %1$d 个库。</string>
+    <string name="us_requires">还会下载它需要的库（%1$d）。</string>
     <string name="us_warning">脚本可以查看和修改这些页面上的一切，包括你输入的内容和登录信息。只添加你信任的脚本。</string>
     <string name="us_choose_app">添加到哪个应用？</string>
     <string name="us_matches">为此网站制作</string>

@@ -18,7 +18,7 @@
     <string name="us_error_not_same">العنوان يعطي الآن سكربتًا مختلفًا.</string>
     <string name="us_runs_on">يعمل على: %1$s</string>
     <string name="us_runs_everywhere">يعمل في كل صفحات التطبيق.</string>
-    <string name="us_requires">ينزّل أيضًا %1$d مكتبات يحتاجها.</string>
+    <string name="us_requires">ينزّل أيضًا المكتبات التي يحتاجها (%1$d).</string>
     <string name="us_warning">يستطيع السكربت رؤية كل شيء في هذه الصفحات وتغييره، بما في ذلك ما تكتبه وتسجيلات دخولك. أضف فقط سكربتات تثق بها.</string>
     <string name="us_choose_app">إلى أي تطبيق تريد الإضافة؟</string>
     <string name="us_matches">مصمم لهذا الموقع</string>

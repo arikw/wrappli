@@ -18,7 +18,7 @@
     <string name="us_error_not_same">यह पता अब कोई दूसरी स्क्रिप्ट देता है।</string>
     <string name="us_runs_on">यहाँ चलती है: %1$s</string>
     <string name="us_runs_everywhere">ऐप के हर पेज पर चलती है।</string>
-    <string name="us_requires">इसे चाहिए वाली %1$d लाइब्रेरी भी डाउनलोड करती है।</string>
+    <string name="us_requires">इसे चाहिए वाली लाइब्रेरी भी डाउनलोड करती है (%1$d)।</string>
     <string name="us_warning">स्क्रिप्ट इन पेजों पर सब कुछ देख और बदल सकती है, जिसमें आपका टाइप किया हुआ और आपके साइन-इन भी शामिल हैं। सिर्फ़ भरोसेमंद स्क्रिप्ट जोड़ें।</string>
     <string name="us_choose_app">किस ऐप में जोड़ें?</string>
     <string name="us_matches">इस साइट के लिए बनी</string>

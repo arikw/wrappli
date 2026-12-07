@@ -19,7 +19,7 @@
     <string name="us_error_not_same">The address now gives a different script.</string>
     <string name="us_runs_on">Runs on: %1$s</string>
     <string name="us_runs_everywhere">Runs on every page of the app.</string>
-    <string name="us_requires">Also downloads the %1$d libraries it needs.</string>
+    <string name="us_requires">Also downloads the libraries it needs (%1$d).</string>
     <string name="us_warning">The script can see and change everything on these pages, including what you type and your sign-ins. Add only scripts you trust.</string>
     <string name="us_choose_app">Add to which app?</string>
     <string name="us_matches">Made for this site</string>

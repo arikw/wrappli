@@ -18,7 +18,7 @@
     <string name="us_error_not_same">Bu adres artık başka bir betik veriyor.</string>
     <string name="us_runs_on">Çalıştığı yerler: %1$s</string>
     <string name="us_runs_everywhere">Uygulamanın her sayfasında çalışır.</string>
-    <string name="us_requires">İhtiyaç duyduğu %1$d kütüphaneyi de indirir.</string>
+    <string name="us_requires">İhtiyaç duyduğu kütüphaneleri de indirir (%1$d).</string>
     <string name="us_warning">Betik bu sayfalardaki her şeyi, yazdıklarınız ve oturumlarınız dahil, görebilir ve değiştirebilir. Yalnızca güvendiğiniz betikleri ekleyin.</string>
     <string name="us_choose_app">Hangi uygulamaya eklensin?</string>
     <string name="us_matches">Bu site için yapılmış</string>

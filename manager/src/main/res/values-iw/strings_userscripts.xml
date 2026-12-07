@@ -18,7 +18,7 @@
     <string name="us_error_not_same">הכתובת נותנת עכשיו סקריפט אחר.</string>
     <string name="us_runs_on">רץ ב: %1$s</string>
     <string name="us_runs_everywhere">רץ בכל דף של האפליקציה.</string>
-    <string name="us_requires">מוריד גם %1$d ספריות שהוא צריך.</string>
+    <string name="us_requires">מוריד גם את הספריות שהוא צריך (%1$d).</string>
     <string name="us_warning">הסקריפט יכול לראות ולשנות כל דבר בדפים האלה, כולל מה שאתם מקלידים והחיבורים לחשבונות. הוסיפו רק סקריפטים שאתם סומכים עליהם.</string>
     <string name="us_choose_app">לאיזו אפליקציה להוסיף?</string>
     <string name="us_matches">נועד לאתר הזה</string>
