@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">אין חיבור</string>
+    <string name="err_offline_text">הטלפון לא מחובר לאינטרנט, או שהרשת של האפליקציה הזו (VPN, למשל) לא מעבירה אותה. העמוד ייטען מעצמו כשהחיבור יחזור.</string>
+    <string name="err_dns_title">האתר לא נמצא</string>
+    <string name="err_dns_text">לא הצלחנו למצוא את הכתובת %1$s. כדאי לבדוק את האיות; ייתכן גם שהאתר למטה, או שאי אפשר להגיע אליו מהרשת של האפליקציה הזו.</string>
+    <string name="err_timeout_title">האתר לא עונה</string>
+    <string name="err_timeout_text">%1$s לא ענה בזמן. ייתכן שהוא עמוס או למטה.</string>
+    <string name="err_refused_title">האתר סירב להתחבר</string>
+    <string name="err_refused_text">%1$s לא מקבל חיבורים כרגע. ייתכן שהוא למטה, או שאפשר להגיע אליו רק מרשת אחרת.</string>
+    <string name="err_other_title">העמוד לא נטען</string>
+    <string name="err_other_text">משהו השתבש בטעינת עמוד של %1$s.</string>
+    <string name="err_404_title">העמוד לא נמצא</string>
+    <string name="err_404_text">אין ב-%1$s עמוד בכתובת הזו. ייתכן שהוא הועבר או נמחק.</string>
+    <string name="err_denied_title">אין גישה</string>
+    <string name="err_denied_text">%1$s לא איפשר לראות את העמוד הזה. ייתכן שצריך להתחבר.</string>
+    <string name="err_4xx_title">האתר סירב לבקשה</string>
+    <string name="err_4xx_text">%1$s לא הצליח לטפל בכתובת הזו.</string>
+    <string name="err_5xx_title">יש תקלה באתר</string>
+    <string name="err_5xx_text">ב-%1$s הייתה שגיאה בצד שלו. כדאי לנסות שוב בעוד זמן מה.</string>
+    <string name="err_retry">לנסות שוב</string>
+    <string name="err_start">לעמוד הפתיחה</string>
+    <string name="err_details">פרטים: %1$s</string>
+</resources>

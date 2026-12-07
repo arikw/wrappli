@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Brak połączenia</string>
+    <string name="err_offline_text">Telefon nie jest połączony z internetem albo sieć tej aplikacji (na przykład VPN) jej nie przepuszcza. Strona załaduje się sama, gdy połączenie wróci.</string>
+    <string name="err_dns_title">Nie znaleziono witryny</string>
+    <string name="err_dns_text">Nie znaleziono adresu %1$s. Sprawdź pisownię; witryna może też nie działać albo być nieosiągalna z sieci tej aplikacji.</string>
+    <string name="err_timeout_title">Witryna nie odpowiada</string>
+    <string name="err_timeout_text">%1$s zbyt długo nie odpowiadała. Może być przeciążona albo nie działać.</string>
+    <string name="err_refused_title">Witryna odrzuciła połączenie</string>
+    <string name="err_refused_text">%1$s nie przyjmuje teraz połączeń. Może nie działać albo być osiągalna tylko z innej sieci.</string>
+    <string name="err_other_title">Nie udało się załadować strony</string>
+    <string name="err_other_text">Coś poszło nie tak podczas ładowania strony z %1$s.</string>
+    <string name="err_404_title">Nie znaleziono strony</string>
+    <string name="err_404_text">%1$s nie ma strony pod tym adresem. Mogła zostać przeniesiona albo usunięta.</string>
+    <string name="err_denied_title">Brak dostępu</string>
+    <string name="err_denied_text">%1$s nie pozwoliła zobaczyć tej strony. Może trzeba się zalogować.</string>
+    <string name="err_4xx_title">Witryna odrzuciła żądanie</string>
+    <string name="err_4xx_text">%1$s nie potrafiła obsłużyć tego adresu.</string>
+    <string name="err_5xx_title">Witryna ma problem</string>
+    <string name="err_5xx_text">Po stronie %1$s wystąpił błąd. Spróbuj ponownie za chwilę.</string>
+    <string name="err_retry">Spróbuj ponownie</string>
+    <string name="err_start">Przejdź do strony startowej</string>
+    <string name="err_details">Szczegóły: %1$s</string>
+</resources>

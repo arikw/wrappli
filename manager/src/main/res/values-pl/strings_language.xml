@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli będzie w języku: %1$s. Aplikacje mogą zostać bez zmian albo wszystkie przejść na %1$s (wybór każdej aplikacji zostanie zastąpiony).</string>
     <string name="lang_scope_all">Także wszystkie aplikacje</string>
     <string name="lang_scope_wrappli">Tylko Wrappli</string>
+    <string name="err_note_45">Strona, która się nie ładuje, pokazuje jasne wyjaśnienie (brak połączenia, nie znaleziono witryny, nie znaleziono strony…) z przyciskiem Spróbuj ponownie zamiast strony błędu silnika; bez połączenia ładuje się sama, gdy sieć wróci.</string>
 </resources>

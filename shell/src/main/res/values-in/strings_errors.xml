@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Tidak ada koneksi</string>
+    <string name="err_offline_text">Ponsel tidak terhubung ke internet, atau jaringan aplikasi ini (misalnya VPN) tidak meneruskannya. Halaman akan dimuat sendiri saat koneksi kembali.</string>
+    <string name="err_dns_title">Situs tidak ditemukan</string>
+    <string name="err_dns_text">Alamat %1$s tidak ditemukan. Periksa ejaannya; situs mungkin juga sedang mati, atau tidak terjangkau dari jaringan aplikasi ini.</string>
+    <string name="err_timeout_title">Situs tidak menjawab</string>
+    <string name="err_timeout_text">%1$s terlalu lama menjawab. Mungkin sedang sibuk atau mati.</string>
+    <string name="err_refused_title">Situs menolak koneksi</string>
+    <string name="err_refused_text">%1$s sedang tidak menerima koneksi. Mungkin sedang mati, atau hanya bisa dijangkau dari jaringan lain.</string>
+    <string name="err_other_title">Halaman tidak dapat dimuat</string>
+    <string name="err_other_text">Terjadi masalah saat memuat halaman dari %1$s.</string>
+    <string name="err_404_title">Halaman tidak ditemukan</string>
+    <string name="err_404_text">%1$s tidak punya halaman di alamat ini. Mungkin sudah dipindahkan atau dihapus.</string>
+    <string name="err_denied_title">Tidak ada akses</string>
+    <string name="err_denied_text">%1$s tidak mengizinkan Anda melihat halaman ini. Mungkin Anda perlu masuk.</string>
+    <string name="err_4xx_title">Situs menolak permintaan</string>
+    <string name="err_4xx_text">%1$s tidak dapat menangani alamat ini.</string>
+    <string name="err_5xx_title">Situs sedang bermasalah</string>
+    <string name="err_5xx_text">Terjadi kesalahan di sisi %1$s. Coba lagi sebentar lagi.</string>
+    <string name="err_retry">Coba lagi</string>
+    <string name="err_start">Ke halaman awal</string>
+    <string name="err_details">Detail: %1$s</string>
+</resources>

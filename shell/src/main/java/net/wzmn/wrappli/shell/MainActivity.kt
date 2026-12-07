@@ -87,6 +87,8 @@ open class MainActivity : Activity() {
     private val problems by lazy { ConnectionProblems(this, config, ::openExternally, ::openManager) }
     /** A plain-http address being tried as https; a failure there means the site has no https. */
     private var upgradedFrom: Uri? = null
+    /** Our own screen in place of the engine's error pages. */
+    private lateinit var errors: ErrorScreen
     /** Host of the page loading or shown: certificate questions are asked only for it. */
     @Volatile private var pageHost: String? = null
     /** The host of the page being opened (a certificate error comes before it starts). */
@@ -185,6 +187,8 @@ open class MainActivity : Activity() {
         refresh.addView(web, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
+        errors = ErrorScreen(this, pageBox, retry = { web.reload() },
+            home = { web.loadUrl(config.startUrl.toString()) }, browser = ::openExternally)
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
@@ -751,11 +755,19 @@ open class MainActivity : Activity() {
 
     private inner class ShellClient : WebViewClient() {
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
-            val from = upgradedFrom ?: return
+            val from = upgradedFrom
+            if (from == null) {
+                if (request.isForMainFrame) errors.onLoadError(request.url, error.description?.toString())
+                return
+            }
             if (request.isForMainFrame && request.url.host.equals(from.host, ignoreCase = true)) {
                 upgradedFrom = null
                 problems.httpOnly(view, from)
             }
+        }
+
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
+            if (request.isForMainFrame) errors.onHttpError(response.statusCode)
         }
 
         override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =
@@ -763,6 +775,7 @@ open class MainActivity : Activity() {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
+            errors.onPageStarted()
             if (findOpen) find.onNavigated(view)
         }
 
@@ -810,6 +823,7 @@ open class MainActivity : Activity() {
 
         override fun onPageFinished(view: WebView, url: String?) {
             refresh.isRefreshing = false
+            errors.onPageFinished(view, url)
             installWindowClose(view)
             VideoPosters.install(view)
             DownloadHooks.install(view)
@@ -1041,6 +1055,7 @@ open class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (::errors.isInitialized) errors.hide()
         if (WebPush.openWindow == ::openFromServiceWorker) WebPush.openWindow = null
         if (media != null) MediaService.stop(this)
         popups.close()

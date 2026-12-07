@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Bağlantı yok</string>
+    <string name="err_offline_text">Telefon internete bağlı değil ya da bu uygulamanın ağı (örneğin bir VPN) geçişe izin vermiyor. Bağlantı geri geldiğinde sayfa kendiliğinden yüklenecek.</string>
+    <string name="err_dns_title">Site bulunamadı</string>
+    <string name="err_dns_text">%1$s adresi bulunamadı. Yazımı kontrol edin; site kapalı olabilir ya da bu uygulamanın ağından erişilemiyor olabilir.</string>
+    <string name="err_timeout_title">Site yanıt vermiyor</string>
+    <string name="err_timeout_text">%1$s yanıt vermekte çok gecikti. Yoğun ya da kapalı olabilir.</string>
+    <string name="err_refused_title">Site bağlantıyı reddetti</string>
+    <string name="err_refused_text">%1$s şu anda bağlantı kabul etmiyor. Kapalı olabilir ya da yalnızca başka bir ağdan erişilebilir.</string>
+    <string name="err_other_title">Sayfa yüklenemedi</string>
+    <string name="err_other_text">%1$s sitesinden bir sayfa yüklenirken bir sorun oluştu.</string>
+    <string name="err_404_title">Sayfa bulunamadı</string>
+    <string name="err_404_text">%1$s bu adreste bir sayfaya sahip değil. Taşınmış ya da kaldırılmış olabilir.</string>
+    <string name="err_denied_title">Erişim yok</string>
+    <string name="err_denied_text">%1$s bu sayfayı görmenize izin vermedi. Oturum açmanız gerekebilir.</string>
+    <string name="err_4xx_title">Site isteği reddetti</string>
+    <string name="err_4xx_text">%1$s bu adresi işleyemedi.</string>
+    <string name="err_5xx_title">Sitede bir sorun var</string>
+    <string name="err_5xx_text">%1$s tarafında bir hata oluştu. Biraz sonra yeniden deneyin.</string>
+    <string name="err_retry">Yeniden dene</string>
+    <string name="err_start">Başlangıç sayfasına git</string>
+    <string name="err_details">Ayrıntılar: %1$s</string>
+</resources>

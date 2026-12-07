@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Немає з\'єднання</string>
+    <string name="err_offline_text">Телефон не під\'єднаний до інтернету, або мережа цього застосунку (наприклад, VPN) не пропускає його. Сторінка завантажиться сама, коли з\'єднання повернеться.</string>
+    <string name="err_dns_title">Сайт не знайдено</string>
+    <string name="err_dns_text">Адресу %1$s не знайдено. Перевірте написання; сайт також може не працювати або бути недоступним із мережі цього застосунку.</string>
+    <string name="err_timeout_title">Сайт не відповідає</string>
+    <string name="err_timeout_text">%1$s надто довго не відповідав. Можливо, він перевантажений або не працює.</string>
+    <string name="err_refused_title">Сайт відхилив з\'єднання</string>
+    <string name="err_refused_text">%1$s зараз не приймає з\'єднань. Можливо, він не працює або доступний лише з іншої мережі.</string>
+    <string name="err_other_title">Не вдалося завантажити сторінку</string>
+    <string name="err_other_text">Під час завантаження сторінки %1$s щось пішло не так.</string>
+    <string name="err_404_title">Сторінку не знайдено</string>
+    <string name="err_404_text">На %1$s немає сторінки за цією адресою. Можливо, її перенесли або видалили.</string>
+    <string name="err_denied_title">Немає доступу</string>
+    <string name="err_denied_text">%1$s не показав вам цю сторінку. Можливо, треба увійти.</string>
+    <string name="err_4xx_title">Сайт відхилив запит</string>
+    <string name="err_4xx_text">%1$s не зміг обробити цю адресу.</string>
+    <string name="err_5xx_title">На сайті проблема</string>
+    <string name="err_5xx_text">На боці %1$s сталася помилка. Спробуйте ще раз трохи згодом.</string>
+    <string name="err_retry">Спробувати ще раз</string>
+    <string name="err_start">На початкову сторінку</string>
+    <string name="err_details">Подробиці: %1$s</string>
+</resources>

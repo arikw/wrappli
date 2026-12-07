@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">اتصال برقرار نیست</string>
+    <string name="err_offline_text">گوشی به اینترنت وصل نیست، یا شبکهٔ این برنامه (مثلاً VPN) اجازهٔ عبور نمی‌دهد. وقتی اتصال برگردد صفحه خودش بارگیری می‌شود.</string>
+    <string name="err_dns_title">سایت پیدا نشد</string>
+    <string name="err_dns_text">نشانی %1$s پیدا نشد. املای آن را بررسی کنید؛ ممکن است سایت از کار افتاده باشد یا از شبکهٔ این برنامه در دسترس نباشد.</string>
+    <string name="err_timeout_title">سایت پاسخ نمی‌دهد</string>
+    <string name="err_timeout_text">%1$s برای پاسخ دادن بیش از حد طول کشید. ممکن است شلوغ یا از کار افتاده باشد.</string>
+    <string name="err_refused_title">سایت اتصال را رد کرد</string>
+    <string name="err_refused_text">%1$s اکنون اتصالی نمی‌پذیرد. ممکن است از کار افتاده باشد یا فقط از شبکهٔ دیگری در دسترس باشد.</string>
+    <string name="err_other_title">صفحه بارگیری نشد</string>
+    <string name="err_other_text">هنگام بارگیری صفحه‌ای از %1$s مشکلی پیش آمد.</string>
+    <string name="err_404_title">صفحه پیدا نشد</string>
+    <string name="err_404_text">%1$s در این نشانی صفحه‌ای ندارد. ممکن است جابه‌جا یا حذف شده باشد.</string>
+    <string name="err_denied_title">دسترسی ندارید</string>
+    <string name="err_denied_text">%1$s اجازهٔ دیدن این صفحه را نداد. شاید لازم باشد وارد شوید.</string>
+    <string name="err_4xx_title">سایت درخواست را رد کرد</string>
+    <string name="err_4xx_text">%1$s نتوانست این نشانی را پردازش کند.</string>
+    <string name="err_5xx_title">سایت مشکل دارد</string>
+    <string name="err_5xx_text">در سمت %1$s خطایی رخ داد. کمی بعد دوباره امتحان کنید.</string>
+    <string name="err_retry">تلاش دوباره</string>
+    <string name="err_start">رفتن به صفحهٔ آغاز</string>
+    <string name="err_details">جزئیات: %1$s</string>
+</resources>

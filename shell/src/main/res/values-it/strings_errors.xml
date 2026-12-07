@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Nessuna connessione</string>
+    <string name="err_offline_text">Il telefono non è connesso a internet, oppure la rete di questa app (una VPN, per esempio) non la lascia passare. La pagina si caricherà da sola quando la connessione tornerà.</string>
+    <string name="err_dns_title">Sito non trovato</string>
+    <string name="err_dns_text">Impossibile trovare l\'indirizzo %1$s. Controlla come è scritto; il sito potrebbe anche essere fuori servizio o non raggiungibile dalla rete di questa app.</string>
+    <string name="err_timeout_title">Il sito non risponde</string>
+    <string name="err_timeout_text">%1$s ha impiegato troppo tempo a rispondere. Potrebbe essere sovraccarico o fuori servizio.</string>
+    <string name="err_refused_title">Il sito ha rifiutato la connessione</string>
+    <string name="err_refused_text">%1$s non accetta connessioni in questo momento. Potrebbe essere fuori servizio, o raggiungibile solo da un\'altra rete.</string>
+    <string name="err_other_title">Impossibile caricare la pagina</string>
+    <string name="err_other_text">Qualcosa è andato storto caricando una pagina di %1$s.</string>
+    <string name="err_404_title">Pagina non trovata</string>
+    <string name="err_404_text">%1$s non ha nessuna pagina a questo indirizzo. Potrebbe essere stata spostata o rimossa.</string>
+    <string name="err_denied_title">Nessun accesso</string>
+    <string name="err_denied_text">%1$s non ti ha permesso di vedere questa pagina. Forse devi accedere.</string>
+    <string name="err_4xx_title">Il sito ha rifiutato la richiesta</string>
+    <string name="err_4xx_text">%1$s non è riuscito a gestire questo indirizzo.</string>
+    <string name="err_5xx_title">Il sito ha un problema</string>
+    <string name="err_5xx_text">%1$s ha avuto un errore dalla sua parte. Riprova tra un po\'.</string>
+    <string name="err_retry">Riprova</string>
+    <string name="err_start">Vai alla pagina iniziale</string>
+    <string name="err_details">Dettagli: %1$s</string>
+</resources>

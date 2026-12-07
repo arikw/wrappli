@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli %1$s olacak. Uygulamalar olduğu gibi kalabilir ya da hepsi %1$s diline geçebilir (her uygulamanın kendi seçimi değiştirilir).</string>
     <string name="lang_scope_all">Tüm uygulamalar da</string>
     <string name="lang_scope_wrappli">Yalnızca Wrappli</string>
+    <string name="err_note_45">Yüklenemeyen bir sayfa, motorun hata sayfası yerine açık bir açıklama (bağlantı yok, site bulunamadı, sayfa bulunamadı…) ve Yeniden dene gösterir; bağlantı yoksa ağ geri geldiğinde kendiliğinden yeniden yüklenir.</string>
 </resources>

@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli תהיה ב%1$s. האפליקציות יכולות להישאר כמו שהן, או לעבור כולן ל%1$s (הבחירה של כל אפליקציה תוחלף).</string>
     <string name="lang_scope_all">גם כל האפליקציות</string>
     <string name="lang_scope_wrappli">רק Wrappli</string>
+    <string name="err_note_45">עמוד שלא נטען מציג הסבר ברור (אין חיבור, האתר לא נמצא, העמוד לא נמצא…) עם "לנסות שוב", במקום עמוד השגיאה של המנוע; בלי חיבור הוא נטען שוב מעצמו כשהרשת חוזרת.</string>
 </resources>

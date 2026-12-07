@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">没有网络连接</string>
+    <string name="err_offline_text">手机未连接到互联网，或此应用的网络（例如 VPN）没有放行。连接恢复后页面会自动加载。</string>
+    <string name="err_dns_title">找不到网站</string>
+    <string name="err_dns_text">找不到地址 %1$s。请检查拼写；网站也可能已关闭，或无法从此应用的网络访问。</string>
+    <string name="err_timeout_title">网站没有响应</string>
+    <string name="err_timeout_text">%1$s 响应时间过长。可能正忙或已关闭。</string>
+    <string name="err_refused_title">网站拒绝了连接</string>
+    <string name="err_refused_text">%1$s 目前不接受连接。可能已关闭，或只能从其他网络访问。</string>
+    <string name="err_other_title">无法加载页面</string>
+    <string name="err_other_text">加载 %1$s 的页面时出了问题。</string>
+    <string name="err_404_title">找不到页面</string>
+    <string name="err_404_text">%1$s 在此地址上没有页面。它可能已被移动或删除。</string>
+    <string name="err_denied_title">无法访问</string>
+    <string name="err_denied_text">%1$s 不允许你查看此页面。你可能需要登录。</string>
+    <string name="err_4xx_title">网站拒绝了请求</string>
+    <string name="err_4xx_text">%1$s 无法处理此地址。</string>
+    <string name="err_5xx_title">网站出现问题</string>
+    <string name="err_5xx_text">%1$s 那边出现了错误。请稍后再试。</string>
+    <string name="err_retry">重试</string>
+    <string name="err_start">前往起始页</string>
+    <string name="err_details">详细信息：%1$s</string>
+</resources>

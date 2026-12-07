@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli는 %1$s(으)로 표시됩니다. 앱은 그대로 두거나 모두 %1$s(으)로 바꿀 수 있습니다(각 앱의 선택은 대체됩니다).</string>
     <string name="lang_scope_all">모든 앱도</string>
     <string name="lang_scope_wrappli">Wrappli만</string>
+    <string name="err_note_45">로드되지 않는 페이지에 엔진의 오류 페이지 대신 알기 쉬운 설명(연결 없음, 사이트를 찾을 수 없음, 페이지를 찾을 수 없음…)과 다시 시도 버튼이 표시됩니다. 연결이 없으면 네트워크가 돌아올 때 자동으로 다시 로드됩니다.</string>
 </resources>

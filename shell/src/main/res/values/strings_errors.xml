@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">No connection</string>
+    <string name="err_offline_text">The phone is not connected to the internet, or this app\'s network (a VPN, for example) is not letting it through. The page will load by itself when the connection is back.</string>
+    <string name="err_dns_title">Site not found</string>
+    <string name="err_dns_text">The address %1$s could not be found. Check the spelling; the site may also be down, or not reachable from this app\'s network.</string>
+    <string name="err_timeout_title">The site is not answering</string>
+    <string name="err_timeout_text">%1$s took too long to answer. It may be busy or down.</string>
+    <string name="err_refused_title">The site refused the connection</string>
+    <string name="err_refused_text">%1$s is not accepting connections right now. It may be down, or reachable only from another network.</string>
+    <string name="err_other_title">The page could not load</string>
+    <string name="err_other_text">Something went wrong while loading a page of %1$s.</string>
+    <string name="err_404_title">Page not found</string>
+    <string name="err_404_text">%1$s has no page at this address. It may have moved or been removed.</string>
+    <string name="err_denied_title">No access</string>
+    <string name="err_denied_text">%1$s did not let you see this page. You may need to sign in.</string>
+    <string name="err_4xx_title">The site refused the request</string>
+    <string name="err_4xx_text">%1$s could not handle this address.</string>
+    <string name="err_5xx_title">The site has a problem</string>
+    <string name="err_5xx_text">%1$s had an error on its side. Try again in a little while.</string>
+    <string name="err_retry">Try again</string>
+    <string name="err_start">Go to the start page</string>
+    <string name="err_details">Details: %1$s</string>
+</resources>

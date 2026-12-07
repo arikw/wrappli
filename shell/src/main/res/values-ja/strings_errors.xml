@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">接続されていません</string>
+    <string name="err_offline_text">スマートフォンがインターネットに接続されていないか、このアプリのネットワーク（VPN など）が通信を通していません。接続が戻るとページは自動的に読み込まれます。</string>
+    <string name="err_dns_title">サイトが見つかりません</string>
+    <string name="err_dns_text">アドレス %1$s が見つかりませんでした。綴りを確認してください。サイトが停止しているか、このアプリのネットワークから届かない可能性もあります。</string>
+    <string name="err_timeout_title">サイトが応答しません</string>
+    <string name="err_timeout_text">%1$s の応答に時間がかかりすぎました。混雑しているか停止している可能性があります。</string>
+    <string name="err_refused_title">サイトが接続を拒否しました</string>
+    <string name="err_refused_text">%1$s は現在接続を受け付けていません。停止しているか、別のネットワークからしか届かない可能性があります。</string>
+    <string name="err_other_title">ページを読み込めませんでした</string>
+    <string name="err_other_text">%1$s のページを読み込む際に問題が発生しました。</string>
+    <string name="err_404_title">ページが見つかりません</string>
+    <string name="err_404_text">%1$s にはこのアドレスのページがありません。移動または削除された可能性があります。</string>
+    <string name="err_denied_title">アクセスできません</string>
+    <string name="err_denied_text">%1$s はこのページの表示を許可しませんでした。ログインが必要かもしれません。</string>
+    <string name="err_4xx_title">サイトがリクエストを拒否しました</string>
+    <string name="err_4xx_text">%1$s はこのアドレスを処理できませんでした。</string>
+    <string name="err_5xx_title">サイトに問題があります</string>
+    <string name="err_5xx_text">%1$s 側でエラーが発生しました。しばらくしてからもう一度お試しください。</string>
+    <string name="err_retry">再試行</string>
+    <string name="err_start">最初のページへ</string>
+    <string name="err_details">詳細: %1$s</string>
+</resources>

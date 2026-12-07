@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Keine Verbindung</string>
+    <string name="err_offline_text">Das Telefon ist nicht mit dem Internet verbunden, oder das Netzwerk dieser App (zum Beispiel ein VPN) lässt sie nicht durch. Die Seite lädt von selbst, sobald die Verbindung zurück ist.</string>
+    <string name="err_dns_title">Website nicht gefunden</string>
+    <string name="err_dns_text">Die Adresse %1$s wurde nicht gefunden. Prüfe die Schreibweise; die Website kann auch ausgefallen oder aus dem Netzwerk dieser App nicht erreichbar sein.</string>
+    <string name="err_timeout_title">Die Website antwortet nicht</string>
+    <string name="err_timeout_text">%1$s hat zu lange nicht geantwortet. Sie ist vielleicht überlastet oder ausgefallen.</string>
+    <string name="err_refused_title">Die Website hat die Verbindung abgelehnt</string>
+    <string name="err_refused_text">%1$s nimmt gerade keine Verbindungen an. Sie ist vielleicht ausgefallen oder nur aus einem anderen Netzwerk erreichbar.</string>
+    <string name="err_other_title">Die Seite konnte nicht geladen werden</string>
+    <string name="err_other_text">Beim Laden einer Seite von %1$s ist etwas schiefgegangen.</string>
+    <string name="err_404_title">Seite nicht gefunden</string>
+    <string name="err_404_text">%1$s hat unter dieser Adresse keine Seite. Sie wurde vielleicht verschoben oder entfernt.</string>
+    <string name="err_denied_title">Kein Zugriff</string>
+    <string name="err_denied_text">%1$s hat dir diese Seite nicht gezeigt. Vielleicht musst du dich anmelden.</string>
+    <string name="err_4xx_title">Die Website hat die Anfrage abgelehnt</string>
+    <string name="err_4xx_text">%1$s konnte mit dieser Adresse nichts anfangen.</string>
+    <string name="err_5xx_title">Die Website hat ein Problem</string>
+    <string name="err_5xx_text">Bei %1$s ist ein Fehler aufgetreten. Versuche es in einer Weile noch einmal.</string>
+    <string name="err_retry">Erneut versuchen</string>
+    <string name="err_start">Zur Startseite</string>
+    <string name="err_details">Details: %1$s</string>
+</resources>

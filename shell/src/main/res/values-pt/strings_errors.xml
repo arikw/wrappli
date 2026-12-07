@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Sem conexão</string>
+    <string name="err_offline_text">O telefone não está conectado à internet, ou a rede deste app (uma VPN, por exemplo) não está deixando passar. A página vai carregar sozinha quando a conexão voltar.</string>
+    <string name="err_dns_title">Site não encontrado</string>
+    <string name="err_dns_text">Não foi possível encontrar o endereço %1$s. Confira a grafia; o site também pode estar fora do ar ou inacessível pela rede deste app.</string>
+    <string name="err_timeout_title">O site não está respondendo</string>
+    <string name="err_timeout_text">%1$s demorou demais para responder. Pode estar sobrecarregado ou fora do ar.</string>
+    <string name="err_refused_title">O site recusou a conexão</string>
+    <string name="err_refused_text">%1$s não está aceitando conexões agora. Pode estar fora do ar, ou acessível só por outra rede.</string>
+    <string name="err_other_title">Não foi possível carregar a página</string>
+    <string name="err_other_text">Algo deu errado ao carregar uma página de %1$s.</string>
+    <string name="err_404_title">Página não encontrada</string>
+    <string name="err_404_text">%1$s não tem nenhuma página neste endereço. Ela pode ter sido movida ou removida.</string>
+    <string name="err_denied_title">Sem acesso</string>
+    <string name="err_denied_text">%1$s não deixou você ver esta página. Talvez seja preciso entrar.</string>
+    <string name="err_4xx_title">O site recusou o pedido</string>
+    <string name="err_4xx_text">%1$s não conseguiu tratar este endereço.</string>
+    <string name="err_5xx_title">O site está com um problema</string>
+    <string name="err_5xx_text">%1$s teve um erro do lado dele. Tente de novo daqui a pouco.</string>
+    <string name="err_retry">Tentar de novo</string>
+    <string name="err_start">Ir para a página inicial</string>
+    <string name="err_details">Detalhes: %1$s</string>
+</resources>

@@ -1,0 +1,174 @@
+package net.wzmn.wrappli.shell
+
+import android.app.Activity
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.Uri
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.webkit.WebView
+
+/**
+ * A plain screen of our own, over the page, when it could not be shown: in place of the engine's
+ * own error page (no connection, a host that is not found, a site that does not answer…), and when
+ * the site answered an error (404, 500…) with an empty page. A site's own error page, with
+ * something on it, is left as it is.
+ *
+ * It says what happened in ordinary words, with the address, Try again, Go to the start page,
+ * Open in browser, and the technical detail in small type. Without a connection it tries again by
+ * itself as soon as Android reports a network.
+ */
+class ErrorScreen(
+    private val activity: Activity,
+    private val box: FrameLayout,
+    private val retry: () -> Unit,
+    private val home: (() -> Unit)?,
+    private val browser: (Uri) -> Unit,
+) {
+    enum class Kind(val title: Int, val text: Int) {
+        OFFLINE(R.string.err_offline_title, R.string.err_offline_text),
+        NOT_FOUND(R.string.err_dns_title, R.string.err_dns_text),
+        TIMEOUT(R.string.err_timeout_title, R.string.err_timeout_text),
+        REFUSED(R.string.err_refused_title, R.string.err_refused_text),
+        OTHER(R.string.err_other_title, R.string.err_other_text),
+        HTTP_404(R.string.err_404_title, R.string.err_404_text),
+        HTTP_DENIED(R.string.err_denied_title, R.string.err_denied_text),
+        HTTP_4XX(R.string.err_4xx_title, R.string.err_4xx_text),
+        HTTP_5XX(R.string.err_5xx_title, R.string.err_5xx_text),
+    }
+
+    private var view: View? = null
+    private var waiting: ConnectivityManager.NetworkCallback? = null
+    /** Whether the load now under way failed (reset on each page start). */
+    private var failed = false
+    private var httpStatus = 0
+
+    val isShown get() = view != null
+
+    fun onPageStarted() { failed = false; httpStatus = 0 }
+
+    /** WebViewClient.onReceivedError for the main frame. */
+    fun onLoadError(url: Uri, description: String?) {
+        val d = description.orEmpty()
+        // Not failures to show: a navigation cancelled or handed elsewhere (a download, another app),
+        // certificate problems (their own dialog), our own blocking.
+        if (IGNORED.any { d.contains(it) }) return
+        failed = true
+        val kind = when {
+            !online() || d.contains("INTERNET_DISCONNECTED") || d.contains("NETWORK_CHANGED") -> Kind.OFFLINE
+            d.contains("NAME_NOT_RESOLVED") || d.contains("NAME_RESOLUTION") || d.contains("ADDRESS_UNREACHABLE") -> Kind.NOT_FOUND
+            d.contains("TIMED_OUT") -> Kind.TIMEOUT
+            d.contains("REFUSED") || d.contains("CONNECTION_RESET") || d.contains("CONNECTION_CLOSED") -> Kind.REFUSED
+            else -> Kind.OTHER
+        }
+        show(kind, url, d.ifEmpty { "error" })
+    }
+
+    /** WebViewClient.onReceivedHttpError for the main frame. */
+    fun onHttpError(status: Int) { if (status >= 400) httpStatus = status }
+
+    /** WebViewClient.onPageFinished: hides the screen after a good load; an empty error page gets it. */
+    fun onPageFinished(web: WebView, url: String?) {
+        if (failed) return
+        val status = httpStatus
+        if (status < 400 || url == null) { hide(); return }
+        web.evaluateJavascript(EMPTY_PAGE) { empty ->
+            if (empty != "true" || web.url != url) { hide(); return@evaluateJavascript }
+            val kind = when (status) {
+                404, 410 -> Kind.HTTP_404
+                401, 403 -> Kind.HTTP_DENIED
+                in 500..599 -> Kind.HTTP_5XX
+                else -> Kind.HTTP_4XX
+            }
+            show(kind, Uri.parse(url), "HTTP $status")
+        }
+    }
+
+    private fun online(): Boolean = runCatching {
+        activity.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
+    }.getOrDefault(true)
+
+    private fun show(kind: Kind, url: Uri, detail: String) {
+        hide()
+        val dark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val bg = if (dark) Color.rgb(18, 18, 18) else Color.WHITE
+        val fg = if (dark) Color.rgb(230, 230, 230) else Color.rgb(32, 33, 36)
+        val muted = if (dark) Color.rgb(160, 160, 160) else Color.rgb(95, 99, 104)
+        fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), activity.resources.displayMetrics).toInt()
+        val host = url.host ?: url.toString()
+        fun text(s: CharSequence, size: Float, color: Int, bold: Boolean = false, top: Int = 0) = TextView(activity).apply {
+            text = s
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(top), 0, 0)
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        }
+        fun button(label: Int, primary: Boolean, action: () -> Unit) = Button(activity).apply {
+            text = activity.getString(label)
+            isAllCaps = false
+            setTextColor(if (primary) Color.WHITE else fg)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(24).toFloat()
+                if (primary) setColor(Color.rgb(26, 115, 232)) else { setColor(Color.TRANSPARENT); setStroke(dp(1), muted) }
+            }
+            setOnClickListener { action() }
+        }
+        val column = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(28), dp(48), dp(28), dp(28))
+            addView(text(activity.getString(kind.title), 22f, fg, bold = true))
+            addView(text(activity.getString(kind.text, host), 16f, fg, top = 12))
+            addView(text(url.toString(), 13f, muted, top = 12).apply { maxLines = 3 })
+            val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) } }
+            addView(button(R.string.err_retry, true) { hide(); retry() }, lp().apply { topMargin = dp(28) })
+            home?.let { h -> addView(button(R.string.err_start, false) { hide(); h() }, lp()) }
+            addView(button(R.string.open_in_browser, false) { browser(url) }, lp())
+            addView(text(activity.getString(R.string.err_details, detail), 12f, muted, top = 24))
+        }
+        val v = ScrollView(activity).apply {
+            setBackgroundColor(bg)
+            isFillViewport = true
+            isClickable = true
+            addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
+        }
+        box.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        view = v
+        if (kind == Kind.OFFLINE) waitForNetwork()
+    }
+
+    /** Back online: the page loads again by itself. */
+    private fun waitForNetwork() {
+        val cm = activity.getSystemService(ConnectivityManager::class.java) ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                activity.runOnUiThread { if (waiting === this && isShown) { hide(); retry() } }
+            }
+        }
+        if (runCatching { cm.registerDefaultNetworkCallback(cb) }.isSuccess) waiting = cb
+    }
+
+    fun hide() {
+        waiting?.let { cb -> runCatching { activity.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
+        waiting = null
+        view?.let { box.removeView(it) }
+        view = null
+    }
+
+    private companion object {
+        val IGNORED = listOf("ERR_ABORTED", "ERR_CERT", "ERR_SSL", "ERR_BAD_SSL", "ERR_UNKNOWN_URL_SCHEME", "ERR_BLOCKED_BY", "ERR_CLEARTEXT_NOT_PERMITTED", "ERR_FAILED")
+        /** True when the page shows nothing at all (the site answered an error with an empty body). */
+        const val EMPTY_PAGE = "(function(){var b=document.body;if(!b)return true;" +
+            "return b.innerText.trim().length<3&&!document.querySelector('img,video,canvas,svg,iframe,object,embed')})()"
+    }
+}

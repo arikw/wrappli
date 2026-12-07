@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli 將使用%1$s。應用程式可以維持不變，也可以全部改為%1$s（會取代每個應用程式自己的選擇）。</string>
     <string name="lang_scope_all">所有應用程式也改</string>
     <string name="lang_scope_wrappli">僅 Wrappli</string>
+    <string name="err_note_45">無法載入的頁面會顯示清楚的說明（沒有網路連線、找不到網站、找不到頁面…）和「重試」，而不是引擎的錯誤頁；沒有網路時，網路恢復後會自動重新載入。</string>
 </resources>

@@ -8,4 +8,5 @@
     <string name="lang_scope_text">O Wrappli ficará em %1$s. Os apps podem ficar como estão ou passar todos para %1$s (a escolha de cada app é substituída).</string>
     <string name="lang_scope_all">Todos os apps também</string>
     <string name="lang_scope_wrappli">Só o Wrappli</string>
+    <string name="err_note_45">Uma página que não carrega mostra uma explicação clara (sem conexão, site não encontrado, página não encontrada…) com Tentar de novo, em vez da página de erro do motor; sem conexão, ela carrega sozinha quando a rede volta.</string>
 </resources>

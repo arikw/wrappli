@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli sẽ dùng %1$s. Các ứng dụng có thể giữ nguyên, hoặc tất cả chuyển sang %1$s (lựa chọn riêng của từng ứng dụng sẽ bị thay thế).</string>
     <string name="lang_scope_all">Cả tất cả ứng dụng</string>
     <string name="lang_scope_wrappli">Chỉ Wrappli</string>
+    <string name="err_note_45">Trang không tải được giờ hiển thị lời giải thích rõ ràng (không có kết nối, không tìm thấy trang web, không tìm thấy trang…) cùng nút Thử lại, thay cho trang lỗi của trình duyệt; khi mất kết nối, trang tự tải lại khi có mạng.</string>
 </resources>

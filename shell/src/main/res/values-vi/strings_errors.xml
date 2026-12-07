@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Không có kết nối</string>
+    <string name="err_offline_text">Điện thoại không kết nối Internet, hoặc mạng của ứng dụng này (ví dụ VPN) không cho đi qua. Trang sẽ tự tải khi có kết nối trở lại.</string>
+    <string name="err_dns_title">Không tìm thấy trang web</string>
+    <string name="err_dns_text">Không tìm thấy địa chỉ %1$s. Hãy kiểm tra chính tả; trang web cũng có thể đang ngừng hoạt động hoặc không truy cập được từ mạng của ứng dụng này.</string>
+    <string name="err_timeout_title">Trang web không phản hồi</string>
+    <string name="err_timeout_text">%1$s phản hồi quá lâu. Có thể nó đang quá tải hoặc ngừng hoạt động.</string>
+    <string name="err_refused_title">Trang web từ chối kết nối</string>
+    <string name="err_refused_text">%1$s hiện không nhận kết nối. Có thể nó đang ngừng hoạt động, hoặc chỉ truy cập được từ mạng khác.</string>
+    <string name="err_other_title">Không tải được trang</string>
+    <string name="err_other_text">Đã xảy ra lỗi khi tải một trang của %1$s.</string>
+    <string name="err_404_title">Không tìm thấy trang</string>
+    <string name="err_404_text">%1$s không có trang nào ở địa chỉ này. Có thể trang đã được chuyển hoặc xóa.</string>
+    <string name="err_denied_title">Không có quyền truy cập</string>
+    <string name="err_denied_text">%1$s không cho bạn xem trang này. Có thể bạn cần đăng nhập.</string>
+    <string name="err_4xx_title">Trang web từ chối yêu cầu</string>
+    <string name="err_4xx_text">%1$s không xử lý được địa chỉ này.</string>
+    <string name="err_5xx_title">Trang web đang gặp sự cố</string>
+    <string name="err_5xx_text">%1$s gặp lỗi ở phía họ. Hãy thử lại sau ít phút.</string>
+    <string name="err_retry">Thử lại</string>
+    <string name="err_start">Đến trang bắt đầu</string>
+    <string name="err_details">Chi tiết: %1$s</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Geen verbinding</string>
+    <string name="err_offline_text">De telefoon is niet met internet verbonden, of het netwerk van deze app (bijvoorbeeld een VPN) laat haar niet door. De pagina laadt vanzelf zodra de verbinding terug is.</string>
+    <string name="err_dns_title">Website niet gevonden</string>
+    <string name="err_dns_text">Het adres %1$s is niet gevonden. Controleer de spelling; de website kan ook uit de lucht zijn of niet bereikbaar vanaf het netwerk van deze app.</string>
+    <string name="err_timeout_title">De website antwoordt niet</string>
+    <string name="err_timeout_text">%1$s deed te lang over een antwoord. De website is misschien overbelast of uit de lucht.</string>
+    <string name="err_refused_title">De website weigerde de verbinding</string>
+    <string name="err_refused_text">%1$s neemt nu geen verbindingen aan. De website is misschien uit de lucht, of alleen bereikbaar vanaf een ander netwerk.</string>
+    <string name="err_other_title">De pagina kon niet laden</string>
+    <string name="err_other_text">Er ging iets mis bij het laden van een pagina van %1$s.</string>
+    <string name="err_404_title">Pagina niet gevonden</string>
+    <string name="err_404_text">%1$s heeft geen pagina op dit adres. Die is misschien verplaatst of verwijderd.</string>
+    <string name="err_denied_title">Geen toegang</string>
+    <string name="err_denied_text">%1$s liet je deze pagina niet zien. Misschien moet je inloggen.</string>
+    <string name="err_4xx_title">De website weigerde het verzoek</string>
+    <string name="err_4xx_text">%1$s kon dit adres niet verwerken.</string>
+    <string name="err_5xx_title">De website heeft een probleem</string>
+    <string name="err_5xx_text">Bij %1$s ging aan hun kant iets mis. Probeer het over een tijdje opnieuw.</string>
+    <string name="err_retry">Opnieuw proberen</string>
+    <string name="err_start">Naar de startpagina</string>
+    <string name="err_details">Details: %1$s</string>
+</resources>

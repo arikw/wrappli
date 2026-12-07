@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli will be in %1$s. The apps can stay as they are, or all switch to %1$s (each app\'s own choice is replaced).</string>
     <string name="lang_scope_all">All the apps too</string>
     <string name="lang_scope_wrappli">Only Wrappli</string>
+    <string name="err_note_45">A page that cannot load shows a clear explanation (no connection, site not found, page not found…) with Try again, instead of the engine\'s error page; without a connection it loads again by itself when the network is back.</string>
 </resources>

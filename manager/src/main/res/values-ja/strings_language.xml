@@ -8,4 +8,5 @@
     <string name="lang_scope_text">Wrappli は %1$s になります。アプリはそのままにするか、すべて %1$s に切り替えられます（各アプリの設定は置き換えられます）。</string>
     <string name="lang_scope_all">すべてのアプリも</string>
     <string name="lang_scope_wrappli">Wrappli のみ</string>
+    <string name="err_note_45">読み込めないページには、エンジンのエラーページの代わりに分かりやすい説明（接続されていません、サイトが見つかりません、ページが見つかりません…）と「再試行」が表示されます。接続がない場合は、ネットワークが戻ると自動的に再読み込みします。</string>
 </resources>

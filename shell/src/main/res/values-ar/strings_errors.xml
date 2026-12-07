@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">لا يوجد اتصال</string>
+    <string name="err_offline_text">الهاتف غير متصل بالإنترنت، أو أن شبكة هذا التطبيق (VPN مثلًا) لا تسمح بالمرور. ستُحمَّل الصفحة تلقائيًا عند عودة الاتصال.</string>
+    <string name="err_dns_title">الموقع غير موجود</string>
+    <string name="err_dns_text">تعذّر العثور على العنوان %1$s. تحقّق من الكتابة؛ وقد يكون الموقع متوقفًا أو غير قابل للوصول من شبكة هذا التطبيق.</string>
+    <string name="err_timeout_title">الموقع لا يستجيب</string>
+    <string name="err_timeout_text">استغرق %1$s وقتًا طويلًا للرد. قد يكون مشغولًا أو متوقفًا.</string>
+    <string name="err_refused_title">رفض الموقع الاتصال</string>
+    <string name="err_refused_text">%1$s لا يقبل الاتصالات حاليًا. قد يكون متوقفًا، أو متاحًا فقط من شبكة أخرى.</string>
+    <string name="err_other_title">تعذّر تحميل الصفحة</string>
+    <string name="err_other_text">حدث خطأ أثناء تحميل صفحة من %1$s.</string>
+    <string name="err_404_title">الصفحة غير موجودة</string>
+    <string name="err_404_text">لا توجد صفحة في %1$s بهذا العنوان. ربما نُقلت أو حُذفت.</string>
+    <string name="err_denied_title">لا يوجد وصول</string>
+    <string name="err_denied_text">لم يسمح لك %1$s برؤية هذه الصفحة. قد تحتاج إلى تسجيل الدخول.</string>
+    <string name="err_4xx_title">رفض الموقع الطلب</string>
+    <string name="err_4xx_text">لم يتمكن %1$s من التعامل مع هذا العنوان.</string>
+    <string name="err_5xx_title">في الموقع مشكلة</string>
+    <string name="err_5xx_text">حدث خطأ من جهة %1$s. حاول مرة أخرى بعد قليل.</string>
+    <string name="err_retry">إعادة المحاولة</string>
+    <string name="err_start">إلى صفحة البداية</string>
+    <string name="err_details">التفاصيل: %1$s</string>
+</resources>

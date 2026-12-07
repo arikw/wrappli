@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">연결 없음</string>
+    <string name="err_offline_text">휴대전화가 인터넷에 연결되어 있지 않거나, 이 앱의 네트워크(예: VPN)가 통과시키지 않습니다. 연결이 돌아오면 페이지가 자동으로 로드됩니다.</string>
+    <string name="err_dns_title">사이트를 찾을 수 없음</string>
+    <string name="err_dns_text">주소 %1$s을(를) 찾을 수 없습니다. 철자를 확인하세요. 사이트가 다운되었거나 이 앱의 네트워크에서 접근할 수 없을 수도 있습니다.</string>
+    <string name="err_timeout_title">사이트가 응답하지 않음</string>
+    <string name="err_timeout_text">%1$s의 응답이 너무 오래 걸렸습니다. 사용량이 많거나 다운되었을 수 있습니다.</string>
+    <string name="err_refused_title">사이트가 연결을 거부함</string>
+    <string name="err_refused_text">%1$s이(가) 지금 연결을 받지 않습니다. 다운되었거나 다른 네트워크에서만 접근할 수 있을 수 있습니다.</string>
+    <string name="err_other_title">페이지를 로드할 수 없음</string>
+    <string name="err_other_text">%1$s의 페이지를 로드하는 중 문제가 발생했습니다.</string>
+    <string name="err_404_title">페이지를 찾을 수 없음</string>
+    <string name="err_404_text">%1$s에는 이 주소의 페이지가 없습니다. 이동되었거나 삭제되었을 수 있습니다.</string>
+    <string name="err_denied_title">접근 권한 없음</string>
+    <string name="err_denied_text">%1$s이(가) 이 페이지를 보여주지 않았습니다. 로그인이 필요할 수 있습니다.</string>
+    <string name="err_4xx_title">사이트가 요청을 거부함</string>
+    <string name="err_4xx_text">%1$s이(가) 이 주소를 처리할 수 없었습니다.</string>
+    <string name="err_5xx_title">사이트에 문제가 있음</string>
+    <string name="err_5xx_text">%1$s 쪽에서 오류가 발생했습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="err_retry">다시 시도</string>
+    <string name="err_start">시작 페이지로</string>
+    <string name="err_details">세부정보: %1$s</string>
+</resources>

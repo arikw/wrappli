@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">कोई कनेक्शन नहीं</string>
+    <string name="err_offline_text">फ़ोन इंटरनेट से नहीं जुड़ा है, या इस ऐप का नेटवर्क (जैसे VPN) उसे जाने नहीं दे रहा। कनेक्शन लौटते ही पेज अपने-आप लोड हो जाएगा।</string>
+    <string name="err_dns_title">साइट नहीं मिली</string>
+    <string name="err_dns_text">पता %1$s नहीं मिला। वर्तनी जाँचें; हो सकता है साइट बंद हो, या इस ऐप के नेटवर्क से उस तक न पहुँचा जा सके।</string>
+    <string name="err_timeout_title">साइट जवाब नहीं दे रही</string>
+    <string name="err_timeout_text">%1$s ने जवाब देने में बहुत देर लगाई। हो सकता है वह व्यस्त या बंद हो।</string>
+    <string name="err_refused_title">साइट ने कनेक्शन मना कर दिया</string>
+    <string name="err_refused_text">%1$s अभी कनेक्शन नहीं ले रही। हो सकता है वह बंद हो, या सिर्फ़ किसी दूसरे नेटवर्क से पहुँची जा सके।</string>
+    <string name="err_other_title">पेज लोड नहीं हो सका</string>
+    <string name="err_other_text">%1$s का पेज लोड करते समय कुछ गड़बड़ हो गई।</string>
+    <string name="err_404_title">पेज नहीं मिला</string>
+    <string name="err_404_text">%1$s पर इस पते पर कोई पेज नहीं है। हो सकता है उसे हटा दिया गया हो या कहीं और ले जाया गया हो।</string>
+    <string name="err_denied_title">पहुँच नहीं</string>
+    <string name="err_denied_text">%1$s ने आपको यह पेज नहीं देखने दिया। शायद साइन इन करना होगा।</string>
+    <string name="err_4xx_title">साइट ने अनुरोध मना कर दिया</string>
+    <string name="err_4xx_text">%1$s इस पते को संभाल नहीं सकी।</string>
+    <string name="err_5xx_title">साइट में समस्या है</string>
+    <string name="err_5xx_text">%1$s की ओर से कोई गड़बड़ी हुई। थोड़ी देर बाद फिर कोशिश करें।</string>
+    <string name="err_retry">फिर कोशिश करें</string>
+    <string name="err_start">शुरुआती पेज पर जाएँ</string>
+    <string name="err_details">विवरण: %1$s</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_offline_title">Pas de connexion</string>
+    <string name="err_offline_text">Le téléphone n\'est pas connecté à Internet, ou le réseau de cette application (un VPN, par exemple) ne la laisse pas passer. La page se chargera d\'elle-même quand la connexion reviendra.</string>
+    <string name="err_dns_title">Site introuvable</string>
+    <string name="err_dns_text">L\'adresse %1$s est introuvable. Vérifiez l\'orthographe ; le site est peut-être aussi hors service, ou inaccessible depuis le réseau de cette application.</string>
+    <string name="err_timeout_title">Le site ne répond pas</string>
+    <string name="err_timeout_text">%1$s a mis trop de temps à répondre. Il est peut-être surchargé ou hors service.</string>
+    <string name="err_refused_title">Le site a refusé la connexion</string>
+    <string name="err_refused_text">%1$s n\'accepte pas de connexion pour le moment. Il est peut-être hors service, ou accessible seulement depuis un autre réseau.</string>
+    <string name="err_other_title">La page n\'a pas pu se charger</string>
+    <string name="err_other_text">Un problème est survenu en chargeant une page de %1$s.</string>
+    <string name="err_404_title">Page introuvable</string>
+    <string name="err_404_text">%1$s n\'a pas de page à cette adresse. Elle a peut-être été déplacée ou supprimée.</string>
+    <string name="err_denied_title">Accès refusé</string>
+    <string name="err_denied_text">%1$s ne vous a pas laissé voir cette page. Il faut peut-être vous connecter.</string>
+    <string name="err_4xx_title">Le site a refusé la demande</string>
+    <string name="err_4xx_text">%1$s n\'a pas pu traiter cette adresse.</string>
+    <string name="err_5xx_title">Le site a un problème</string>
+    <string name="err_5xx_text">%1$s a rencontré une erreur de son côté. Réessayez dans un moment.</string>
+    <string name="err_retry">Réessayer</string>
+    <string name="err_start">Aller à la page d\'accueil</string>
+    <string name="err_details">Détails : %1$s</string>
+</resources>
