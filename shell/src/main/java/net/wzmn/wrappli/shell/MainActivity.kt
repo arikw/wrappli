@@ -188,7 +188,8 @@ open class MainActivity : Activity() {
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
         errors = ErrorScreen(this, pageBox, retry = { web.reload() },
-            home = { web.loadUrl(config.startUrl.toString()) }, browser = ::openExternally)
+            home = { web.loadUrl(config.startUrl.toString()) }, browser = ::openExternally,
+            titleChanged = { header?.setPageTitle(it) })
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
             val rows = listOfNotNull(PageMenu.UPDATE.takeIf { updates.current != null }) + PageMenu.ITEMS + (if (toggles.isEmpty()) emptyList() else listOf(null)) + toggles.map { it.item }
@@ -460,7 +461,7 @@ open class MainActivity : Activity() {
         applySettings(web)
         web.webViewClient = ShellClient()
         web.webChromeClient = object : WebChromeClient() {
-            override fun onReceivedTitle(view: WebView, title: String?) { header?.setPageTitle(title) }
+            override fun onReceivedTitle(view: WebView, title: String?) { header?.setPageTitle(errors.title ?: title) }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 loading.progress = newProgress
@@ -767,7 +768,7 @@ open class MainActivity : Activity() {
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
-            if (request.isForMainFrame) errors.onHttpError(response.statusCode)
+            if (request.isForMainFrame) errors.onHttpError(request.url, response.statusCode)
         }
 
         override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) =
@@ -775,7 +776,7 @@ open class MainActivity : Activity() {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             pageHost = url?.let { Uri.parse(it).host }
-            errors.onPageStarted()
+            errors.onPageStarted(url)
             if (findOpen) find.onNavigated(view)
         }
 

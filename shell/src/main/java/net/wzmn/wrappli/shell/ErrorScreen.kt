@@ -34,6 +34,8 @@ class ErrorScreen(
     private val retry: () -> Unit,
     private val home: (() -> Unit)?,
     private val browser: (Uri) -> Unit,
+    /** The header's page title follows the screen (not the engine's error page title). */
+    private val titleChanged: (String?) -> Unit = {},
 ) {
     enum class Kind(val title: Int, val text: Int) {
         OFFLINE(R.string.err_offline_title, R.string.err_offline_text),
@@ -49,13 +51,33 @@ class ErrorScreen(
 
     private var view: View? = null
     private var waiting: ConnectivityManager.NetworkCallback? = null
-    /** Whether the load now under way failed (reset on each page start). */
-    private var failed = false
+    /**
+     * The address whose load failed, and the error status a site answered for an address. Kept by
+     * address, not reset blindly on each page start: WebView may report the error before it starts
+     * its own error page for the same address.
+     */
+    private var failedUrl: String? = null
+    private var httpUrl: String? = null
     private var httpStatus = 0
 
     val isShown get() = view != null
 
-    fun onPageStarted() { failed = false; httpStatus = 0 }
+    /** While shown: what the header shows as the page's title. */
+    var title: String? = null
+        private set
+
+    /** A new address starts loading: what was recorded for another one is forgotten. */
+    fun onPageStarted(url: String?) {
+        if (url != failedUrl) failedUrl = null
+        if (url != httpUrl) { httpUrl = null; httpStatus = 0 }
+    }
+
+    private fun httpKind(status: Int) = when (status) {
+        404, 410 -> Kind.HTTP_404
+        401, 403 -> Kind.HTTP_DENIED
+        in 500..599 -> Kind.HTTP_5XX
+        else -> Kind.HTTP_4XX
+    }
 
     /** WebViewClient.onReceivedError for the main frame. */
     fun onLoadError(url: Uri, description: String?) {
@@ -63,7 +85,13 @@ class ErrorScreen(
         // Not failures to show: a navigation cancelled or handed elsewhere (a download, another app),
         // certificate problems (their own dialog), our own blocking.
         if (IGNORED.any { d.contains(it) }) return
-        failed = true
+        failedUrl = url.toString()
+        // The site answered an error with an empty page (WebView then shows its own error page).
+        if (d.contains("HTTP_RESPONSE_CODE_FAILURE")) {
+            val status = if (httpUrl == url.toString()) httpStatus else 0
+            show(if (status > 0) httpKind(status) else Kind.HTTP_4XX, url, if (status > 0) "HTTP $status" else d)
+            return
+        }
         val kind = when {
             !online() || d.contains("INTERNET_DISCONNECTED") || d.contains("NETWORK_CHANGED") -> Kind.OFFLINE
             d.contains("NAME_NOT_RESOLVED") || d.contains("NAME_RESOLUTION") || d.contains("ADDRESS_UNREACHABLE") -> Kind.NOT_FOUND
@@ -75,22 +103,22 @@ class ErrorScreen(
     }
 
     /** WebViewClient.onReceivedHttpError for the main frame. */
-    fun onHttpError(status: Int) { if (status >= 400) httpStatus = status }
+    fun onHttpError(url: Uri, status: Int) {
+        if (status < 400) return
+        httpUrl = url.toString()
+        httpStatus = status
+        // Reported after the failure: the screen already shown gets the right words.
+        if (isShown && failedUrl == httpUrl) show(httpKind(status), url, "HTTP $status")
+    }
 
     /** WebViewClient.onPageFinished: hides the screen after a good load; an empty error page gets it. */
     fun onPageFinished(web: WebView, url: String?) {
-        if (failed) return
-        val status = httpStatus
+        if (url != null && url == failedUrl) return
+        val status = if (url != null && url == httpUrl) httpStatus else 0
         if (status < 400 || url == null) { hide(); return }
         web.evaluateJavascript(EMPTY_PAGE) { empty ->
             if (empty != "true" || web.url != url) { hide(); return@evaluateJavascript }
-            val kind = when (status) {
-                404, 410 -> Kind.HTTP_404
-                401, 403 -> Kind.HTTP_DENIED
-                in 500..599 -> Kind.HTTP_5XX
-                else -> Kind.HTTP_4XX
-            }
-            show(kind, Uri.parse(url), "HTTP $status")
+            show(httpKind(status), Uri.parse(url), "HTTP $status")
         }
     }
 
@@ -144,6 +172,8 @@ class ErrorScreen(
         }
         box.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         view = v
+        title = activity.getString(kind.title)
+        titleChanged(title)
         if (kind == Kind.OFFLINE) waitForNetwork()
     }
 
@@ -163,6 +193,7 @@ class ErrorScreen(
         waiting = null
         view?.let { box.removeView(it) }
         view = null
+        title = null
     }
 
     private companion object {
