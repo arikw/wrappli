@@ -1659,9 +1659,11 @@ private fun LanguageDialog(hasApps: Boolean, forAll: (String) -> Unit, onDismiss
 /** A language: "" (like the phone) or one of [LanguageSetting.TAGS]; [onChoose] only on a change. */
 @Composable
 private fun LanguageDialog(now: String, onChoose: (String) -> Unit, onDismiss: () -> Unit) {
+    // onChoose first: Wrappli's own list then asks "only Wrappli or every app", which onDismiss
+    // would otherwise close before it opens.
     fun choose(tag: String) {
-        onDismiss()
         if (tag != now) onChoose(tag)
+        onDismiss()
     }
     AlertDialog(
         onDismissRequest = onDismiss,
