@@ -1065,12 +1065,23 @@ private fun SettingsGroup(
             Gated(g, "appLock", stringResource(R.string.lock_switch)) {
                 val ctx = LocalContext.current
                 val secure = remember { ctx.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true }
+                // Weakening the lock of an app whose lock is on (saved) needs the phone's own
+                // unlock first, once per visit of this screen (ConfirmIdentity).
+                var confirmed by remember { mutableStateOf(false) }
+                val askTitle = stringResource(R.string.lock_confirm_title)
+                val askText = stringResource(R.string.lock_confirm_desc)
+                fun weakenLock(weaker: Boolean, apply: () -> Unit) {
+                    val locked = (s as? EditState)?.record?.appLock == true
+                    val activity = ctx as? android.app.Activity
+                    if (!weaker || !locked || confirmed || activity == null) { apply(); return }
+                    ConfirmIdentity.ask(activity, askTitle, askText) { confirmed = true; apply() }
+                }
                 SwitchRow(
                     stringResource(R.string.lock_switch),
                     stringResource(if (secure) R.string.lock_switch_desc else R.string.lock_no_screen_lock),
                     s.appLock,
-                ) { s.appLock = it; changed("appLock") }
-                if (s.appLock) AppLockAfterChoice(s.appLockAfter) { s.appLockAfter = it; changed("appLockAfter") }
+                ) { on -> weakenLock(!on) { s.appLock = on; changed("appLock") } }
+                if (s.appLock) AppLockAfterChoice(s.appLockAfter) { v -> weakenLock(v > s.appLockAfter) { s.appLockAfter = v; changed("appLockAfter") } }
             }
             SectionLabel(stringResource(R.string.main_connections))
             PlainHttpChoice(s.plainHttp) { v -> if (onPlainHttp != null) onPlainHttp(v) else { s.plainHttp = v; changed("plainHttp") } }
