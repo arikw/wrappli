@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Userscripts</string>
+    <string name="us_intro">Skripte, die in den Seiten dieser App laufen und ändern, wie die Website aussieht oder funktioniert. Jede App hat ihre eigenen.</string>
+    <string name="us_none">Noch keine Skripte.</string>
+    <string name="us_add_link">Über einen Link hinzufügen</string>
+    <string name="us_add_file">Aus einer Datei hinzufügen</string>
+    <string name="us_tip">Teile auf Greasy Fork oder einer ähnlichen Website die Seite des Skripts (oder seinen Installieren-Link) mit Wrappli.</string>
+    <string name="us_link_title">Adresse des Skripts</string>
+    <string name="us_add">Hinzufügen</string>
+    <string name="us_offer_title">Userscript hinzufügen</string>
+    <string name="us_loading">Skript wird gelesen…</string>
+    <string name="us_error_not_script">Das ist kein Userscript (es hat keinen ==UserScript==-Kopf).</string>
+    <string name="us_error_fetch">Das Skript konnte nicht geladen werden: %1$s</string>
+    <string name="us_error_file">Die Datei konnte nicht gelesen werden.</string>
+    <string name="us_error_too_big">Das Skript ist zu groß.</string>
+    <string name="us_error_https">Nur https-Adressen sind möglich.</string>
+    <string name="us_error_not_same">Die Adresse liefert jetzt ein anderes Skript.</string>
+    <string name="us_runs_on">Läuft auf: %1$s</string>
+    <string name="us_runs_everywhere">Läuft auf jeder Seite der App.</string>
+    <string name="us_requires">Lädt auch die %1$d Bibliotheken, die es braucht.</string>
+    <string name="us_warning">Das Skript kann alles auf diesen Seiten sehen und ändern, auch was du eingibst und deine Anmeldungen. Füge nur Skripte hinzu, denen du vertraust.</string>
+    <string name="us_choose_app">Zu welcher App hinzufügen?</string>
+    <string name="us_matches">Für diese Website gemacht</string>
+    <string name="us_replaces">Ersetzt Version %1$s</string>
+    <string name="us_added">Zu %1$s hinzugefügt. Es läuft ab dem nächsten Laden der Seite.</string>
+    <string name="us_no_apps">Es gibt noch keine Apps. Erstelle zuerst die App der Website.</string>
+    <string name="us_version">Version %1$s</string>
+    <string name="us_by">Von %1$s</string>
+    <string name="us_from_link">Hinzugefügt von %1$s</string>
+    <string name="us_from_file">Aus einer Datei hinzugefügt</string>
+    <string name="us_check_update">Nach Update suchen</string>
+    <string name="us_up_to_date">Das ist die neueste Version.</string>
+    <string name="us_updated">Auf Version %1$s aktualisiert.</string>
+    <string name="us_show_code">Code anzeigen</string>
+    <string name="us_hide_code">Code ausblenden</string>
+    <string name="us_remove">Entfernen</string>
+    <string name="us_remove_title">Dieses Skript entfernen?</string>
+    <string name="us_remove_text">Was es in der App gespeichert hat, wird auch gelöscht.</string>
+    <string name="us_on">An</string>
+    <string name="us_xhr">Dieses Skript will andere Websites erreichen. In Wrappli klappt das nur, wo diese Websites es erlauben, daher funktionieren Teile davon vielleicht nicht.</string>
+    <string name="us_summary">%1$d von %2$d an</string>
+    <string name="us_summary_none">Keine</string>
+    <string name="us_note_46">Userscripts: Skripte von Greasy Fork oder aus einer Datei zu einer App hinzufügen, in ihren Einstellungen → Userscripts.</string>
+</resources>

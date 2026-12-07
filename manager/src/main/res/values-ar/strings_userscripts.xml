@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">سكربتات المستخدم</string>
+    <string name="us_intro">سكربتات تعمل في صفحات هذا التطبيق لتغيير شكل الموقع أو طريقة عمله. لكل تطبيق سكربتاته الخاصة.</string>
+    <string name="us_none">لا توجد سكربتات بعد.</string>
+    <string name="us_add_link">إضافة من رابط</string>
+    <string name="us_add_file">إضافة من ملف</string>
+    <string name="us_tip">في Greasy Fork أو موقع مشابه، شارك صفحة السكربت (أو رابط التثبيت) مع Wrappli.</string>
+    <string name="us_link_title">عنوان السكربت</string>
+    <string name="us_add">إضافة</string>
+    <string name="us_offer_title">إضافة سكربت مستخدم</string>
+    <string name="us_loading">جارٍ قراءة السكربت…</string>
+    <string name="us_error_not_script">هذا ليس سكربت مستخدم (لا يحتوي على ترويسة ==UserScript==).</string>
+    <string name="us_error_fetch">تعذّر تنزيل السكربت: %1$s</string>
+    <string name="us_error_file">تعذّرت قراءة الملف.</string>
+    <string name="us_error_too_big">السكربت كبير جدًا.</string>
+    <string name="us_error_https">يمكن استخدام عناوين https فقط.</string>
+    <string name="us_error_not_same">العنوان يعطي الآن سكربتًا مختلفًا.</string>
+    <string name="us_runs_on">يعمل على: %1$s</string>
+    <string name="us_runs_everywhere">يعمل في كل صفحات التطبيق.</string>
+    <string name="us_requires">ينزّل أيضًا %1$d مكتبات يحتاجها.</string>
+    <string name="us_warning">يستطيع السكربت رؤية كل شيء في هذه الصفحات وتغييره، بما في ذلك ما تكتبه وتسجيلات دخولك. أضف فقط سكربتات تثق بها.</string>
+    <string name="us_choose_app">إلى أي تطبيق تريد الإضافة؟</string>
+    <string name="us_matches">مصمم لهذا الموقع</string>
+    <string name="us_replaces">يحل محل الإصدار %1$s</string>
+    <string name="us_added">أضيف إلى %1$s. سيعمل من التحميل التالي للصفحة.</string>
+    <string name="us_no_apps">لا توجد تطبيقات بعد. أنشئ تطبيق الموقع أولًا.</string>
+    <string name="us_version">الإصدار %1$s</string>
+    <string name="us_by">بواسطة %1$s</string>
+    <string name="us_from_link">أضيف من %1$s</string>
+    <string name="us_from_file">أضيف من ملف</string>
+    <string name="us_check_update">البحث عن تحديث</string>
+    <string name="us_up_to_date">هذا أحدث إصدار.</string>
+    <string name="us_updated">تم التحديث إلى الإصدار %1$s.</string>
+    <string name="us_show_code">عرض الشيفرة</string>
+    <string name="us_hide_code">إخفاء الشيفرة</string>
+    <string name="us_remove">إزالة</string>
+    <string name="us_remove_title">إزالة هذا السكربت؟</string>
+    <string name="us_remove_text">ستُحذف أيضًا البيانات التي حفظها في التطبيق.</string>
+    <string name="us_on">مفعّل</string>
+    <string name="us_xhr">يطلب هذا السكربت الوصول إلى مواقع أخرى. في Wrappli يعمل ذلك فقط حيث تسمح تلك المواقع، لذلك قد لا تعمل أجزاء منه.</string>
+    <string name="us_summary">%1$d من %2$d مفعّلة</string>
+    <string name="us_summary_none">لا شيء</string>
+    <string name="us_note_46">سكربتات المستخدم: أضف سكربتات من Greasy Fork أو من ملف إلى تطبيق، من إعداداته ← سكربتات المستخدم.</string>
+</resources>

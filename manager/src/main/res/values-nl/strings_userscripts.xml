@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Gebruikersscripts</string>
+    <string name="us_intro">Scripts die in de pagina\'s van deze app draaien om te veranderen hoe de site eruitziet of werkt. Elke app heeft zijn eigen scripts.</string>
+    <string name="us_none">Nog geen scripts.</string>
+    <string name="us_add_link">Toevoegen via een link</string>
+    <string name="us_add_file">Toevoegen uit een bestand</string>
+    <string name="us_tip">Deel op Greasy Fork of een vergelijkbare site de pagina van het script (of de Installeren-link) met Wrappli.</string>
+    <string name="us_link_title">Adres van het script</string>
+    <string name="us_add">Toevoegen</string>
+    <string name="us_offer_title">Gebruikersscript toevoegen</string>
+    <string name="us_loading">Script wordt gelezen…</string>
+    <string name="us_error_not_script">Dit is geen gebruikersscript (het heeft geen ==UserScript==-kop).</string>
+    <string name="us_error_fetch">Kan het script niet downloaden: %1$s</string>
+    <string name="us_error_file">Kan het bestand niet lezen.</string>
+    <string name="us_error_too_big">Het script is te groot.</string>
+    <string name="us_error_https">Alleen https-adressen zijn mogelijk.</string>
+    <string name="us_error_not_same">Dit adres geeft nu een ander script.</string>
+    <string name="us_runs_on">Draait op: %1$s</string>
+    <string name="us_runs_everywhere">Draait op elke pagina van de app.</string>
+    <string name="us_requires">Downloadt ook de %1$d bibliotheken die het nodig heeft.</string>
+    <string name="us_warning">Het script kan alles op deze pagina\'s zien en veranderen, ook wat je typt en je aanmeldingen. Voeg alleen scripts toe die je vertrouwt.</string>
+    <string name="us_choose_app">Aan welke app toevoegen?</string>
+    <string name="us_matches">Gemaakt voor deze site</string>
+    <string name="us_replaces">Vervangt versie %1$s</string>
+    <string name="us_added">Toegevoegd aan %1$s. Het draait vanaf de volgende keer dat de pagina laadt.</string>
+    <string name="us_no_apps">Er zijn nog geen apps. Maak eerst de app van de site.</string>
+    <string name="us_version">Versie %1$s</string>
+    <string name="us_by">Door %1$s</string>
+    <string name="us_from_link">Toegevoegd via %1$s</string>
+    <string name="us_from_file">Toegevoegd uit een bestand</string>
+    <string name="us_check_update">Zoeken naar update</string>
+    <string name="us_up_to_date">Dit is de nieuwste versie.</string>
+    <string name="us_updated">Bijgewerkt naar versie %1$s.</string>
+    <string name="us_show_code">Code tonen</string>
+    <string name="us_hide_code">Code verbergen</string>
+    <string name="us_remove">Verwijderen</string>
+    <string name="us_remove_title">Dit script verwijderen?</string>
+    <string name="us_remove_text">Wat het in de app heeft opgeslagen, wordt ook verwijderd.</string>
+    <string name="us_on">Aan</string>
+    <string name="us_xhr">Dit script wil andere sites bereiken. In Wrappli werkt dat alleen waar die sites het toestaan, dus delen ervan werken misschien niet.</string>
+    <string name="us_summary">%1$d van %2$d aan</string>
+    <string name="us_summary_none">Geen</string>
+    <string name="us_note_46">Gebruikersscripts: voeg scripts van Greasy Fork of uit een bestand toe aan een app, in de instellingen ervan → Gebruikersscripts.</string>
+</resources>

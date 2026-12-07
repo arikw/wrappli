@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Tập lệnh người dùng</string>
+    <string name="us_intro">Các tập lệnh chạy trong trang của ứng dụng này để thay đổi giao diện hoặc cách trang web hoạt động. Mỗi ứng dụng có tập lệnh riêng.</string>
+    <string name="us_none">Chưa có tập lệnh nào.</string>
+    <string name="us_add_link">Thêm từ liên kết</string>
+    <string name="us_add_file">Thêm từ tệp</string>
+    <string name="us_tip">Trên Greasy Fork hoặc trang tương tự, hãy chia sẻ trang của tập lệnh (hoặc liên kết Install) với Wrappli.</string>
+    <string name="us_link_title">Địa chỉ tập lệnh</string>
+    <string name="us_add">Thêm</string>
+    <string name="us_offer_title">Thêm tập lệnh người dùng</string>
+    <string name="us_loading">Đang đọc tập lệnh…</string>
+    <string name="us_error_not_script">Đây không phải tập lệnh người dùng (không có phần đầu ==UserScript==).</string>
+    <string name="us_error_fetch">Không tải được tập lệnh: %1$s</string>
+    <string name="us_error_file">Không đọc được tệp.</string>
+    <string name="us_error_too_big">Tập lệnh quá lớn.</string>
+    <string name="us_error_https">Chỉ dùng được địa chỉ https.</string>
+    <string name="us_error_not_same">Địa chỉ này giờ cho một tập lệnh khác.</string>
+    <string name="us_runs_on">Chạy trên: %1$s</string>
+    <string name="us_runs_everywhere">Chạy trên mọi trang của ứng dụng.</string>
+    <string name="us_requires">Cũng tải %1$d thư viện mà nó cần.</string>
+    <string name="us_warning">Tập lệnh có thể xem và thay đổi mọi thứ trên các trang này, kể cả những gì bạn gõ và các lần đăng nhập. Chỉ thêm tập lệnh bạn tin tưởng.</string>
+    <string name="us_choose_app">Thêm vào ứng dụng nào?</string>
+    <string name="us_matches">Làm cho trang này</string>
+    <string name="us_replaces">Thay thế phiên bản %1$s</string>
+    <string name="us_added">Đã thêm vào %1$s. Sẽ chạy từ lần tải trang tiếp theo.</string>
+    <string name="us_no_apps">Chưa có ứng dụng nào. Hãy tạo ứng dụng của trang trước.</string>
+    <string name="us_version">Phiên bản %1$s</string>
+    <string name="us_by">Của %1$s</string>
+    <string name="us_from_link">Thêm từ %1$s</string>
+    <string name="us_from_file">Thêm từ một tệp</string>
+    <string name="us_check_update">Kiểm tra cập nhật</string>
+    <string name="us_up_to_date">Đây là phiên bản mới nhất.</string>
+    <string name="us_updated">Đã cập nhật lên phiên bản %1$s.</string>
+    <string name="us_show_code">Hiện mã</string>
+    <string name="us_hide_code">Ẩn mã</string>
+    <string name="us_remove">Gỡ bỏ</string>
+    <string name="us_remove_title">Gỡ bỏ tập lệnh này?</string>
+    <string name="us_remove_text">Những gì nó đã lưu trong ứng dụng cũng bị xóa.</string>
+    <string name="us_on">Bật</string>
+    <string name="us_xhr">Tập lệnh này muốn truy cập trang web khác. Trong Wrappli việc đó chỉ được khi các trang đó cho phép, nên một số phần có thể không hoạt động.</string>
+    <string name="us_summary">Bật %1$d trên %2$d</string>
+    <string name="us_summary_none">Không có</string>
+    <string name="us_note_46">Tập lệnh người dùng: thêm tập lệnh từ Greasy Fork hoặc từ tệp vào ứng dụng, trong phần cài đặt của nó → Tập lệnh người dùng.</string>
+</resources>

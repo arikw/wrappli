@@ -43,6 +43,11 @@ class ShellLinkProvider : ContentProvider() {
             "prepareUpdate" -> prepareUpdate(ctx, record, extras?.getString("url"))
             "ignore" -> ignore(ctx, record)
             "adblock" -> adBlock(ctx)
+            "userScripts" -> Bundle().apply {
+                AppStore.userScriptsFile(ctx, record.packageName).takeIf { it.isFile }?.let {
+                    runCatching { android.os.ParcelFileDescriptor.open(it, android.os.ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()
+                }?.let { putParcelable("file", it) }
+            }
             "otherAddresses" -> otherAddresses(ctx, record, extras)
             "linkPattern" -> linkPattern(ctx, record, extras)
             else -> null

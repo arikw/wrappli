@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Користувацькі скрипти</string>
+    <string name="us_intro">Скрипти, що працюють на сторінках цього застосунку й змінюють вигляд чи поведінку сайту. У кожного застосунку свої скрипти.</string>
+    <string name="us_none">Скриптів ще немає.</string>
+    <string name="us_add_link">Додати за посиланням</string>
+    <string name="us_add_file">Додати з файлу</string>
+    <string name="us_tip">На Greasy Fork чи схожому сайті поділіться сторінкою скрипта (або посиланням «Встановити») з Wrappli.</string>
+    <string name="us_link_title">Адреса скрипта</string>
+    <string name="us_add">Додати</string>
+    <string name="us_offer_title">Додати користувацький скрипт</string>
+    <string name="us_loading">Читання скрипта…</string>
+    <string name="us_error_not_script">Це не користувацький скрипт (немає заголовка ==UserScript==).</string>
+    <string name="us_error_fetch">Не вдалося завантажити скрипт: %1$s</string>
+    <string name="us_error_file">Не вдалося прочитати файл.</string>
+    <string name="us_error_too_big">Скрипт завеликий.</string>
+    <string name="us_error_https">Можна використовувати лише адреси https.</string>
+    <string name="us_error_not_same">За цією адресою тепер інший скрипт.</string>
+    <string name="us_runs_on">Працює на: %1$s</string>
+    <string name="us_runs_everywhere">Працює на всіх сторінках застосунку.</string>
+    <string name="us_requires">Також завантажує потрібні йому бібліотеки (%1$d).</string>
+    <string name="us_warning">Скрипт бачить і може змінити все на цих сторінках, зокрема те, що ви вводите, і ваші входи в облікові записи. Додавайте лише скрипти, яким довіряєте.</string>
+    <string name="us_choose_app">До якого застосунку додати?</string>
+    <string name="us_matches">Створений для цього сайту</string>
+    <string name="us_replaces">Замінює версію %1$s</string>
+    <string name="us_added">Додано до %1$s. Запрацює з наступного завантаження сторінки.</string>
+    <string name="us_no_apps">Застосунків ще немає. Спершу створіть застосунок сайту.</string>
+    <string name="us_version">Версія %1$s</string>
+    <string name="us_by">Автор: %1$s</string>
+    <string name="us_from_link">Додано з %1$s</string>
+    <string name="us_from_file">Додано з файлу</string>
+    <string name="us_check_update">Перевірити оновлення</string>
+    <string name="us_up_to_date">Це найновіша версія.</string>
+    <string name="us_updated">Оновлено до версії %1$s.</string>
+    <string name="us_show_code">Показати код</string>
+    <string name="us_hide_code">Сховати код</string>
+    <string name="us_remove">Видалити</string>
+    <string name="us_remove_title">Видалити цей скрипт?</string>
+    <string name="us_remove_text">Те, що він зберіг у застосунку, теж буде видалено.</string>
+    <string name="us_on">Увімкнено</string>
+    <string name="us_xhr">Цей скрипт хоче звертатися до інших сайтів. У Wrappli це працює лише там, де ці сайти дозволяють, тож частини скрипта можуть не працювати.</string>
+    <string name="us_summary">Увімкнено %1$d з %2$d</string>
+    <string name="us_summary_none">Немає</string>
+    <string name="us_note_46">Користувацькі скрипти: додавайте до застосунку скрипти з Greasy Fork або з файлу — у його налаштуваннях → Користувацькі скрипти.</string>
+</resources>

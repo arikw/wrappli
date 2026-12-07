@@ -88,6 +88,8 @@ object AppFactory {
         "appLock" to record.appLock,
         "appLockAfter" to record.appLockAfter,
         "language" to record.language,
+        // Only the scripts' hash: the app fetches the list itself when it changed (ShellLinkProvider "userScripts").
+        "userScripts" to AppStore.userScriptsHash(context, record.packageName),
         "headerShown" to record.headerShown,
         "showAddress" to record.showAddress,
         "pullAction" to record.effectivePull,

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">اسکریپت‌های کاربر</string>
+    <string name="us_intro">اسکریپت‌هایی که در صفحه‌های این برنامه اجرا می‌شوند تا ظاهر یا کار سایت را تغییر دهند. هر برنامه اسکریپت‌های خودش را دارد.</string>
+    <string name="us_none">هنوز اسکریپتی نیست.</string>
+    <string name="us_add_link">افزودن از پیوند</string>
+    <string name="us_add_file">افزودن از فایل</string>
+    <string name="us_tip">در Greasy Fork یا سایتی مشابه، صفحهٔ اسکریپت (یا پیوند نصب آن) را با Wrappli هم‌رسانی کنید.</string>
+    <string name="us_link_title">نشانی اسکریپت</string>
+    <string name="us_add">افزودن</string>
+    <string name="us_offer_title">افزودن اسکریپت کاربر</string>
+    <string name="us_loading">در حال خواندن اسکریپت…</string>
+    <string name="us_error_not_script">این اسکریپت کاربر نیست (سرآیند ==UserScript== ندارد).</string>
+    <string name="us_error_fetch">دانلود اسکریپت ممکن نشد: %1$s</string>
+    <string name="us_error_file">خواندن فایل ممکن نشد.</string>
+    <string name="us_error_too_big">اسکریپت خیلی بزرگ است.</string>
+    <string name="us_error_https">فقط نشانی‌های https قابل استفاده‌اند.</string>
+    <string name="us_error_not_same">این نشانی اکنون اسکریپت دیگری می‌دهد.</string>
+    <string name="us_runs_on">اجرا در: %1$s</string>
+    <string name="us_runs_everywhere">در همهٔ صفحه‌های برنامه اجرا می‌شود.</string>
+    <string name="us_requires">%1$d کتابخانه‌ای را که لازم دارد هم دانلود می‌کند.</string>
+    <string name="us_warning">اسکریپت می‌تواند همه‌چیز را در این صفحه‌ها ببیند و تغییر دهد، از جمله آنچه تایپ می‌کنید و ورودهایتان. فقط اسکریپت‌هایی را اضافه کنید که به آن‌ها اعتماد دارید.</string>
+    <string name="us_choose_app">به کدام برنامه اضافه شود؟</string>
+    <string name="us_matches">ساخته‌شده برای این سایت</string>
+    <string name="us_replaces">جایگزین نسخهٔ %1$s</string>
+    <string name="us_added">به %1$s اضافه شد. از بارگذاری بعدی صفحه اجرا می‌شود.</string>
+    <string name="us_no_apps">هنوز برنامه‌ای نیست. اول برنامهٔ سایت را بسازید.</string>
+    <string name="us_version">نسخهٔ %1$s</string>
+    <string name="us_by">از %1$s</string>
+    <string name="us_from_link">افزوده‌شده از %1$s</string>
+    <string name="us_from_file">افزوده‌شده از یک فایل</string>
+    <string name="us_check_update">بررسی به‌روزرسانی</string>
+    <string name="us_up_to_date">این تازه‌ترین نسخه است.</string>
+    <string name="us_updated">به نسخهٔ %1$s به‌روز شد.</string>
+    <string name="us_show_code">نمایش کد</string>
+    <string name="us_hide_code">پنهان کردن کد</string>
+    <string name="us_remove">حذف</string>
+    <string name="us_remove_title">این اسکریپت حذف شود؟</string>
+    <string name="us_remove_text">آنچه در برنامه ذخیره کرده هم حذف می‌شود.</string>
+    <string name="us_on">روشن</string>
+    <string name="us_xhr">این اسکریپت می‌خواهد به سایت‌های دیگر دسترسی داشته باشد. در Wrappli این فقط جایی کار می‌کند که آن سایت‌ها اجازه دهند، پس ممکن است بخش‌هایی از آن کار نکند.</string>
+    <string name="us_summary">%1$d از %2$d روشن</string>
+    <string name="us_summary_none">هیچ</string>
+    <string name="us_note_46">اسکریپت‌های کاربر: از Greasy Fork یا از فایل اسکریپت به برنامه اضافه کنید، در تنظیمات آن ← اسکریپت‌های کاربر.</string>
+</resources>

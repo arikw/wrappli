@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Script utente</string>
+    <string name="us_intro">Script che girano nelle pagine di questa app per cambiare l\'aspetto o il funzionamento del sito. Ogni app ha i suoi.</string>
+    <string name="us_none">Ancora nessuno script.</string>
+    <string name="us_add_link">Aggiungi da un link</string>
+    <string name="us_add_file">Aggiungi da un file</string>
+    <string name="us_tip">Su Greasy Fork o un sito simile, condividi con Wrappli la pagina dello script (o il suo link Installa).</string>
+    <string name="us_link_title">Indirizzo dello script</string>
+    <string name="us_add">Aggiungi</string>
+    <string name="us_offer_title">Aggiungi uno script utente</string>
+    <string name="us_loading">Lettura dello script…</string>
+    <string name="us_error_not_script">Non è uno script utente (manca l\'intestazione ==UserScript==).</string>
+    <string name="us_error_fetch">Impossibile scaricare lo script: %1$s</string>
+    <string name="us_error_file">Impossibile leggere il file.</string>
+    <string name="us_error_too_big">Lo script è troppo grande.</string>
+    <string name="us_error_https">Si possono usare solo indirizzi https.</string>
+    <string name="us_error_not_same">L\'indirizzo ora fornisce un altro script.</string>
+    <string name="us_runs_on">Funziona su: %1$s</string>
+    <string name="us_runs_everywhere">Funziona su tutte le pagine dell\'app.</string>
+    <string name="us_requires">Scarica anche le %1$d librerie di cui ha bisogno.</string>
+    <string name="us_warning">Lo script può vedere e modificare tutto in queste pagine, compreso ciò che scrivi e i tuoi accessi. Aggiungi solo script di cui ti fidi.</string>
+    <string name="us_choose_app">A quale app aggiungerlo?</string>
+    <string name="us_matches">Fatto per questo sito</string>
+    <string name="us_replaces">Sostituisce la versione %1$s</string>
+    <string name="us_added">Aggiunto a %1$s. Funzionerà dal prossimo caricamento della pagina.</string>
+    <string name="us_no_apps">Non ci sono ancora app. Crea prima l\'app del sito.</string>
+    <string name="us_version">Versione %1$s</string>
+    <string name="us_by">Di %1$s</string>
+    <string name="us_from_link">Aggiunto da %1$s</string>
+    <string name="us_from_file">Aggiunto da un file</string>
+    <string name="us_check_update">Cerca aggiornamenti</string>
+    <string name="us_up_to_date">È la versione più recente.</string>
+    <string name="us_updated">Aggiornato alla versione %1$s.</string>
+    <string name="us_show_code">Mostra il codice</string>
+    <string name="us_hide_code">Nascondi il codice</string>
+    <string name="us_remove">Rimuovi</string>
+    <string name="us_remove_title">Rimuovere questo script?</string>
+    <string name="us_remove_text">Viene eliminato anche ciò che ha salvato nell\'app.</string>
+    <string name="us_on">Attivo</string>
+    <string name="us_xhr">Questo script vuole raggiungere altri siti. In Wrappli funziona solo dove quei siti lo permettono, quindi alcune parti potrebbero non funzionare.</string>
+    <string name="us_summary">%1$d di %2$d attivi</string>
+    <string name="us_summary_none">Nessuno</string>
+    <string name="us_note_46">Script utente: aggiungi a un\'app script da Greasy Fork o da un file, nelle sue impostazioni → Script utente.</string>
+</resources>

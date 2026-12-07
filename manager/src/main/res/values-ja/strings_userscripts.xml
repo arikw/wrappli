@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">ユーザースクリプト</string>
+    <string name="us_intro">このアプリのページで動き、サイトの見た目や動作を変えるスクリプトです。アプリごとに別々のスクリプトを持ちます。</string>
+    <string name="us_none">まだスクリプトはありません。</string>
+    <string name="us_add_link">リンクから追加</string>
+    <string name="us_add_file">ファイルから追加</string>
+    <string name="us_tip">Greasy Fork などのサイトで、スクリプトのページ（またはインストールリンク）を Wrappli に共有してください。</string>
+    <string name="us_link_title">スクリプトのアドレス</string>
+    <string name="us_add">追加</string>
+    <string name="us_offer_title">ユーザースクリプトを追加</string>
+    <string name="us_loading">スクリプトを読み込み中…</string>
+    <string name="us_error_not_script">ユーザースクリプトではありません（==UserScript== ヘッダーがありません）。</string>
+    <string name="us_error_fetch">スクリプトをダウンロードできませんでした: %1$s</string>
+    <string name="us_error_file">ファイルを読み込めませんでした。</string>
+    <string name="us_error_too_big">スクリプトが大きすぎます。</string>
+    <string name="us_error_https">使えるのは https のアドレスだけです。</string>
+    <string name="us_error_not_same">このアドレスは別のスクリプトになっています。</string>
+    <string name="us_runs_on">動作するサイト: %1$s</string>
+    <string name="us_runs_everywhere">アプリのすべてのページで動作します。</string>
+    <string name="us_requires">必要なライブラリ（%1$d 個）もダウンロードします。</string>
+    <string name="us_warning">スクリプトはこれらのページのすべてを見て変更できます。入力した内容やログインも含みます。信頼できるスクリプトだけを追加してください。</string>
+    <string name="us_choose_app">どのアプリに追加しますか？</string>
+    <string name="us_matches">このサイト用</string>
+    <string name="us_replaces">バージョン %1$s を置き換えます</string>
+    <string name="us_added">%1$s に追加しました。次にページを読み込んだときから動作します。</string>
+    <string name="us_no_apps">まだアプリがありません。先にサイトのアプリを作成してください。</string>
+    <string name="us_version">バージョン %1$s</string>
+    <string name="us_by">作者: %1$s</string>
+    <string name="us_from_link">追加元: %1$s</string>
+    <string name="us_from_file">ファイルから追加</string>
+    <string name="us_check_update">アップデートを確認</string>
+    <string name="us_up_to_date">最新バージョンです。</string>
+    <string name="us_updated">バージョン %1$s に更新しました。</string>
+    <string name="us_show_code">コードを表示</string>
+    <string name="us_hide_code">コードを隠す</string>
+    <string name="us_remove">削除</string>
+    <string name="us_remove_title">このスクリプトを削除しますか？</string>
+    <string name="us_remove_text">アプリ内に保存したデータも削除されます。</string>
+    <string name="us_on">オン</string>
+    <string name="us_xhr">このスクリプトは他のサイトにアクセスしようとします。Wrappli ではそのサイトが許可する場合にのみ動作するため、一部が動かないことがあります。</string>
+    <string name="us_summary">%2$d 個中 %1$d 個がオン</string>
+    <string name="us_summary_none">なし</string>
+    <string name="us_note_46">ユーザースクリプト: Greasy Fork やファイルからスクリプトをアプリに追加できます（アプリの設定 → ユーザースクリプト）。</string>
+</resources>

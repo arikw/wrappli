@@ -252,6 +252,7 @@ object AppStore {
         File(dir(ctx), "$pkg.json").delete()
         File(dir(ctx), "$pkg.png").delete()
         File(dir(ctx), "$pkg.site.png").delete()
+        File(dir(ctx), "$pkg$SCRIPTS").delete()
         deletePending(ctx, pkg)
         runCatching { LegacyPushNames.update(ctx) }
     }
@@ -282,9 +283,30 @@ object AppStore {
         _version.value++
     }
 
-    /** Every file kept about the apps (records and icons), by file name: what a backup holds. */
+    // ---- user scripts, one file per app (in the backup with the records) ----
+
+    private const val SCRIPTS = ".userscripts"
+
+    @Synchronized fun userScripts(ctx: Context, pkg: String): List<net.wzmn.wrappli.webmanifest.UserScript> =
+        File(dir(ctx), "$pkg$SCRIPTS").takeIf { it.isFile }?.let { net.wzmn.wrappli.webmanifest.UserScripts.read(it.readText()) }.orEmpty()
+
+    @Synchronized fun saveUserScripts(ctx: Context, pkg: String, list: List<net.wzmn.wrappli.webmanifest.UserScript>) {
+        val f = File(dir(ctx), "$pkg$SCRIPTS")
+        if (list.isEmpty()) f.delete() else writeAtomic(f, net.wzmn.wrappli.webmanifest.UserScripts.write(list).toByteArray())
+        _version.value++
+    }
+
+    /** SHA-256 of the app's scripts file, "" without one: in the config, so the app knows when to fetch it. */
+    fun userScriptsHash(ctx: Context, pkg: String): String =
+        File(dir(ctx), "$pkg$SCRIPTS").takeIf { it.isFile }?.readBytes()?.let { b ->
+            java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+        }.orEmpty()
+
+    fun userScriptsFile(ctx: Context, pkg: String): File = File(dir(ctx), "$pkg$SCRIPTS")
+
+    /** Every file kept about the apps (records, icons, user scripts), by file name: what a backup holds. */
     @Synchronized fun exportFiles(ctx: Context): Map<String, ByteArray> =
-        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png") }.orEmpty()
+        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png" || f.name.endsWith(SCRIPTS)) }.orEmpty()
             .associate { it.name to it.readBytes() }
 
     /**
@@ -298,7 +320,7 @@ object AppStore {
                 ?.takeIf { name == "${it.packageName}.json" && PackageNames.isApp(it.packageName) }
         }
         for (r in records) {
-            for (suffix in listOf(".png", ".site.png")) {
+            for (suffix in listOf(".png", ".site.png", SCRIPTS)) {
                 val f = File(dir(ctx), r.packageName + suffix)
                 files[r.packageName + suffix]?.let { writeAtomic(f, it) } ?: f.delete()
             }

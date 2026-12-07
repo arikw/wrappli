@@ -206,6 +206,8 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** A shared link an existing app can open: asks which (or a new app). */
     var sharedLink by mutableStateOf<SharedLink?>(null)
         private set
+    /** The apps' user scripts, and a script being added. */
+    val userScripts = UserScriptsModel(ctx, scope) { pkg -> sendSettings(pkg) }
     /** Apps whose sites send notifications (the home screen's card). */
     var pushApps by mutableStateOf(0)
         private set

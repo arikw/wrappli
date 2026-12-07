@@ -159,6 +159,11 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(controller)
                     }
                     controller.sharedLink?.let { SharedLinkDialog(controller, it) }
+                    // A script shared or opened with Wrappli: which app it goes into.
+                    controller.userScripts.offer?.takeIf { it.forPackage == null }?.let { offer ->
+                        val rows = controller.apps
+                        ScriptOfferDialog(controller.userScripts, offer, rows.map { it.record.packageName to it.record.label }, rows.associate { it.record.packageName to it.record.startUrl })
+                    }
                 }
             }
         }
@@ -175,8 +180,22 @@ class MainActivity : ComponentActivity() {
             intent.getStringExtra(EXTRA_PACKAGE)?.let { controller.startEditFromApp(it, intent.getStringExtra(EXTRA_URL)) }
             return
         }
+        // A user script file opened with Wrappli (from the files app or a download).
+        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme in listOf("content", "file")) {
+            intent.data?.let { controller.userScripts.offerFile(it, null) }
+            return
+        }
         if (intent?.action != Intent.ACTION_SEND) return
+        @Suppress("DEPRECATION") // the typed form is Android 13+
+        val stream = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+        // A file (a script) shared, not a link.
+        if (intent.type?.startsWith("text/plain") != true || (intent.getStringExtra(Intent.EXTRA_TEXT) == null && stream != null)) {
+            stream?.let { controller.userScripts.offerFile(it, null) }
+            return
+        }
         val url = UrlInput.extractFromShare(intent.getStringExtra(Intent.EXTRA_TEXT)) ?: return
+        // A user script's address, or its page on Greasy Fork: added to an app, not made into one.
+        if (UserScriptsModel.isScriptLink(url)) { controller.userScripts.offerUrl(url, null); return }
         // What the sharing app says about the page: a title, and sometimes a preview picture
         // (Chrome's share sheet: the site's icon). Used only where the manager reads nothing better.
         val name = (intent.getStringExtra(Intent.EXTRA_TITLE) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT))
@@ -763,6 +782,7 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
 private enum class SettingsPage(@StringRes val titleRes: Int) {
     MAIN(R.string.main_settings), DETAILS(R.string.main_page_details), BEHAVIOR(R.string.main_page_behavior), LOOK(R.string.main_appearance),
     MEDIA(R.string.main_page_media), NOTIFICATIONS(R.string.main_notifications), PRIVACY(R.string.main_page_privacy), ADVANCED(R.string.main_page_advanced), ICON(R.string.main_icon), OPEN_LINKS(R.string.main_page_link_handling),
+    USER_SCRIPTS(R.string.us_title),
     ;
 
     val title: String @Composable get() = stringResource(titleRes)
@@ -782,7 +802,7 @@ private fun Gated(g: Gate, key: String, label: String, content: @Composable () -
 }
 
 @Composable
-private fun NeedsUpdateRow(label: String, onUpdate: (() -> Unit)?) {
+internal fun NeedsUpdateRow(label: String, onUpdate: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -809,7 +829,7 @@ private fun NavRow(title: String, summary: String, onClick: () -> Unit) {
 
 /** One page of settings, with its own Back. */
 @Composable
-private fun SettingsFrame(
+internal fun SettingsFrame(
     title: String, onBack: () -> Unit, note: String? = null,
     menu: (@Composable (close: () -> Unit) -> Unit)? = null,
     bottom: (@Composable () -> Unit)? = null,
@@ -1320,6 +1340,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                 }
             }
         }
+        SettingsPage.USER_SCRIPTS -> UserScriptsPage(
+            c.userScripts, r.packageName, r.label, gate.supported("userScripts", null), gate.onUpdate,
+        ) { page = SettingsPage.MAIN }
         SettingsPage.DETAILS -> {
             // What Android reads from the app itself: changed together, with "Save", and the app
             // is built and installed again when needed (data and sign-ins kept).
@@ -1406,8 +1429,10 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit) 
                             }
                         }
                     }
-                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
-                        NavRow(p.title, summary(p, e)) { page = p }
+                    for (p in listOf(SettingsPage.DETAILS, SettingsPage.BEHAVIOR, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.OPEN_LINKS, SettingsPage.USER_SCRIPTS, SettingsPage.ADVANCED)) {
+                        // A copy not made yet has no scripts of its own.
+                        if (p == SettingsPage.USER_SCRIPTS && !live) continue
+                        NavRow(p.title, if (p == SettingsPage.USER_SCRIPTS) userScriptsSummary(c.userScripts, r.packageName) else summary(p, e)) { page = p }
                     }
                     if (installed) {
                         SectionLabel(stringResource(R.string.main_on_this_phone))
@@ -1594,7 +1619,7 @@ internal fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun SwitchRow(label: String, supporting: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, supporting: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

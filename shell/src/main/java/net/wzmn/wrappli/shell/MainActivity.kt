@@ -122,6 +122,8 @@ open class MainActivity : Activity() {
         getSystemService(android.content.pm.ShortcutManager::class.java)
             ?.removeDynamicShortcuts(listOf(ACTION_COPY, ACTION_SHARE, ACTION_BROWSER))
         link = ManagerLink(applicationContext, config)
+        // Before the first page: the user scripts added in Wrappli (fetched only when they changed).
+        UserScriptRunner.sync(applicationContext, config, link)
         // A report that changed something means the manager now has an update to offer.
         reporter = MetadataReporter(applicationContext, config, actions, link) { updates.check() }
         otherAddresses = OtherAddresses(applicationContext, config, link)
@@ -705,6 +707,7 @@ open class MainActivity : Activity() {
         TextAndZoom.applyTo(w)
         WorkerMessages.install(w)
         AdBlocker.install(w)
+        UserScriptRunner.install(w)
         WebPush.installPage(w, this, config, config.name, sitePermissions::notificationState, sitePermissions::askNotifications)
         w.settings.apply {
             javaScriptEnabled = true

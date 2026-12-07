@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Skrip pengguna</string>
+    <string name="us_intro">Skrip yang berjalan di halaman aplikasi ini untuk mengubah tampilan atau cara kerja situs. Setiap aplikasi punya skripnya sendiri.</string>
+    <string name="us_none">Belum ada skrip.</string>
+    <string name="us_add_link">Tambah dari tautan</string>
+    <string name="us_add_file">Tambah dari file</string>
+    <string name="us_tip">Di Greasy Fork atau situs serupa, bagikan halaman skrip (atau tautan Install-nya) ke Wrappli.</string>
+    <string name="us_link_title">Alamat skrip</string>
+    <string name="us_add">Tambah</string>
+    <string name="us_offer_title">Tambah skrip pengguna</string>
+    <string name="us_loading">Membaca skrip…</string>
+    <string name="us_error_not_script">Ini bukan skrip pengguna (tidak ada header ==UserScript==).</string>
+    <string name="us_error_fetch">Tidak dapat mengunduh skrip: %1$s</string>
+    <string name="us_error_file">Tidak dapat membaca file.</string>
+    <string name="us_error_too_big">Skrip terlalu besar.</string>
+    <string name="us_error_https">Hanya alamat https yang bisa dipakai.</string>
+    <string name="us_error_not_same">Alamat ini sekarang memberi skrip lain.</string>
+    <string name="us_runs_on">Berjalan di: %1$s</string>
+    <string name="us_runs_everywhere">Berjalan di setiap halaman aplikasi.</string>
+    <string name="us_requires">Juga mengunduh %1$d pustaka yang dibutuhkannya.</string>
+    <string name="us_warning">Skrip dapat melihat dan mengubah semua yang ada di halaman ini, termasuk yang Anda ketik dan login Anda. Tambahkan hanya skrip yang Anda percayai.</string>
+    <string name="us_choose_app">Tambahkan ke aplikasi mana?</string>
+    <string name="us_matches">Dibuat untuk situs ini</string>
+    <string name="us_replaces">Menggantikan versi %1$s</string>
+    <string name="us_added">Ditambahkan ke %1$s. Berjalan mulai pemuatan halaman berikutnya.</string>
+    <string name="us_no_apps">Belum ada aplikasi. Buat dulu aplikasi situsnya.</string>
+    <string name="us_version">Versi %1$s</string>
+    <string name="us_by">Oleh %1$s</string>
+    <string name="us_from_link">Ditambahkan dari %1$s</string>
+    <string name="us_from_file">Ditambahkan dari file</string>
+    <string name="us_check_update">Periksa pembaruan</string>
+    <string name="us_up_to_date">Ini versi terbaru.</string>
+    <string name="us_updated">Diperbarui ke versi %1$s.</string>
+    <string name="us_show_code">Tampilkan kode</string>
+    <string name="us_hide_code">Sembunyikan kode</string>
+    <string name="us_remove">Hapus</string>
+    <string name="us_remove_title">Hapus skrip ini?</string>
+    <string name="us_remove_text">Data yang disimpannya di aplikasi juga dihapus.</string>
+    <string name="us_on">Aktif</string>
+    <string name="us_xhr">Skrip ini ingin menjangkau situs lain. Di Wrappli itu hanya berfungsi jika situs tersebut mengizinkan, jadi sebagian skrip mungkin tidak berfungsi.</string>
+    <string name="us_summary">%1$d dari %2$d aktif</string>
+    <string name="us_summary_none">Tidak ada</string>
+    <string name="us_note_46">Skrip pengguna: tambahkan skrip dari Greasy Fork atau dari file ke aplikasi, di setelannya → Skrip pengguna.</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Skrypty użytkownika</string>
+    <string name="us_intro">Skrypty działające na stronach tej aplikacji, które zmieniają wygląd lub działanie witryny. Każda aplikacja ma własne.</string>
+    <string name="us_none">Nie ma jeszcze skryptów.</string>
+    <string name="us_add_link">Dodaj z linku</string>
+    <string name="us_add_file">Dodaj z pliku</string>
+    <string name="us_tip">Na Greasy Fork lub podobnej stronie udostępnij Wrappli stronę skryptu (lub jego link Zainstaluj).</string>
+    <string name="us_link_title">Adres skryptu</string>
+    <string name="us_add">Dodaj</string>
+    <string name="us_offer_title">Dodaj skrypt użytkownika</string>
+    <string name="us_loading">Czytanie skryptu…</string>
+    <string name="us_error_not_script">To nie jest skrypt użytkownika (nie ma nagłówka ==UserScript==).</string>
+    <string name="us_error_fetch">Nie udało się pobrać skryptu: %1$s</string>
+    <string name="us_error_file">Nie udało się odczytać pliku.</string>
+    <string name="us_error_too_big">Skrypt jest za duży.</string>
+    <string name="us_error_https">Można używać tylko adresów https.</string>
+    <string name="us_error_not_same">Ten adres daje teraz inny skrypt.</string>
+    <string name="us_runs_on">Działa na: %1$s</string>
+    <string name="us_runs_everywhere">Działa na każdej stronie aplikacji.</string>
+    <string name="us_requires">Pobiera też potrzebne biblioteki (%1$d).</string>
+    <string name="us_warning">Skrypt widzi i może zmienić wszystko na tych stronach, także to, co wpisujesz, i Twoje logowania. Dodawaj tylko skrypty, którym ufasz.</string>
+    <string name="us_choose_app">Do której aplikacji dodać?</string>
+    <string name="us_matches">Stworzony dla tej witryny</string>
+    <string name="us_replaces">Zastępuje wersję %1$s</string>
+    <string name="us_added">Dodano do %1$s. Zadziała od następnego wczytania strony.</string>
+    <string name="us_no_apps">Nie ma jeszcze aplikacji. Najpierw utwórz aplikację witryny.</string>
+    <string name="us_version">Wersja %1$s</string>
+    <string name="us_by">Autor: %1$s</string>
+    <string name="us_from_link">Dodano z %1$s</string>
+    <string name="us_from_file">Dodano z pliku</string>
+    <string name="us_check_update">Sprawdź aktualizację</string>
+    <string name="us_up_to_date">To najnowsza wersja.</string>
+    <string name="us_updated">Zaktualizowano do wersji %1$s.</string>
+    <string name="us_show_code">Pokaż kod</string>
+    <string name="us_hide_code">Ukryj kod</string>
+    <string name="us_remove">Usuń</string>
+    <string name="us_remove_title">Usunąć ten skrypt?</string>
+    <string name="us_remove_text">To, co zapisał w aplikacji, też zostanie usunięte.</string>
+    <string name="us_on">Włączony</string>
+    <string name="us_xhr">Ten skrypt chce łączyć się z innymi witrynami. We Wrappli działa to tylko tam, gdzie te witryny na to pozwalają, więc części mogą nie działać.</string>
+    <string name="us_summary">Włączone: %1$d z %2$d</string>
+    <string name="us_summary_none">Brak</string>
+    <string name="us_note_46">Skrypty użytkownika: dodawaj do aplikacji skrypty z Greasy Fork lub z pliku, w jej ustawieniach → Skrypty użytkownika.</string>
+</resources>

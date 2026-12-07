@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">User scripts</string>
+    <string name="us_intro">סקריפטים שרצים בדפים של האפליקציה הזו, כדי לשנות את המראה או ההתנהגות של האתר. לכל אפליקציה הסקריפטים שלה.</string>
+    <string name="us_none">אין עדיין סקריפטים.</string>
+    <string name="us_add_link">הוספה מקישור</string>
+    <string name="us_add_file">הוספה מקובץ</string>
+    <string name="us_tip">ב-Greasy Fork או באתר דומה, שתפו ל-Wrappli את דף הסקריפט (או את קישור ההתקנה שלו).</string>
+    <string name="us_link_title">כתובת הסקריפט</string>
+    <string name="us_add">הוספה</string>
+    <string name="us_offer_title">הוספת User script</string>
+    <string name="us_loading">קורא את הסקריפט…</string>
+    <string name="us_error_not_script">זה לא User script (אין בו כותרת ==UserScript==).</string>
+    <string name="us_error_fetch">לא ניתן להוריד את הסקריפט: %1$s</string>
+    <string name="us_error_file">לא ניתן לקרוא את הקובץ.</string>
+    <string name="us_error_too_big">הסקריפט גדול מדי.</string>
+    <string name="us_error_https">אפשר להשתמש רק בכתובות https.</string>
+    <string name="us_error_not_same">הכתובת נותנת עכשיו סקריפט אחר.</string>
+    <string name="us_runs_on">רץ ב: %1$s</string>
+    <string name="us_runs_everywhere">רץ בכל דף של האפליקציה.</string>
+    <string name="us_requires">מוריד גם %1$d ספריות שהוא צריך.</string>
+    <string name="us_warning">הסקריפט יכול לראות ולשנות כל דבר בדפים האלה, כולל מה שאתם מקלידים והחיבורים לחשבונות. הוסיפו רק סקריפטים שאתם סומכים עליהם.</string>
+    <string name="us_choose_app">לאיזו אפליקציה להוסיף?</string>
+    <string name="us_matches">נועד לאתר הזה</string>
+    <string name="us_replaces">מחליף את גרסה %1$s</string>
+    <string name="us_added">נוסף ל-%1$s. ירוץ מהטעינה הבאה של הדף.</string>
+    <string name="us_no_apps">אין עדיין אפליקציות. צרו קודם את האפליקציה של האתר.</string>
+    <string name="us_version">גרסה %1$s</string>
+    <string name="us_by">מאת %1$s</string>
+    <string name="us_from_link">נוסף מ-%1$s</string>
+    <string name="us_from_file">נוסף מקובץ</string>
+    <string name="us_check_update">בדיקת עדכון</string>
+    <string name="us_up_to_date">זו הגרסה האחרונה.</string>
+    <string name="us_updated">עודכן לגרסה %1$s.</string>
+    <string name="us_show_code">הצגת הקוד</string>
+    <string name="us_hide_code">הסתרת הקוד</string>
+    <string name="us_remove">הסרה</string>
+    <string name="us_remove_title">להסיר את הסקריפט?</string>
+    <string name="us_remove_text">גם מה שהוא שמר באפליקציה יימחק.</string>
+    <string name="us_on">פעיל</string>
+    <string name="us_xhr">הסקריפט מבקש לפנות לאתרים אחרים. ב-Wrappli זה עובד רק כשהאתרים האלה מרשים, ולכן חלקים ממנו אולי לא יעבדו.</string>
+    <string name="us_summary">%1$d מתוך %2$d פעילים</string>
+    <string name="us_summary_none">אין</string>
+    <string name="us_note_46">User scripts: אפשר להוסיף לאפליקציה סקריפטים מ-Greasy Fork או מקובץ, בהגדרות שלה ← User scripts.</string>
+</resources>

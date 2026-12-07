@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">यूज़र स्क्रिप्ट</string>
+    <string name="us_intro">ऐसी स्क्रिप्ट जो इस ऐप के पेजों में चलकर साइट का रूप या काम करने का तरीका बदलती हैं। हर ऐप की अपनी स्क्रिप्ट होती हैं।</string>
+    <string name="us_none">अभी कोई स्क्रिप्ट नहीं है।</string>
+    <string name="us_add_link">लिंक से जोड़ें</string>
+    <string name="us_add_file">फ़ाइल से जोड़ें</string>
+    <string name="us_tip">Greasy Fork या ऐसी किसी साइट पर स्क्रिप्ट का पेज (या उसका Install लिंक) Wrappli के साथ शेयर करें।</string>
+    <string name="us_link_title">स्क्रिप्ट का पता</string>
+    <string name="us_add">जोड़ें</string>
+    <string name="us_offer_title">यूज़र स्क्रिप्ट जोड़ें</string>
+    <string name="us_loading">स्क्रिप्ट पढ़ी जा रही है…</string>
+    <string name="us_error_not_script">यह यूज़र स्क्रिप्ट नहीं है (इसमें ==UserScript== हेडर नहीं है)।</string>
+    <string name="us_error_fetch">स्क्रिप्ट डाउनलोड नहीं हो सकी: %1$s</string>
+    <string name="us_error_file">फ़ाइल पढ़ी नहीं जा सकी।</string>
+    <string name="us_error_too_big">स्क्रिप्ट बहुत बड़ी है।</string>
+    <string name="us_error_https">सिर्फ़ https पते इस्तेमाल किए जा सकते हैं।</string>
+    <string name="us_error_not_same">यह पता अब कोई दूसरी स्क्रिप्ट देता है।</string>
+    <string name="us_runs_on">यहाँ चलती है: %1$s</string>
+    <string name="us_runs_everywhere">ऐप के हर पेज पर चलती है।</string>
+    <string name="us_requires">इसे चाहिए वाली %1$d लाइब्रेरी भी डाउनलोड करती है।</string>
+    <string name="us_warning">स्क्रिप्ट इन पेजों पर सब कुछ देख और बदल सकती है, जिसमें आपका टाइप किया हुआ और आपके साइन-इन भी शामिल हैं। सिर्फ़ भरोसेमंद स्क्रिप्ट जोड़ें।</string>
+    <string name="us_choose_app">किस ऐप में जोड़ें?</string>
+    <string name="us_matches">इस साइट के लिए बनी</string>
+    <string name="us_replaces">वर्शन %1$s की जगह लेगी</string>
+    <string name="us_added">%1$s में जोड़ दी गई। पेज के अगली बार लोड होने से चलेगी।</string>
+    <string name="us_no_apps">अभी कोई ऐप नहीं है। पहले साइट का ऐप बनाएँ।</string>
+    <string name="us_version">वर्शन %1$s</string>
+    <string name="us_by">%1$s द्वारा</string>
+    <string name="us_from_link">%1$s से जोड़ी गई</string>
+    <string name="us_from_file">एक फ़ाइल से जोड़ी गई</string>
+    <string name="us_check_update">अपडेट देखें</string>
+    <string name="us_up_to_date">यह सबसे नया वर्शन है।</string>
+    <string name="us_updated">वर्शन %1$s पर अपडेट हो गई।</string>
+    <string name="us_show_code">कोड दिखाएँ</string>
+    <string name="us_hide_code">कोड छिपाएँ</string>
+    <string name="us_remove">हटाएँ</string>
+    <string name="us_remove_title">यह स्क्रिप्ट हटाएँ?</string>
+    <string name="us_remove_text">इसने ऐप में जो सेव किया था, वह भी हट जाएगा।</string>
+    <string name="us_on">चालू</string>
+    <string name="us_xhr">यह स्क्रिप्ट दूसरी साइटों तक पहुँचना चाहती है। Wrappli में यह सिर्फ़ वहीं काम करता है जहाँ वे साइटें अनुमति दें, इसलिए इसके कुछ हिस्से शायद काम न करें।</string>
+    <string name="us_summary">%2$d में से %1$d चालू</string>
+    <string name="us_summary_none">कोई नहीं</string>
+    <string name="us_note_46">यूज़र स्क्रिप्ट: किसी ऐप में Greasy Fork से या फ़ाइल से स्क्रिप्ट जोड़ें, उसकी सेटिंग्स → यूज़र स्क्रिप्ट में।</string>
+</resources>

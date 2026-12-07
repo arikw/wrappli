@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="us_title">Kullanıcı betikleri</string>
+    <string name="us_intro">Bu uygulamanın sayfalarında çalışıp sitenin görünüşünü ya da işleyişini değiştiren betikler. Her uygulamanın kendi betikleri vardır.</string>
+    <string name="us_none">Henüz betik yok.</string>
+    <string name="us_add_link">Bağlantıdan ekle</string>
+    <string name="us_add_file">Dosyadan ekle</string>
+    <string name="us_tip">Greasy Fork veya benzeri bir sitede betiğin sayfasını (ya da Yükle bağlantısını) Wrappli ile paylaşın.</string>
+    <string name="us_link_title">Betik adresi</string>
+    <string name="us_add">Ekle</string>
+    <string name="us_offer_title">Kullanıcı betiği ekle</string>
+    <string name="us_loading">Betik okunuyor…</string>
+    <string name="us_error_not_script">Bu bir kullanıcı betiği değil (==UserScript== başlığı yok).</string>
+    <string name="us_error_fetch">Betik indirilemedi: %1$s</string>
+    <string name="us_error_file">Dosya okunamadı.</string>
+    <string name="us_error_too_big">Betik çok büyük.</string>
+    <string name="us_error_https">Yalnızca https adresleri kullanılabilir.</string>
+    <string name="us_error_not_same">Bu adres artık başka bir betik veriyor.</string>
+    <string name="us_runs_on">Çalıştığı yerler: %1$s</string>
+    <string name="us_runs_everywhere">Uygulamanın her sayfasında çalışır.</string>
+    <string name="us_requires">İhtiyaç duyduğu %1$d kütüphaneyi de indirir.</string>
+    <string name="us_warning">Betik bu sayfalardaki her şeyi, yazdıklarınız ve oturumlarınız dahil, görebilir ve değiştirebilir. Yalnızca güvendiğiniz betikleri ekleyin.</string>
+    <string name="us_choose_app">Hangi uygulamaya eklensin?</string>
+    <string name="us_matches">Bu site için yapılmış</string>
+    <string name="us_replaces">%1$s sürümünün yerini alır</string>
+    <string name="us_added">%1$s uygulamasına eklendi. Sayfanın bir sonraki yüklenişinde çalışır.</string>
+    <string name="us_no_apps">Henüz uygulama yok. Önce sitenin uygulamasını oluşturun.</string>
+    <string name="us_version">Sürüm %1$s</string>
+    <string name="us_by">Yazan: %1$s</string>
+    <string name="us_from_link">Eklendiği yer: %1$s</string>
+    <string name="us_from_file">Bir dosyadan eklendi</string>
+    <string name="us_check_update">Güncellemeyi denetle</string>
+    <string name="us_up_to_date">Bu en son sürüm.</string>
+    <string name="us_updated">%1$s sürümüne güncellendi.</string>
+    <string name="us_show_code">Kodu göster</string>
+    <string name="us_hide_code">Kodu gizle</string>
+    <string name="us_remove">Kaldır</string>
+    <string name="us_remove_title">Bu betik kaldırılsın mı?</string>
+    <string name="us_remove_text">Uygulamada kaydettikleri de silinir.</string>
+    <string name="us_on">Açık</string>
+    <string name="us_xhr">Bu betik başka sitelere erişmek istiyor. Wrappli\'de bu yalnızca o sitelerin izin verdiği yerlerde çalışır, bu yüzden bazı kısımları çalışmayabilir.</string>
+    <string name="us_summary">%2$d betikten %1$d tanesi açık</string>
+    <string name="us_summary_none">Yok</string>
+    <string name="us_note_46">Kullanıcı betikleri: Greasy Fork\'tan ya da bir dosyadan bir uygulamaya betik ekleyin; ayarlarında → Kullanıcı betikleri.</string>
+</resources>
