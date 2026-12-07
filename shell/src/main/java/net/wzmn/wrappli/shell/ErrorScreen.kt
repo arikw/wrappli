@@ -24,16 +24,20 @@ import android.webkit.WebView
  * the site answered an error (404, 500…) with an empty page. A site's own error page, with
  * something on it, is left as it is.
  *
- * It says what happened in ordinary words, with the address, Try again, Go to the start page,
- * Open in browser, and the technical detail in small type. Without a connection it tries again by
- * itself as soon as Android reports a network.
+ * It says what happened in ordinary words, with the address, Try again, and the technical detail
+ * in small type. "Go to the start page" only when one page of a site that works is missing or
+ * closed (404, 403…), and that page is not the start page itself: when the whole site cannot be
+ * reached it would fail the same way (owner's choice). No "Open in browser" here: the browser is
+ * outside the app's own network route, and the page menu has it anyway. Without a connection it
+ * tries again by itself as soon as Android reports a network.
  */
 class ErrorScreen(
     private val activity: Activity,
     private val box: FrameLayout,
     private val retry: () -> Unit,
-    private val home: (() -> Unit)?,
-    private val browser: (Uri) -> Unit,
+    private val home: () -> Unit,
+    /** Whether an address is the app's start page (no "Go to the start page" there). */
+    private val isStart: (Uri) -> Boolean,
     /** The header's page title follows the screen (not the engine's error page title). */
     private val titleChanged: (String?) -> Unit = {},
 ) {
@@ -160,8 +164,8 @@ class ErrorScreen(
             addView(text(url.toString(), 13f, muted, top = 12).apply { maxLines = 3 })
             val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) } }
             addView(button(R.string.err_retry, true) { hide(); retry() }, lp().apply { topMargin = dp(28) })
-            home?.let { h -> addView(button(R.string.err_start, false) { hide(); h() }, lp()) }
-            addView(button(R.string.open_in_browser, false) { browser(url) }, lp())
+            val onePage = kind == Kind.HTTP_404 || kind == Kind.HTTP_DENIED || kind == Kind.HTTP_4XX
+            if (onePage && !isStart(url)) addView(button(R.string.err_start, false) { hide(); home() }, lp())
             addView(text(activity.getString(R.string.err_details, detail), 12f, muted, top = 24))
         }
         val v = ScrollView(activity).apply {

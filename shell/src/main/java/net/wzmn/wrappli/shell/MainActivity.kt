@@ -188,7 +188,8 @@ open class MainActivity : Activity() {
         pageBox.addView(refresh, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         pageBox.addView(loading, FrameLayout.LayoutParams(MATCH_PARENT, (3 * resources.displayMetrics.density).toInt(), android.view.Gravity.TOP))
         errors = ErrorScreen(this, pageBox, retry = { web.reload() },
-            home = { web.loadUrl(config.startUrl.toString()) }, browser = ::openExternally,
+            home = { web.loadUrl(config.startUrl.toString()) },
+            isStart = { it.host.equals(config.startUrl.host, true) && it.path.orEmpty().trimEnd('/') == config.startUrl.path.orEmpty().trimEnd('/') },
             titleChanged = { header?.setPageTitle(it) })
         val t = MenuTab(this, barColor, prefs) { anchor ->
             val toggles = toggles()
