@@ -163,9 +163,9 @@ class ErrorScreen(
             addView(text(activity.getString(kind.text, host), 16f, fg, top = 12))
             addView(text(url.toString(), 13f, muted, top = 12).apply { maxLines = 3 })
             val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) } }
-            addView(button(R.string.err_retry, true) { hide(); retry() }, lp().apply { topMargin = dp(28) })
+            addView(button(R.string.err_retry, true) { again(retry) }, lp().apply { topMargin = dp(28) })
             val onePage = kind == Kind.HTTP_404 || kind == Kind.HTTP_DENIED || kind == Kind.HTTP_4XX
-            if (onePage && !isStart(url)) addView(button(R.string.err_start, false) { hide(); home() }, lp())
+            if (onePage && !isStart(url)) addView(button(R.string.err_start, false) { again(home) }, lp())
             addView(text(activity.getString(R.string.err_details, detail), 12f, muted, top = 24))
         }
         val v = ScrollView(activity).apply {
@@ -186,10 +186,23 @@ class ErrorScreen(
         val cm = activity.getSystemService(ConnectivityManager::class.java) ?: return
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                activity.runOnUiThread { if (waiting === this && isShown) { hide(); retry() } }
+                activity.runOnUiThread { if (waiting === this && isShown) again(retry) }
             }
         }
         if (runCatching { cm.registerDefaultNetworkCallback(cb) }.isSuccess) waiting = cb
+    }
+
+    /**
+     * Loads again with the screen still up, its buttons dimmed: it goes away when the page has
+     * loaded (onPageFinished), or comes back fresh if it fails again. Hiding it first showed the
+     * engine's error page for a moment.
+     */
+    private fun again(load: () -> Unit) {
+        failedUrl = null
+        (view as? ScrollView)?.getChildAt(0)?.let { col ->
+            (col as LinearLayout).let { for (i in 0 until it.childCount) (it.getChildAt(i) as? Button)?.apply { isEnabled = false; alpha = 0.5f } }
+        }
+        load()
     }
 
     fun hide() {
