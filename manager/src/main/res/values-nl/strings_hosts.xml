@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Aan in Android: zet het daar uit</string>
     <string name="hosts_found">Gevonden door Wrappli</string>
     <string name="links_opens_in">Wordt geopend in %1$s</string>
+    <string name="links_note_97">Links naar het adres van de site openen in de app met en zonder www. (Instellingen → Linkafhandeling).</string>
 </resources>

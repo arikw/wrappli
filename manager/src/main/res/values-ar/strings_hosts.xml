@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">مفعّل في Android: أوقفه هناك</string>
     <string name="hosts_found">وجده Wrappli</string>
     <string name="links_opens_in">يُفتح في %1$s</string>
+    <string name="links_note_97">تُفتح روابط عنوان الموقع في التطبيق مع www. وبدونها (الإعدادات ← التعامل مع الروابط).</string>
 </resources>

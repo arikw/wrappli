@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Увімкнено в Android: вимкніть там</string>
     <string name="hosts_found">Знайдено Wrappli</string>
     <string name="links_opens_in">Відкривається в застосунку %1$s</string>
+    <string name="links_note_97">Посилання на адресу сайту відкриваються в застосунку і з www., і без (Налаштування → Обробка посилань).</string>
 </resources>

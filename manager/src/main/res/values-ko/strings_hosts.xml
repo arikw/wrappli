@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Android에서 켜짐: 거기서 끄세요</string>
     <string name="hosts_found">Wrappli가 찾음</string>
     <string name="links_opens_in">%1$s에서 열림</string>
+    <string name="links_note_97">사이트 주소 링크가 www. 유무와 관계없이 앱에서 열립니다(설정 → 링크 처리).</string>
 </resources>

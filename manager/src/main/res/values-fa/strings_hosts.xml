@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">در Android روشن است: آنجا خاموشش کنید</string>
     <string name="hosts_found">یافته‌شده توسط Wrappli</string>
     <string name="links_opens_in">در %1$s باز می‌شود</string>
+    <string name="links_note_97">پیوندهای نشانی سایت با www. و بدون آن در برنامه باز می‌شوند (تنظیمات ← مدیریت پیوندها).</string>
 </resources>

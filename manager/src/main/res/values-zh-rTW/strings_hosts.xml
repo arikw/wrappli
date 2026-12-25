@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Android 中已開啟：請在那裡關閉</string>
     <string name="hosts_found">由 Wrappli 找到</string>
     <string name="links_opens_in">在 %1$s 中開啟</string>
+    <string name="links_note_97">指向網站地址的連結無論是否帶 www. 都會在應用程式中開啟（設定 → 連結處理）。</string>
 </resources>

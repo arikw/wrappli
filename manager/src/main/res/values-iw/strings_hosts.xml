@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">פועל ב-Android: צריך לכבות שם</string>
     <string name="hosts_found">נמצאה על ידי Wrappli</string>
     <string name="links_opens_in">נפתח ב-%1$s</string>
+    <string name="links_note_97">קישורים לכתובת האתר נפתחים באפליקציה גם עם www. וגם בלי (הגדרות ← טיפול בקישורים).</string>
 </resources>

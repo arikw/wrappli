@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Włączone w Androidzie: wyłącz tam</string>
     <string name="hosts_found">Znaleziony przez Wrappli</string>
     <string name="links_opens_in">Otwiera się w aplikacji %1$s</string>
+    <string name="links_note_97">Linki do adresu witryny otwierają się w aplikacji z www. i bez (Ustawienia → Obsługa linków).</string>
 </resources>

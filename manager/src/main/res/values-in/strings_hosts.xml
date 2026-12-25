@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Aktif di Android: matikan di sana</string>
     <string name="hosts_found">Ditemukan oleh Wrappli</string>
     <string name="links_opens_in">Dibuka di %1$s</string>
+    <string name="links_note_97">Tautan ke alamat situs terbuka di aplikasi dengan maupun tanpa www. (Setelan → Penanganan tautan).</string>
 </resources>

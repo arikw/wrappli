@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Bật trong Android: tắt ở đó</string>
     <string name="hosts_found">Do Wrappli tìm thấy</string>
     <string name="links_opens_in">Mở trong %1$s</string>
+    <string name="links_note_97">Liên kết đến địa chỉ trang mở trong ứng dụng dù có hay không có www. (Cài đặt → Xử lý liên kết).</string>
 </resources>

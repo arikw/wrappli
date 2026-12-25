@@ -14,4 +14,5 @@
     <string name="links_turn_off_there">Android でオン: そこでオフに</string>
     <string name="hosts_found">Wrappli が見つけた</string>
     <string name="links_opens_in">%1$s で開きます</string>
+    <string name="links_note_97">サイトのアドレスへのリンクは、www. の有無にかかわらずアプリで開きます（設定 → リンクの処理）。</string>
 </resources>
