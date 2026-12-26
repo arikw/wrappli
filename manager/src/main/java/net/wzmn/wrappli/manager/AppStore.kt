@@ -499,7 +499,7 @@ object AppStore {
 
     /** Every file kept about the apps (records, icons, user scripts), by file name: what a backup holds. */
     @Synchronized fun exportFiles(ctx: Context): Map<String, ByteArray> =
-        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png" || f.name.endsWith(SCRIPTS) || AppDefaults.isFile(f.name)) }.orEmpty()
+        dir(ctx).listFiles { f -> f.isFile && (f.extension == "json" || f.extension == "png" || f.extension == "html" || f.name.endsWith(SCRIPTS) || AppDefaults.isFile(f.name)) }.orEmpty()
             .associate { it.name to it.readBytes() }
 
     /**
@@ -519,7 +519,10 @@ object AppStore {
         for (r in records) {
             for (suffix in listOf(".png", ".site.png", SCRIPTS, HTML, HTML_PREVIOUS, HTML_META)) {
                 val f = File(dir(ctx), r.packageName + suffix)
-                files[r.packageName + suffix]?.let { writeAtomic(f, it) } ?: f.delete()
+                val data = files[r.packageName + suffix]
+                if (data != null) writeAtomic(f, data)
+                // Backups made before 0.1.14 name an app's HTML file but do not hold it: the one here stays.
+                else if (!(suffix.endsWith(HTML) && r.packageName + HTML_META in files)) f.delete()
             }
             writeAtomic(File(dir(ctx), "${r.packageName}.json"), Json.write(toJson(r)).toByteArray())
             deletePending(ctx, r.packageName)
