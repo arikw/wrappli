@@ -109,11 +109,12 @@ extensions.
 
 ## Install
 
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/arikw/wrappli"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/arikw/wrappli"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54" align="middle"></a>
+<a href="https://rookieenough.github.io/Orion-Data/redirect.html?id=wrappli"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="38" align="middle"></a>
 
 - **Obtainium**: tap the button on your phone, or add `https://github.com/arikw/wrappli` in
   Obtainium; it installs and updates Wrappli from the releases here.
-- **Orion Store**: if you use this open-source app store, [open Wrappli in it](https://rookieenough.github.io/Orion-Data/redirect.html?id=wrappli).
+- **Orion Store**: if you have this open-source app store on your phone, the button opens Wrappli in it.
 - **APK**: download [`wrappli.apk`](https://github.com/arikw/wrappli/releases/latest/download/wrappli.apk) from the latest release.
 - **F-Droid**: planned.
 
