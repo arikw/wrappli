@@ -3,6 +3,7 @@ package net.wzmn.wrappli.shell
 import android.net.Uri
 import android.view.View
 import android.webkit.GeolocationPermissions
+import android.webkit.HttpAuthHandler
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -10,6 +11,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import net.wzmn.wrappli.webmanifest.SiteLogin
 
 /**
  * What every page of the app gets, whether it is the app's own or a site opened over it ([PopupHost]): videos (full
@@ -22,6 +24,8 @@ interface PageFeatures {
     fun prepare(web: WebView)
     fun chooseFiles(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean
     val permissions: SitePermissions
+    /** The login written in the app's address, if any. */
+    val login: SiteLogin?
     fun showFullScreen(view: View, callback: WebChromeClient.CustomViewCallback)
     fun hideFullScreen()
     /** Every request of [view]'s page: extensions, ad blocking, the home-network filter. */
@@ -47,7 +51,23 @@ open class PageChrome(private val f: PageFeatures) : WebChromeClient() {
 }
 
 open class PageClient(private val f: PageFeatures) : WebViewClient() {
-    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = f.intercept(view, request)
+    /** The page last asked for. Set from WebView's network thread. */
+    @Volatile private var pageUrl: String? = null
+
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        if (request.isForMainFrame) pageUrl = request.url.toString()
+        return f.intercept(view, request)
+    }
+
+    /**
+     * The site asks for a user name and password: the ones in the app's address, for its own pages.
+     * WebView names only the host that asks, not its port, so the page itself must be the site's too.
+     * Once they were refused they are not given again.
+     */
+    override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String?) {
+        val login = f.login?.takeIf { l -> pageUrl?.let { l.isFor(it) && Uri.parse(it).host.equals(host, ignoreCase = true) } == true }
+        if (login != null && handler.useHttpAuthUsernamePassword()) handler.proceed(login.user, login.password) else handler.cancel()
+    }
     override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean = RendererGone.survive()
     override fun onPageCommitVisible(view: WebView, url: String?) = f.pageShown(view)
     override fun onPageFinished(view: WebView, url: String?) = f.pageShown(view)

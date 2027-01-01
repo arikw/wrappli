@@ -53,6 +53,10 @@ class BackgroundRead(
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                 !request.url.scheme.equals("https", ignoreCase = true)
+            override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String, realm: String?) {
+                val login = config.login?.takeIf { host.equals(config.startUrl.host, ignoreCase = true) }
+                if (login != null && handler.useHttpAuthUsernamePassword()) handler.proceed(login.user, login.password) else handler.cancel()
+            }
 
             override fun onPageFinished(view: WebView, url: String?) {
                 if (reading || url == null || !config.inScope(Uri.parse(url))) return

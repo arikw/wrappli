@@ -698,6 +698,7 @@ open class MainActivity : Activity(), PageFeatures {
     }
 
     override val permissions: SitePermissions get() = sitePermissions
+    override val login get() = config.login
     override fun showFullScreen(view: android.view.View, callback: WebChromeClient.CustomViewCallback) = fullscreen.show(view, callback)
     override fun hideFullScreen() = fullscreen.hide()
 
