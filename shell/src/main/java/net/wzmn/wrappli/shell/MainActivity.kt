@@ -172,6 +172,7 @@ open class MainActivity : Activity(), PageFeatures {
 
         PageMenu.localFile = config.localFile
         PageMenu.secrets = config.passkeys || config.passwords
+        PageMenu.hardReload = !config.offlineOnly && !config.localFile
         web = ShellWebView(this).apply { keepVisible = config.backgroundPlay }
         val prefs = getSharedPreferences("wrappli", MODE_PRIVATE)
         refresh = PageRefreshLayout(this, web).apply {
@@ -825,6 +826,7 @@ open class MainActivity : Activity(), PageFeatures {
             R.string.share_page -> handlePageAction(ACTION_SHARE)
             R.string.open_in_browser -> handlePageAction(ACTION_BROWSER)
             R.string.reload -> if (popups.isOpen) popups.reload() else web.reload()
+            R.string.hard_reload -> offline.hardReload(popups.webView ?: web)
             R.string.err_load_online -> popups.webView?.let { offline.loadOnline(it) } ?: errors.loadAgain { offline.loadOnline(web) }
             R.string.home -> { popups.close(); web.loadUrl(config.startUrl.toString()) }
             R.string.print -> (popups.webView ?: web).let { w ->

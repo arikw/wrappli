@@ -41,6 +41,9 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
     /** Offline only, but this page goes to the internet: the first copy, or one page asked for. */
     private var onlineOnce = false
     private var failedUrl: String? = null
+    /** "Reload without cache": until the page has loaded, nothing is taken from the cache ([hardReload]). */
+    private var skipCache = false
+    private var hardReloads = 0
     private var note: View? = null
 
     /** Where the "Saving a copy" note is shown (the page's box). */
@@ -66,15 +69,36 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
         web.reload()
     }
 
+    /**
+     * "Reload without cache": the page and its parts from the internet, whatever the cache has, and the cache keeps
+     * the new ones. The site's own storage stays. Without a connection an ordinary reload: the engine drops what it
+     * has before it asks for the new one, so the copy for offline use would be gone.
+     */
+    fun hardReload(web: WebView) {
+        if (!config().offlineOnly && !fromCache && online()) {
+            skipCache = true
+            hardReloads++
+            webs.toList().forEach(::apply)
+            // Only what the engine holds in memory: it is used without asking the cache at all.
+            web.clearCache(false)
+        }
+        web.reload()
+    }
+
     /** A main page finished: after one loaded online in Offline only, back to the copy. */
     fun onPageFinished(web: WebView, url: String?) {
         // The engine's own error page finishing: skipped once, a later load of that address counts.
         if (url != null && url == failedUrl) { failedUrl = null; return }
         if (web !in webs || url == null || url.startsWith("about:")) return
         // A page loaded from the internet with the copy kept: the copy is up to date as of now.
-        if (config().offlineCopy && mode() == WebSettings.LOAD_DEFAULT) {
+        if (config().offlineCopy && mode().let { it == WebSettings.LOAD_DEFAULT || it == WebSettings.LOAD_NO_CACHE }) {
             val now = System.currentTimeMillis()
             prefs.edit().putLong(KEY_UPDATED, now).apply { if (!prefs.contains(KEY_SINCE)) putLong(KEY_SINCE, now) }.apply()
+        }
+        if (skipCache) {
+            val run = hardReloads
+            // Late parts of the page too, unless it was asked for again meanwhile.
+            web.postDelayed({ if (run == hardReloads) endSkipCache() }, SETTLE_MS)
         }
         if (!onlineOnce) return
         // Late parts of the page (pictures, scripts started after load) get a moment to be saved too.
@@ -88,12 +112,19 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
         }, SETTLE_MS)
     }
 
+    private fun endSkipCache() {
+        if (!skipCache) return
+        skipCache = false
+        webs.toList().forEach(::apply)
+    }
+
     private fun mode(): Int {
         val c = config()
         return when {
             c.offlineOnly && onlineOnce -> WebSettings.LOAD_DEFAULT
             c.offlineOnly -> WebSettings.LOAD_CACHE_ONLY
             c.offlineCopy && fromCache -> WebSettings.LOAD_CACHE_ELSE_NETWORK
+            skipCache -> WebSettings.LOAD_NO_CACHE
             else -> WebSettings.LOAD_DEFAULT
         }
     }
@@ -112,6 +143,7 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
     fun onLoadError(web: WebView, url: Uri, description: String?): Boolean {
         val c = config()
         failedUrl = url.toString()
+        endSkipCache()
         if (onlineOnce) hideNote()
         if (!c.offlineCopy || c.offlineOnly || fromCache) return false
         val d = description.orEmpty()

@@ -3,4 +3,5 @@
     <string name="refresh_auto">Actualisation automatique</string>
     <string name="refresh_note_54">La page peut s\'actualiser seule toutes les quelques secondes ou minutes, même application fermée (Paramètres, Comportement).</string>
     <string name="refresh_note_76">L\'actualisation automatique peut fonctionner seulement quand l\'app n\'est pas à l\'écran : la page ne se recharge jamais sous vos yeux (Paramètres, Comportement).</string>
+    <string name="reload_note_109">« Actualiser sans le cache » dans le menu d\'une appli recharge la page depuis Internet, pour un site qui a changé mais garde son ancienne apparence.</string>
 </resources>

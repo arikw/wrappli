@@ -55,6 +55,7 @@
     <string name="no_page">尚未打开任何页面</string>
     <string name="page_menu">页面菜单</string>
     <string name="reload">重新加载</string>
+    <string name="hard_reload">不使用缓存重新加载</string>
     <string name="forward">前进</string>
     <string name="home">主页</string>
     <string name="show_address">显示地址</string>

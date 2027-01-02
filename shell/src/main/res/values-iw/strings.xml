@@ -26,6 +26,7 @@
     <string name="no_page">עוד לא נפתח דף</string>
     <string name="page_menu">תפריט הדף</string>
     <string name="reload">רענון</string>
+    <string name="hard_reload">רענון ללא המטמון</string>
     <string name="forward">קדימה</string>
     <string name="home">דף הבית</string>
     <string name="show_address">הצגת הכתובת</string>

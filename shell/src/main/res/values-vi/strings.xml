@@ -55,6 +55,7 @@
     <string name="no_page">Chưa mở trang nào</string>
     <string name="page_menu">Menu trang</string>
     <string name="reload">Tải lại</string>
+    <string name="hard_reload">Tải lại không dùng bộ nhớ đệm</string>
     <string name="forward">Tiến</string>
     <string name="home">Trang chủ</string>
     <string name="show_address">Hiện địa chỉ</string>

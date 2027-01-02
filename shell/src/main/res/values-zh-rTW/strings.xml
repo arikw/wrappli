@@ -55,6 +55,7 @@
     <string name="no_page">尚未開啟任何頁面</string>
     <string name="page_menu">頁面選單</string>
     <string name="reload">重新載入</string>
+    <string name="hard_reload">不使用快取重新載入</string>
     <string name="forward">前進</string>
     <string name="home">主頁</string>
     <string name="show_address">顯示位址</string>

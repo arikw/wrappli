@@ -3,4 +3,5 @@
     <string name="refresh_auto">Automatisch vernieuwen</string>
     <string name="refresh_note_54">De pagina kan zichzelf om de paar seconden of minuten vernieuwen, ook als de app gesloten is (Instellingen, Gedrag).</string>
     <string name="refresh_note_76">Automatisch verversen kan alleen als de app niet in beeld is, zodat de pagina nooit opnieuw laadt terwijl je kijkt (Instellingen, Gedrag).</string>
+    <string name="reload_note_109">“Herladen zonder cache” in het menu van een app laadt de pagina opnieuw van internet, voor een site die is veranderd maar er nog oud uitziet.</string>
 </resources>

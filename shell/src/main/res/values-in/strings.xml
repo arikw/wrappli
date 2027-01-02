@@ -55,6 +55,7 @@
     <string name="no_page">Belum ada halaman yang terbuka</string>
     <string name="page_menu">Menu halaman</string>
     <string name="reload">Muat ulang</string>
+    <string name="hard_reload">Muat ulang tanpa cache</string>
     <string name="forward">Maju</string>
     <string name="home">Halaman utama</string>
     <string name="show_address">Tampilkan alamat</string>

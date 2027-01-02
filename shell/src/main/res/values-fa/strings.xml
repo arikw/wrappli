@@ -55,6 +55,7 @@
     <string name="no_page">هنوز صفحه‌ای باز نشده است</string>
     <string name="page_menu">منوی صفحه</string>
     <string name="reload">بارگیری دوباره</string>
+    <string name="hard_reload">بارگیری دوباره بدون حافظهٔ نهان</string>
     <string name="forward">جلو</string>
     <string name="home">صفحهٔ اصلی</string>
     <string name="show_address">نمایش نشانی</string>

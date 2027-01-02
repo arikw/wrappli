@@ -55,6 +55,7 @@
     <string name="no_page">ページがまだ開かれていません</string>
     <string name="page_menu">ページメニュー</string>
     <string name="reload">再読み込み</string>
+    <string name="hard_reload">キャッシュを使わず再読み込み</string>
     <string name="forward">進む</string>
     <string name="home">ホームページ</string>
     <string name="show_address">アドレスを表示</string>

@@ -55,6 +55,7 @@
     <string name="no_page">Nog geen pagina geopend</string>
     <string name="page_menu">Paginamenu</string>
     <string name="reload">Herladen</string>
+    <string name="hard_reload">Herladen zonder cache</string>
     <string name="forward">Vooruit</string>
     <string name="home">Startpagina</string>
     <string name="show_address">Adres tonen</string>

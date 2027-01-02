@@ -3,4 +3,5 @@
     <string name="refresh_auto">Atualização automática</string>
     <string name="refresh_note_54">A página pode se atualizar sozinha a cada poucos segundos ou minutos, também com o app fechado (Configurações, Comportamento).</string>
     <string name="refresh_note_76">A atualização automática pode funcionar só quando o app não está na tela, então a página nunca recarrega enquanto você a vê (Configurações, Comportamento).</string>
+    <string name="reload_note_109">“Recarregar sem cache” no menu de um app carrega a página de novo da internet, para um site que mudou mas ainda aparece como antes.</string>
 </resources>

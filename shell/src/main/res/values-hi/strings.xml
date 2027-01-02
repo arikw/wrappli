@@ -55,6 +55,7 @@
     <string name="no_page">अभी कोई पेज खुला नहीं है</string>
     <string name="page_menu">पेज मेन्यू</string>
     <string name="reload">रीलोड करें</string>
+    <string name="hard_reload">कैश के बिना रीलोड करें</string>
     <string name="forward">आगे</string>
     <string name="home">होम पेज</string>
     <string name="show_address">पता दिखाएँ</string>
