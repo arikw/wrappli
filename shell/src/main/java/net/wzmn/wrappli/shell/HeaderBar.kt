@@ -8,7 +8,6 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
 import android.widget.AbsListView
 import android.widget.BaseAdapter
@@ -57,28 +56,36 @@ class HeaderBar(
     private var updateAvailable = false
     private lateinit var more: ImageButton
     private var fg = 0
+    /** The bar's color as shown. */
+    var background = 0
+        private set
 
     init {
-        val bg = color?.let { it or 0xff000000.toInt() } ?: surfaceColor()
-        fg = if (isLight(bg)) 0xde000000.toInt() else 0xffffffff.toInt()
-        view.setBackgroundColor(bg)
         view.minimumHeight = dp(64)
         view.setContentInsetsRelative(dp(16), 0)
         view.setTitleTextAppearance(activity, R.style.ShellToolbarTitle)
         view.setSubtitleTextAppearance(activity, R.style.ShellToolbarSubtitle)
         view.title = appName
-        view.setTitleTextColor(fg)
-        view.setSubtitleTextColor(fg and 0x00ffffff or 0xb3000000.toInt())
 
         more = ImageButton(activity).apply {
-            setImageDrawable(moreIcon())
             background = activity.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless))
                 .let { a -> try { a.getDrawable(0) } finally { a.recycle() } }
             contentDescription = activity.getString(R.string.page_menu)
             setOnClickListener { showMenu(it) }
-            TvRemote.markFocus(this, fg)
         }
         view.addView(more, Toolbar.LayoutParams(dp(48), dp(48), Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(4) })
+        setColor(color)
+    }
+
+    /** The bar in [color] (null: the theme's own), with text and icons that show on it. */
+    fun setColor(color: Int?) {
+        background = color?.let { it or 0xff000000.toInt() } ?: surfaceColor()
+        fg = if (isLight(background)) 0xde000000.toInt() else 0xffffffff.toInt()
+        view.setBackgroundColor(background)
+        view.setTitleTextColor(fg)
+        view.setSubtitleTextColor(fg and 0x00ffffff or 0xb3000000.toInt())
+        more.setImageDrawable(moreIcon())
+        TvRemote.markFocus(more, fg)
     }
 
     /** Puts "Update app" first in the menu and a dot on the ⋮ button. */
@@ -96,7 +103,7 @@ class HeaderBar(
         val dot = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(BADGE_COLOR)
-            setStroke(dp(1), view.background.let { (it as? ColorDrawable)?.color ?: 0 })
+            setStroke(dp(1), background)
         }
         return android.graphics.drawable.LayerDrawable(arrayOf(icon, dot)).apply {
             setLayerSize(1, dp(9), dp(9))

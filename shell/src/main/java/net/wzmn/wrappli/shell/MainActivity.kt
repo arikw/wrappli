@@ -58,11 +58,17 @@ open class MainActivity : Activity(), PageFeatures {
         private const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
         private const val EXTRA_PACKAGE = "net.wzmn.wrappli.extra.PACKAGE"
         private const val EXTRA_URL = "net.wzmn.wrappli.extra.URL"
+        /** The circle of pull to refresh. */
+        private const val PULL_CIRCLE = 0xfffafafa.toInt()
         /** The address a [WindowActivity] opens. */
         const val EXTRA_WINDOW_URL = "net.wzmn.wrappli.extra.WINDOW_URL"
     }
 
     private lateinit var config: ShellConfig
+    /** All of the screen: behind Android's bars it shows the app's color. */
+    private var screen: FrameLayout? = null
+    /** [ShellConfig.colorIn] as the screen shows it now. */
+    private var colorShown: Int? = null
     private var siteDataSeen = SiteDataProvider.changes.get()
     private lateinit var web: ShellWebView
     private lateinit var refresh: PageRefreshLayout
@@ -179,7 +185,7 @@ open class MainActivity : Activity(), PageFeatures {
                 if (pullAction() == ShellConfig.PULL_READER) { isRefreshing = false; onPageMenu(R.string.reader_view) } else web.reload()
             }
             // The arrow in the app's color, readable on the circle (light gray).
-            setColorSchemeColors(LineColor.readable(appColor, 0xfffafafa.toInt()))
+            setColorSchemeColors(LineColor.readable(appColor, PULL_CIRCLE))
             isEnabled = pullAction() != ShellConfig.PULL_NONE
         }
         // "Show address" moved to the settings screen; it stays in the menu only when Wrappli is
@@ -313,7 +319,9 @@ open class MainActivity : Activity(), PageFeatures {
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
         // The system bars are transparent (edge-to-edge); the padding area behind them shows the theme color.
-        config.colorIn(this)?.let { color ->
+        screen = root
+        colorShown = config.colorIn(this)
+        colorShown?.let { color ->
             root.setBackgroundColor(color or 0xff000000.toInt())
             setLightBars(isLight(color))
         }
@@ -789,7 +797,38 @@ open class MainActivity : Activity(), PageFeatures {
     private var tintAgain = Runnable {}
 
     /** The color of the loading signs: the site's, else its icon's main color (the phone's accent color has nothing to do with the app). */
-    private val appColor by lazy { config.colorIn(this)?.let { it or 0xff000000.toInt() } ?: LineColor.ofIcon(this) }
+    private val appColor get() = config.colorIn(this)?.let { it or 0xff000000.toInt() } ?: iconColor
+    private val iconColor by lazy { LineColor.ofIcon(this) }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        recolor()
+    }
+
+    /**
+     * The look went light or dark while the screen is open. Android does not make it again for that (the page would
+     * load anew, with what was typed in it lost): what the app itself draws takes the color of the new look here. An
+     * app with one color for both has nothing to change.
+     */
+    internal fun recolor() {
+        val bar = header ?: return
+        if (config.themeColorDark == null) return
+        val color = config.colorIn(this)
+        if (color == colorShown) return
+        colorShown = color
+        // No color of its own in this look: the theme's, as it is now.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) theme.rebase()
+        val barColor = color ?: config.backgroundColor
+        bar.setColor(barColor)
+        tab?.setColor(barColor)
+        screen?.setBackgroundColor(bar.background)
+        setLightBars(isLight(bar.background))
+        cameraStrip.setColor(barColor ?: MenuTab.DEFAULT_COLOR)
+        popups.setColor(color)
+        refresh.setColorSchemeColors(LineColor.readable(appColor, PULL_CIRCLE))
+        if (loading.visibility == android.view.View.VISIBLE) tintLoading()
+        else loading.progressTintList = android.content.res.ColorStateList.valueOf(appColor)
+    }
 
     /** Forward only when the page (the pop-up's, when one is open) has somewhere to go. */
     /** The first rows of every page menu ([PageMenu.rows]). */
@@ -1568,6 +1607,8 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onStart() {
         super.onStart()
         started = true
+        // Changed while the app was away.
+        recolor()
         if (left) blankPage?.onStart()
         if (cardPlay) playFromCard(false)
         // The phone's screen is on again with the floating window open: it starts again but does not resume.

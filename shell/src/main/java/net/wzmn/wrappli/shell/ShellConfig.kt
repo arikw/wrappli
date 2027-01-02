@@ -143,7 +143,7 @@ data class ShellConfig(
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
-    /** The app's color in the light or dark look [context] has now. The screen is made again when that changes. */
+    /** The app's color in the light or dark look [context] has now. An open screen takes the other one when that changes ([MainActivity.recolor]). */
     fun colorIn(context: Context): Int? {
         val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         return themeColorDark?.takeIf { night } ?: themeColor
