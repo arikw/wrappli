@@ -123,7 +123,7 @@
     <string name="main_summary_details">名稱、位址和圖示</string>
     <string name="main_summary_notif_off">已關閉:網站無法請求</string>
     <string name="main_summary_notif_on">網站可以請求傳送通知</string>
-    <string name="main_summary_advanced">桌面版網站、瀏覽器標識</string>
+    <string name="main_summary_advanced">桌面版網站、瀏覽器標識、Proxy、DNS</string>
     <string name="main_pull_gesture">下拉手勢</string>
     <string name="main_pull_on">已開啟:從頁面頂部下拉頁面時,%1$s</string>
     <string name="main_pull_off">已關閉:下拉頁面不執行任何操作</string>

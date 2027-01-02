@@ -123,7 +123,7 @@
     <string name="main_summary_details">Nombre, dirección e icono</string>
     <string name="main_summary_notif_off">Desactivadas: los sitios no pueden pedirlas</string>
     <string name="main_summary_notif_on">Los sitios pueden pedir enviar notificaciones</string>
-    <string name="main_summary_advanced">Sitio de escritorio, identidad del navegador</string>
+    <string name="main_summary_advanced">Sitio de escritorio, identidad del navegador, proxy, DNS</string>
     <string name="main_pull_gesture">Gesto de deslizar hacia abajo</string>
     <string name="main_pull_on">Activado: al deslizar la página hacia abajo desde su parte superior, %1$s</string>
     <string name="main_pull_off">Desactivado: deslizar la página hacia abajo no hace nada</string>

@@ -123,7 +123,7 @@
     <string name="main_summary_details">名前、アドレス、アイコン</string>
     <string name="main_summary_notif_off">オフ: サイトは通知を要求できません</string>
     <string name="main_summary_notif_on">サイトが通知の送信を要求できます</string>
-    <string name="main_summary_advanced">PC 版サイト、ブラウザの識別情報</string>
+    <string name="main_summary_advanced">PC 版サイト、ブラウザの識別情報、プロキシ、DNS</string>
     <string name="main_pull_gesture">下に引っ張る操作</string>
     <string name="main_pull_on">オン: ページの先頭から下に引っ張ると、%1$s</string>
     <string name="main_pull_off">オフ: ページを下に引っ張っても何も起こりません</string>

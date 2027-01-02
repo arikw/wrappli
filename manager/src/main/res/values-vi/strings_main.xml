@@ -123,7 +123,7 @@
     <string name="main_summary_details">Tên, địa chỉ và biểu tượng</string>
     <string name="main_summary_notif_off">Tắt: trang web không thể xin phép</string>
     <string name="main_summary_notif_on">Trang web có thể xin phép gửi thông báo</string>
-    <string name="main_summary_advanced">Trang web cho máy tính, danh tính trình duyệt</string>
+    <string name="main_summary_advanced">Trang web cho máy tính, danh tính trình duyệt, proxy, DNS</string>
     <string name="main_pull_gesture">Cử chỉ kéo xuống</string>
     <string name="main_pull_on">Bật: kéo trang xuống từ đầu trang sẽ %1$s</string>
     <string name="main_pull_off">Tắt: kéo trang xuống không làm gì</string>

@@ -123,7 +123,7 @@
     <string name="main_summary_details">Nome, indirizzo e icona</string>
     <string name="main_summary_notif_off">Disattivate: i siti non possono chiederle</string>
     <string name="main_summary_notif_on">I siti possono chiedere di inviare notifiche</string>
-    <string name="main_summary_advanced">Sito desktop, identità del browser</string>
+    <string name="main_summary_advanced">Sito desktop, identità del browser, proxy, DNS</string>
     <string name="main_pull_gesture">Gesto di trascinamento verso il basso</string>
     <string name="main_pull_on">Attivo: trascinando la pagina verso il basso dalla cima, %1$s</string>
     <string name="main_pull_off">Disattivato: trascinare la pagina verso il basso non fa nulla</string>

@@ -123,7 +123,7 @@
     <string name="main_summary_details">Name, Adresse und Symbol</string>
     <string name="main_summary_notif_off">Aus: Websites können nicht anfragen</string>
     <string name="main_summary_notif_on">Websites dürfen Benachrichtigungen anfragen</string>
-    <string name="main_summary_advanced">Desktop-Website, Browser-Identität</string>
+    <string name="main_summary_advanced">Desktop-Website, Browser-Identität, Proxy, DNS</string>
     <string name="main_pull_gesture">Herunterzieh-Geste</string>
     <string name="main_pull_on">Ein: Wenn du die Seite am oberen Rand herunterziehst, %1$s</string>
     <string name="main_pull_off">Aus: Herunterziehen der Seite bewirkt nichts</string>

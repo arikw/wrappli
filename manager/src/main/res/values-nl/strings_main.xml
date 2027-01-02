@@ -123,7 +123,7 @@
     <string name="main_summary_details">Naam, adres en pictogram</string>
     <string name="main_summary_notif_off">Uit: sites kunnen niet vragen</string>
     <string name="main_summary_notif_on">Sites mogen vragen om meldingen te sturen</string>
-    <string name="main_summary_advanced">Desktopsite, browseridentiteit</string>
+    <string name="main_summary_advanced">Desktopsite, browseridentiteit, proxy, DNS</string>
     <string name="main_pull_gesture">Omlaagtrekgebaar</string>
     <string name="main_pull_on">Aan: de pagina vanaf de bovenkant omlaag trekken %1$s</string>
     <string name="main_pull_off">Uit: de pagina omlaag trekken doet niets</string>

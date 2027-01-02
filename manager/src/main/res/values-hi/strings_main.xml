@@ -123,7 +123,7 @@
     <string name="main_summary_details">नाम, पता और आइकन</string>
     <string name="main_summary_notif_off">बंद: साइटें पूछ नहीं सकतीं</string>
     <string name="main_summary_notif_on">साइटें सूचनाएँ भेजने की अनुमति माँग सकती हैं</string>
-    <string name="main_summary_advanced">डेस्कटॉप साइट, ब्राउज़र पहचान</string>
+    <string name="main_summary_advanced">डेस्कटॉप साइट, ब्राउज़र पहचान, प्रॉक्सी, DNS</string>
     <string name="main_pull_gesture">नीचे खींचने का इशारा</string>
     <string name="main_pull_on">चालू: पेज को उसके ऊपरी सिरे से नीचे खींचने पर %1$s</string>
     <string name="main_pull_off">बंद: पेज को नीचे खींचने से कुछ नहीं होता</string>

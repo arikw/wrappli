@@ -123,7 +123,7 @@
     <string name="main_summary_details">Nama, alamat, dan ikon</string>
     <string name="main_summary_notif_off">Mati: situs tidak dapat meminta</string>
     <string name="main_summary_notif_on">Situs boleh meminta izin mengirim notifikasi</string>
-    <string name="main_summary_advanced">Situs desktop, identitas browser</string>
+    <string name="main_summary_advanced">Situs desktop, identitas browser, proxy, DNS</string>
     <string name="main_pull_gesture">Gestur tarik ke bawah</string>
     <string name="main_pull_on">Aktif: menarik halaman ke bawah dari atasnya %1$s</string>
     <string name="main_pull_off">Mati: menarik halaman ke bawah tidak melakukan apa-apa</string>
