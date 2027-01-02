@@ -55,6 +55,7 @@
     <string name="no_page">Henüz açık bir sayfa yok</string>
     <string name="page_menu">Sayfa menüsü</string>
     <string name="reload">Yenile</string>
+    <string name="hard_reload">Önbelleksiz yenile</string>
     <string name="forward">İleri</string>
     <string name="home">Ana sayfa</string>
     <string name="show_address">Adresi göster</string>

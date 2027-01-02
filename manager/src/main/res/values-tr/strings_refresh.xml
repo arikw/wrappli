@@ -3,4 +3,5 @@
     <string name="refresh_auto">Otomatik yenileme</string>
     <string name="refresh_note_54">Sayfa birkaç saniyede veya dakikada bir kendiliğinden yenilenebilir, uygulama kapalıyken de (Ayarlar, Davranış).</string>
     <string name="refresh_note_76">Otomatik yenileme yalnızca uygulama ekranda değilken çalışabilir; sayfa siz bakarken yeniden yüklenmez (Ayarlar, Davranış).</string>
+    <string name="reload_note_109">Uygulama menüsündeki “Önbelleksiz yenile”, değiştiği hâlde eski görünümüyle açılan bir sitenin sayfasını internetten yeniden yükler. Oturumunuz açık kalır.</string>
 </resources>

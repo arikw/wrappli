@@ -55,6 +55,7 @@
     <string name="no_page">Nie otwarto jeszcze żadnej strony</string>
     <string name="page_menu">Menu strony</string>
     <string name="reload">Odśwież</string>
+    <string name="hard_reload">Odśwież bez pamięci podręcznej</string>
     <string name="forward">Dalej</string>
     <string name="home">Strona główna</string>
     <string name="show_address">Pokaż adres</string>

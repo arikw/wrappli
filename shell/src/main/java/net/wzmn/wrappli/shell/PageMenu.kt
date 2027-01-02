@@ -36,6 +36,13 @@ object PageMenu {
     /** An app made from an HTML file ([LocalFile]): its private address means nothing to share or to open elsewhere. */
     @Volatile var localFile = false
 
+    /**
+     * The page from the internet, whatever the cache has ([Offline.hardReload]). Not in an app that never goes
+     * online (it has [LOAD_LIVE]) nor in one made from a file (nothing of it comes from the internet).
+     */
+    val HARD_RELOAD = Item(R.string.hard_reload, R.drawable.ic_refresh)
+    @Volatile var hardReload = false
+
     /** The list under the row; null is a divider. */
     val ITEMS: List<Item?> get() = listOfNotNull(
         EXTENSIONS.takeIf { Extensions.hasWindows },
@@ -44,8 +51,7 @@ object PageMenu {
         Item(R.string.find_in_page, R.drawable.ic_search),
         Item(R.string.reader_view, R.drawable.ic_reader),
         Item(R.string.text_and_zoom, R.drawable.ic_text_size, R.string.menu_text_and_zoom),
-        null,
-    ) + listOfNotNull(SECRETS.takeIf { secrets }) + listOf(
+    ) + listOfNotNull(HARD_RELOAD.takeIf { hardReload }) + listOf(null) + listOfNotNull(SECRETS.takeIf { secrets }) + listOf(
         Item(R.string.site_permissions, R.drawable.ic_lock, R.string.menu_site_permissions),
         Item(R.string.app_settings, R.drawable.ic_settings),
     )

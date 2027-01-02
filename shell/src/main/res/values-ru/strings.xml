@@ -55,6 +55,7 @@
     <string name="no_page">Ни одна страница пока не открыта</string>
     <string name="page_menu">Меню страницы</string>
     <string name="reload">Обновить</string>
+    <string name="hard_reload">Обновить без кеша</string>
     <string name="forward">Вперёд</string>
     <string name="home">Главная страница</string>
     <string name="show_address">Показывать адрес</string>

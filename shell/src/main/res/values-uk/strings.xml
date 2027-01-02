@@ -55,6 +55,7 @@
     <string name="no_page">Жодну сторінку ще не відкрито</string>
     <string name="page_menu">Меню сторінки</string>
     <string name="reload">Перезавантажити</string>
+    <string name="hard_reload">Перезавантажити без кешу</string>
     <string name="forward">Уперед</string>
     <string name="home">Головна сторінка</string>
     <string name="show_address">Показати адресу</string>

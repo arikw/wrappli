@@ -55,6 +55,7 @@
     <string name="no_page">لم تُفتح أي صفحة بعد</string>
     <string name="page_menu">قائمة الصفحة</string>
     <string name="reload">إعادة التحميل</string>
+    <string name="hard_reload">إعادة التحميل دون ذاكرة التخزين المؤقت</string>
     <string name="forward">للأمام</string>
     <string name="home">الصفحة الرئيسية</string>
     <string name="show_address">إظهار العنوان</string>

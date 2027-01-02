@@ -55,6 +55,7 @@
     <string name="no_page">Aucune page n\'est encore ouverte</string>
     <string name="page_menu">Menu de la page</string>
     <string name="reload">Actualiser</string>
+    <string name="hard_reload">Actualiser sans le cache</string>
     <string name="forward">Suivant</string>
     <string name="home">Page d\'accueil</string>
     <string name="show_address">Afficher l\'adresse</string>
