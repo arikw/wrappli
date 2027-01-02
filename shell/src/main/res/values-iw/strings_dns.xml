@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">שרת ה-DNS לא עונה</string>
+    <string name="err_dnsserver_text">שרת ה-DNS שהוגדר לאפליקציה הזו ב-Wrappli לא ענה, ולכן הכתובת של %1$s לא ידועה. ה-DNS של הטלפון לא נשאל.</string>
+</resources>

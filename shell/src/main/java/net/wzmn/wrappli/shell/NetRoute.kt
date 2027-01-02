@@ -20,13 +20,15 @@ import java.net.URL
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import net.wzmn.wrappli.webmanifest.DnsServer
 import net.wzmn.wrappli.webmanifest.ProxyAddress
 import net.wzmn.wrappli.webmanifest.Relay
 import net.wzmn.wrappli.webmanifest.RouteSettings
 
 /**
- * How this app reaches the internet when a proxy is set for it in Wrappli: everything goes to a [Relay] in
- * the app itself, which passes it on. Nothing set: none of this runs, and the app connects as the phone does.
+ * How this app reaches the internet when a proxy or a DNS server is set for it in Wrappli: everything goes to a
+ * [Relay] in the app itself, which looks names up and passes it on. Nothing set: none of this runs, and the app
+ * connects as the phone does.
  *
  * Two kinds of connections:
  * - **The pages'.** WebView takes a proxy for the whole app ([ProxyController]), but only says later, on the main
@@ -35,7 +37,8 @@ import net.wzmn.wrappli.webmanifest.RouteSettings
  * - **The app's own** (downloads, the service worker's script, pictures of notifications…): [open], in place
  *   of `URL.openConnection()`, everywhere.
  *
- * Whatever goes wrong, nothing goes out without the proxy: the page does not load, and [trouble] says why.
+ * Whatever goes wrong, nothing goes out without the proxy, and the phone's DNS is not asked instead: the page does
+ * not load, and [trouble] says why.
  *
  * Not covered, because it does not go through the engine's HTTP connections: WebRTC (video calls), which would
  * connect directly and show the phone's own address. [guard] takes it away from pages while a proxy is set.
@@ -57,7 +60,7 @@ object NetRoute {
         @Volatile var problem: String? = refused
     }
 
-    /** Null until a proxy is set in this run of the app: then nothing here does anything. */
+    /** Null until something is set in this run of the app: then nothing here does anything. */
     @Volatile private var way: Way? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -69,13 +72,15 @@ object NetRoute {
     @Synchronized fun follow(settings: RouteSettings) {
         val now = way
         if (settings == (now?.settings ?: RouteSettings())) return
-        val address = ProxyAddress.parse(settings.proxy)
+        val proxy = ProxyAddress.parse(settings.proxy)
+        val dns = DnsServer.parse(settings.dns)
         way = when {
             settings.isPhones -> Way(settings, null, null)
             settings.awaitsLogin -> Way(settings, null, "proxy: no user name and password yet")
             // From a newer Wrappli: better no connection than one the user did not want.
-            address == null -> Way(settings, null, "proxy: ${settings.proxy}")
-            else -> runCatching { Way(settings, Relay(address, settings.user, settings.password, ::isMine), null) }
+            proxy == null && settings.proxy.isNotBlank() -> Way(settings, null, "proxy: ${settings.proxy}")
+            dns == null && settings.dns.isNotBlank() -> Way(settings, null, "DNS: ${settings.dns}")
+            else -> runCatching { Way(settings, Relay(proxy, settings.user, settings.password, dns, ::isMine), null) }
                 .getOrElse { Way(settings, null, "relay: $it") }
         }
         // Requests that waited for the one before go on with this one.
@@ -83,7 +88,7 @@ object NetRoute {
         // What still goes through the one before ends now, not when the page is next loaded.
         now?.relay?.let { old -> thread(name = "wrappli-route") { old.close() } }
         changes++
-        Log.i(TAG, "route: ${if (settings.isPhones) "the phone's" else settings.proxy}")
+        Log.i(TAG, "route: ${if (settings.isPhones) "the phone's" else settings}")
     }
 
     /**

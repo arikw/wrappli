@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS sunucusu</string>
+    <string name="dns_desc">Bu uygulama için sitelerin adreslerini şifreli bir bağlantıyla bulur. Yanıt vermezse uygulama hata gösterir; onun yerine telefonun DNS\'ine sormaz.</string>
+    <string name="dns_other">Başka bir sunucu</string>
+    <string name="dns_address">Adres</string>
+    <string name="dns_bad">Bu, şifreli bir DNS sunucusunun adresi değil</string>
+    <string name="dns_limits">Hâlâ telefonun aradıkları: ev ağındaki adlar (printer.local gibi), bildirimler, görüntülü aramalar, bir sitenin önceden aranmasını istediği adlar ve sitenin adını ve simgesini okurken Wrappli\'nin kendisi.</string>
+    <string name="dns_note_110">DNS sunucusu: bir uygulama siteleri kendi DNS sunucusuyla, şifreli bir bağlantı (DNS over HTTPS veya TLS) üzerinden arayabilir. Seçmek için: Ayarlar, “Gelişmiş”.</string>
+</resources>

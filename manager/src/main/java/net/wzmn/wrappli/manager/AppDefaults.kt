@@ -56,6 +56,7 @@ object AppDefaults {
         "userAgent" to listOf("userAgentMode", "userAgentCustom"),
         "offline" to listOf("offlineCopy", "offlineOnly"),
         "proxy" to listOf("proxy", "proxyUser", "proxyPassword"),
+        "dnsServer" to listOf("dnsServer"),
     )
 
     const val EXT = "ext:"
@@ -154,7 +155,7 @@ object AppDefaults {
         s.otherSitesBrowser = r.otherSitesBrowser; s.otherSubdomains = r.otherSubdomains; s.incognito = r.incognito; s.passkeys = r.passkeys; s.passwords = r.passwords; s.passwordsAuto = r.passwordsAuto
         s.autoRefresh = r.autoRefresh; s.autoRefreshEvery = r.autoRefreshEvery; s.autoRefreshBackground = r.autoRefreshBackground
         s.autoRefreshHidden = r.autoRefreshHidden; s.autoRefreshSaver = r.autoRefreshSaver; s.headerTap = r.headerTap; s.headerPull = r.headerPull; s.menuHidden = r.menuHidden
-        s.proxy = r.proxy; s.proxyUser = r.proxyUser; s.proxyPassword = r.proxyPassword
+        s.proxy = r.proxy; s.proxyUser = r.proxyUser; s.proxyPassword = r.proxyPassword; s.dnsServer = r.dnsServer
         s.offlineCopy = r.offlineCopy; s.offlineOnly = r.offlineOnly; s.cameraSpace = r.cameraSpace; s.cameraSpaceTall = r.cameraSpaceTall
         s.appLock = r.appLock; s.appLockAfter = r.appLockAfter; s.language = r.language; s.blockedPermissions = r.blockedPermissions
         s.userAgentMode = r.userAgentMode; s.userAgentCustom = r.userAgentCustom.orEmpty()
@@ -185,7 +186,7 @@ internal fun AppRecord.withSettings(s: AppSettingsState): AppRecord = copy(
     otherSitesBrowser = s.otherSitesBrowser, otherSubdomains = s.otherSubdomains, incognito = s.incognito, passkeys = s.passkeys, passwords = s.passwords, passwordsAuto = s.passwordsAuto,
     autoRefresh = s.autoRefresh, autoRefreshEvery = s.autoRefreshEvery, autoRefreshBackground = s.autoRefreshBackground,
     autoRefreshHidden = s.autoRefreshHidden, autoRefreshSaver = s.autoRefreshSaver, headerTap = s.headerTap, headerPull = s.headerPull, menuHidden = s.menuHidden,
-    proxy = s.proxy, proxyUser = s.proxyUser, proxyPassword = s.proxyPassword,
+    proxy = s.proxy, proxyUser = s.proxyUser, proxyPassword = s.proxyPassword, dnsServer = s.dnsServer,
     offlineCopy = s.offlineCopy, offlineOnly = s.offlineOnly, cameraSpace = s.cameraSpace, cameraSpaceTall = s.cameraSpaceTall,
     appLock = s.appLock, appLockAfter = s.appLockAfter, language = s.language, blockedPermissions = s.blockedPermissions,
     userAgentMode = if (s.userAgentMode == UserAgents.MODE_CUSTOM && s.userAgentCustom.isBlank()) UserAgents.MODE_CHROME else s.userAgentMode,

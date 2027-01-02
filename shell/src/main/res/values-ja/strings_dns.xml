@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">DNS サーバーが応答しません</string>
+    <string name="err_dnsserver_text">Wrappli でこのアプリに設定された DNS サーバーが応答しなかったため、%1$s のアドレスがわかりません。スマートフォンの DNS には問い合わせていません。</string>
+</resources>

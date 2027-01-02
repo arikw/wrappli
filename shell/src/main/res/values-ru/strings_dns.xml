@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">DNS-сервер не отвечает</string>
+    <string name="err_dnsserver_text">DNS-сервер, заданный для этого приложения в Wrappli, не ответил, поэтому адрес %1$s неизвестен. DNS телефона не спрашивался.</string>
+</resources>

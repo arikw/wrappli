@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS server</string>
+    <string name="dns_desc">Finds the addresses of sites for this app, over an encrypted connection. If it does not answer, the app shows an error; it does not ask the phone\'s DNS instead.</string>
+    <string name="dns_other">Another server</string>
+    <string name="dns_address">Address</string>
+    <string name="dns_bad">This is not the address of an encrypted DNS server</string>
+    <string name="dns_limits">Still looked up by the phone: names on the home network (such as printer.local), notifications, video calls, names a site asks to have looked up ahead, and Wrappli itself when it reads the site\'s name and icon.</string>
+    <string name="dns_note_110">DNS server: an app can look up sites with a DNS server of its own, over an encrypted connection (DNS over HTTPS or TLS). To choose one: Settings, Advanced.</string>
+</resources>

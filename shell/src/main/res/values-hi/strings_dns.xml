@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">DNS सर्वर जवाब नहीं दे रहा</string>
+    <string name="err_dnsserver_text">Wrappli में इस ऐप के लिए सेट किए गए DNS सर्वर ने जवाब नहीं दिया, इसलिए %1$s का पता नहीं मिला। फ़ोन के DNS से नहीं पूछा गया।</string>
+</resources>

@@ -152,6 +152,7 @@ object AppFactory {
         // Empty, not left out, while there is a proxy: the app then knows that it has none (any more).
         "proxyUser" to record.proxyUser.takeIf { record.proxy.isNotEmpty() },
         "proxyPassword" to record.proxyPassword.takeIf { record.proxy.isNotEmpty() },
+        "dnsServer" to record.dnsServer.ifEmpty { null },
         "cameraSpace" to record.cameraSpace,
         "cameraSpaceTall" to record.cameraSpaceTall,
         "appLock" to record.appLock,

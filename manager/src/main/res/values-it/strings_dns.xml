@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Server DNS</string>
+    <string name="dns_desc">Trova gli indirizzi dei siti per questa app, con una connessione cifrata. Se non risponde, l\'app mostra un errore; non chiede invece al DNS del telefono.</string>
+    <string name="dns_other">Un altro server</string>
+    <string name="dns_address">Indirizzo</string>
+    <string name="dns_bad">Non è l\'indirizzo di un server DNS cifrato</string>
+    <string name="dns_limits">Li cerca ancora il telefono: i nomi della rete di casa (come printer.local), le notifiche, le videochiamate, i nomi che un sito chiede di cercare in anticipo e Wrappli stesso quando legge il nome e l\'icona del sito.</string>
+    <string name="dns_note_110">Server DNS: un\'app può cercare i siti con un proprio server DNS, con una connessione cifrata (DNS over HTTPS o TLS). Per scegliere: Impostazioni, \"Avanzate\".</string>
+</resources>

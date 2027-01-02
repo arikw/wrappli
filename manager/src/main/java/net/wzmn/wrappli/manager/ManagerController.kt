@@ -85,6 +85,7 @@ interface AppSettingsState {
     var proxy: String
     var proxyUser: String
     var proxyPassword: String
+    var dnsServer: String
     var cameraSpace: String
     var cameraSpaceTall: Boolean
     var appLock: Boolean
@@ -226,6 +227,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     override var proxy by mutableStateOf("")
     override var proxyUser by mutableStateOf("")
     override var proxyPassword by mutableStateOf("")
+    override var dnsServer by mutableStateOf("")
     override var cameraSpace by mutableStateOf(CameraSpace.OFF)
     override var cameraSpaceTall by mutableStateOf(false)
     override var appLock by mutableStateOf(false)
@@ -309,6 +311,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     override var proxy by mutableStateOf(record.proxy)
     override var proxyUser by mutableStateOf(record.proxyUser)
     override var proxyPassword by mutableStateOf(record.proxyPassword)
+    override var dnsServer by mutableStateOf(record.dnsServer)
     override var cameraSpace by mutableStateOf(record.cameraSpace)
     override var cameraSpaceTall by mutableStateOf(record.cameraSpaceTall)
     override var appLock by mutableStateOf(record.appLock)
@@ -936,6 +939,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             proxy = d.proxy,
             proxyUser = d.proxyUser,
             proxyPassword = d.proxyPassword,
+            dnsServer = d.dnsServer,
             cameraSpace = d.cameraSpace,
             cameraSpaceTall = d.cameraSpaceTall,
             appLock = d.appLock,
@@ -1416,6 +1420,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             proxy = e.proxy,
             proxyUser = e.proxyUser,
             proxyPassword = e.proxyPassword,
+            dnsServer = e.dnsServer,
             cameraSpace = e.cameraSpace,
             cameraSpaceTall = e.cameraSpaceTall,
             appLock = e.appLock,
@@ -1543,6 +1548,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             proxy = e.proxy,
             proxyUser = e.proxyUser,
             proxyPassword = e.proxyPassword,
+            dnsServer = e.dnsServer,
             cameraSpace = e.cameraSpace,
             cameraSpaceTall = e.cameraSpaceTall,
             appLock = e.appLock,

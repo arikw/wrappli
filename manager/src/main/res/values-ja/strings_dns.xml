@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS サーバー</string>
+    <string name="dns_desc">このアプリのためにサイトのアドレスを暗号化された接続で調べます。応答しない場合はエラーを表示し、代わりにスマートフォンの DNS に問い合わせることはありません。</string>
+    <string name="dns_other">別のサーバー</string>
+    <string name="dns_address">アドレス</string>
+    <string name="dns_bad">暗号化 DNS サーバーのアドレスではありません</string>
+    <string name="dns_limits">引き続きスマートフォンが調べるもの: 家庭内ネットワークの名前（printer.local など）、通知、ビデオ通話、サイトが前もって調べるよう求める名前、サイトの名前やアイコンを読み取るときの Wrappli 自体。</string>
+    <string name="dns_note_110">DNS サーバー: アプリごとに専用の DNS サーバーを使い、暗号化された接続（DNS over HTTPS または TLS）でサイトを調べられます。選択するには、設定の「詳細設定」を開きます。</string>
+</resources>

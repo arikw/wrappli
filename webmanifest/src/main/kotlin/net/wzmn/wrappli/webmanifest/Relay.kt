@@ -22,14 +22,17 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * The way out to the internet of an app with a proxy of its own: a small HTTP proxy inside the app, which
- * the app's pages and its own connections all go through, and which passes them on to the user's proxy.
+ * The way out to the internet of an app with a proxy or a DNS server of its own: a small HTTP proxy inside the
+ * app, which the app's pages and its own connections all go through. It looks the sites' names up at [dns] when one is
+ * set, and passes the connections on to the user's [proxy], or without one opens them itself.
  *
  * Why not give the WebView the user's proxy itself: it takes no user name and password for one, says
  * only that "the tunnel failed" whatever went wrong, and the app's own connections (downloads, the
- * push service worker…) would need the same done again.
+ * push service worker…) would need the same done again. And a WebView cannot be given a DNS server at all: but behind
+ * a proxy it looks no name up, and leaves that to the proxy.
  *
- * It never connects to a site by itself: what cannot go through the proxy fails, and [problemOf] says why.
+ * It never goes around what is set: with a proxy that does not answer nothing connects, with a DNS server that
+ * does not answer the phone's own is not asked, and [problemOf] says why.
  * Encrypted pages stay encrypted end to end; the relay only carries their bytes.
  *
  * Other apps on the phone must not use it (it may hold the proxy's password). It listens only inside the
@@ -37,9 +40,10 @@ import javax.net.ssl.SSLSocketFactory
  * Android shows to no other app since Android 10; before that, [mine] tells whose a connection is.
  */
 class Relay(
-    private val proxy: ProxyAddress,
+    private val proxy: ProxyAddress?,
     private val user: String = "",
     private val password: String = "",
+    private val dns: DnsServer? = null,
     private val mine: (Socket) -> Boolean = { true },
     private val tls: SSLSocketFactory = SSLSocketFactory.getDefault() as SSLSocketFactory,
 ) : Closeable {
@@ -49,7 +53,11 @@ class Relay(
         PROXY,
         /** The proxy wants a user name and password, or refused the ones it got. */
         PROXY_LOGIN,
-        /** The proxy answers, but could not reach the site or does not let the app. */
+        /** The DNS server does not answer. */
+        DNS,
+        /** The DNS server knows no such name, or blocks it. */
+        NO_NAME,
+        /** The site does not answer; or the proxy does, but could not reach the site or does not let the app. */
         SITE,
     }
 
@@ -77,6 +85,8 @@ class Relay(
     /** Where it listens, for the WebView and for [java.net.Proxy]. */
     val address: InetSocketAddress = server.localSocketAddress as InetSocketAddress
 
+    private val names = dns?.let { DnsLookup(it, address, tls) }
+
     init {
         pool.execute {
             while (!closed) {
@@ -102,6 +112,7 @@ class Relay(
     override fun close() {
         closed = true
         runCatching { server.close() }
+        names?.close()
         open.toList().forEach(::shut)
         pool.shutdown()
     }
@@ -149,13 +160,14 @@ class Relay(
         val (authority, rest) = WHOLE.find(target)?.destructured ?: return
         val host = authority.replace(Regex(":\\d*$"), "").removeSurrounding("[", "]")
         val port = Regex(":(\\d+)$").find(authority)?.groupValues?.get(1)?.toInt() ?: 80
-        // To an HTTP proxy the request goes as it came; any other way there is a tunnel to the site.
-        val whole = proxy.scheme != ProxyAddress.SOCKS5
+        // To an HTTP proxy the request goes as it came; any other way there is a tunnel to the site. Also when the
+        // app looked the name up itself: in a whole request the proxy would read the name, and ask its own DNS.
+        val whole = proxy != null && proxy.scheme != ProxyAddress.SOCKS5 && !looksUp(host)
         val kept = headers.filter { h -> h.substringBefore(':').trim().lowercase() !in HOP }
         // http://host?query has no slash of its own.
         val address = if (whole) target else if (rest.startsWith("/")) rest else "/$rest"
         // A failure closes the connection with no answer: an answer would be shown as the site's own page.
-        val site = reach(host) { if (whole) dial().also { it.socket.soTimeout = 0 } else connect(host, port) }
+        val site = reach(host) { if (whole) dial(proxy!!).also { it.socket.soTimeout = 0 } else connect(host, port) }
         try {
             val request = buildList {
                 add("$method $address HTTP/1.1"); addAll(kept); add("Connection: close")
@@ -185,9 +197,40 @@ class Relay(
         throw e
     }
 
-    // ---- To the proxy, and through it to a site ----
+    // ---- To a site, or to the proxy and through it to a site ----
 
-    private fun dial(): Line {
+    /** Names of the home network are for the phone (or the proxy), and the DNS server cannot be asked where it is itself. */
+    private fun looksUp(host: String) = dns != null && host != dns.host && literal(host) == null && !DnsLookup.isHomeName(host)
+
+    /** The address of [host] from the app's own DNS server; null when it is not for that one to say. */
+    private fun lookUp(host: String): List<InetAddress>? {
+        if (!looksUp(host)) return null
+        val found = try { names!!.addresses(host) } catch (e: IOException) {
+            // On the way to the server it may have been the proxy that failed.
+            throw problemOf(dns!!.host)?.takeIf { it.problem == Problem.PROXY || it.problem == Problem.PROXY_LOGIN } ?: Failure(Problem.DNS, if (e.message.orEmpty().startsWith("$dns")) e.message!! else "$dns: ${why(e)}", e)
+        }
+        return found.ifEmpty { throw Failure(Problem.NO_NAME, "$dns: $host") }
+    }
+
+    private fun connect(host: String, port: Int): Line {
+        val found = lookUp(host)
+        if (proxy != null) return through(proxy, found?.first()?.hostAddress ?: host, port)
+        val socket = Socket()
+        open += socket
+        try {
+            val line = Line(firstOf((found ?: InetAddress.getAllByName(host).toList()).take(4), port, socket))
+            line.socket.soTimeout = 0
+            return line
+        } catch (e: java.net.UnknownHostException) {
+            shut(socket)
+            throw Failure(Problem.NO_NAME, "$host: ${why(e)}", e)
+        } catch (e: IOException) {
+            shut(socket)
+            throw Failure(Problem.SITE, "$host: ${why(e)}", e)
+        }
+    }
+
+    private fun dial(proxy: ProxyAddress): Line {
         val socket = Socket()
         open += socket
         try {
@@ -226,8 +269,8 @@ class Relay(
         return Line(s)
     }
 
-    private fun connect(host: String, port: Int): Line {
-        val line = dial()
+    private fun through(proxy: ProxyAddress, host: String, port: Int): Line {
+        val line = dial(proxy)
         try {
             if (proxy.scheme == ProxyAddress.SOCKS5) socks(line, host, port) else viaHttp(line, host, port)
             line.socket.soTimeout = 0
@@ -252,7 +295,7 @@ class Relay(
         if (status !in 200..299) throw Failure(Problem.SITE, "$proxy: $host: $status")
     }
 
-    /** RFC 1928, and RFC 1929 for the login. The site's name goes to the proxy, which looks it up. */
+    /** RFC 1928, and RFC 1929 for the login. The site's name goes to the proxy, which looks it up, unless the app did. */
     private fun socks(line: Line, host: String, port: Int) {
         val withLogin = user.isNotEmpty() || password.isNotEmpty()
         line.output.write(if (withLogin) byteArrayOf(5, 2, 0, 2) else byteArrayOf(5, 1, 0))

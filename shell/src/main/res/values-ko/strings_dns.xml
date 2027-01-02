@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">DNS 서버가 응답하지 않음</string>
+    <string name="err_dnsserver_text">Wrappli에서 이 앱에 설정한 DNS 서버가 응답하지 않아 %1$s의 주소를 알 수 없습니다. 휴대전화의 DNS에는 묻지 않았습니다.</string>
+</resources>

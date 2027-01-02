@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS-server</string>
+    <string name="dns_desc">Zoekt de adressen van sites voor deze app op, via een versleutelde verbinding. Antwoordt de server niet, dan toont de app een fout; de DNS van de telefoon wordt niet in plaats daarvan gevraagd.</string>
+    <string name="dns_other">Andere server</string>
+    <string name="dns_address">Adres</string>
+    <string name="dns_bad">Dit is geen adres van een versleutelde DNS-server</string>
+    <string name="dns_limits">Nog steeds opgezocht door de telefoon: namen op het thuisnetwerk (zoals printer.local), meldingen, videogesprekken, namen die een site vooraf laat opzoeken, en Wrappli zelf als het de naam en het pictogram van de site leest.</string>
+    <string name="dns_note_110">DNS-server: een app kan sites opzoeken met een eigen DNS-server, via een versleutelde verbinding (DNS over HTTPS of TLS). Kiezen: Instellingen, \'Geavanceerd\'.</string>
+</resources>

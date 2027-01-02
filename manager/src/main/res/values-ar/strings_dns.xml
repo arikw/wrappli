@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">خادم DNS</string>
+    <string name="dns_desc">يعثر على عناوين المواقع لهذا التطبيق عبر اتصال مشفّر. إذا لم يستجب، يعرض التطبيق خطأ، ولا يسأل DNS الهاتف بدلًا منه.</string>
+    <string name="dns_other">خادم آخر</string>
+    <string name="dns_address">العنوان</string>
+    <string name="dns_bad">هذا ليس عنوان خادم DNS مشفّر</string>
+    <string name="dns_limits">ما زال الهاتف يبحث عن: الأسماء في الشبكة المنزلية (مثل printer.local)، والإشعارات، ومكالمات الفيديو، والأسماء التي يطلب الموقع البحث عنها مسبقًا، وما يقرؤه Wrappli نفسه من اسم الموقع وأيقونته.</string>
+    <string name="dns_note_110">خادم DNS: يمكن للتطبيق أن يبحث عن المواقع بخادم DNS خاص به عبر اتصال مشفّر (DNS over HTTPS أو TLS). للاختيار: الإعدادات، «متقدم».</string>
+</resources>

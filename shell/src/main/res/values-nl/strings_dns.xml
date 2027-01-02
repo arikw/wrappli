@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">De DNS-server antwoordt niet</string>
+    <string name="err_dnsserver_text">De DNS-server die in Wrappli voor deze app is ingesteld, antwoordde niet, dus het adres van %1$s is niet bekend. De DNS van de telefoon is niet gevraagd.</string>
+</resources>

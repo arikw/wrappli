@@ -138,7 +138,7 @@ data class ShellConfig(
     val extensions: String = "",
     /** The user name and password written in the app's address, for when the site asks ([PageClient]). */
     val login: SiteLogin? = null,
-    /** The proxy the app connects through ([NetRoute]). */
+    /** The proxy the app connects through, and the DNS server it looks sites up at ([NetRoute]). */
     val route: RouteSettings = RouteSettings(),
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
@@ -188,7 +188,7 @@ data class ShellConfig(
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "videoTurn", "screenOrientation", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "askDownload", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto", "proxy", PROXY_USER, PROXY_PASSWORD,
+            "userScripts", "readerAlways", "readerLinks", "askDownload", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto", "proxy", PROXY_USER, PROXY_PASSWORD, "dnsServer",
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -318,7 +318,7 @@ data class ShellConfig(
                 pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 userScripts = (json["userScripts"] as? String)?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: "",
                 extensions = json["extensions"] as? String ?: "",
-                route = RouteSettings(json["proxy"] as? String ?: "", json[PROXY_USER] as? String ?: "", json[PROXY_PASSWORD] as? String ?: "", awaitsLogin = awaitsLogin),
+                route = RouteSettings(json["proxy"] as? String ?: "", json[PROXY_USER] as? String ?: "", json[PROXY_PASSWORD] as? String ?: "", json["dnsServer"] as? String ?: "", awaitsLogin),
                 live = liveText,
             )
         }

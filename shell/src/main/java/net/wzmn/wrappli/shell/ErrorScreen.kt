@@ -64,6 +64,8 @@ class ErrorScreen(
         /** The proxy set for the app ([NetRoute]): it does not answer, or refused the login. */
         PROXY(R.string.err_proxy_title, R.string.err_proxy_text, R.drawable.err_ic_refused),
         PROXY_LOGIN(R.string.err_proxy_login_title, R.string.err_proxy_login_text, R.drawable.err_ic_denied),
+        /** The DNS server set for the app does not answer. */
+        DNS_SERVER(R.string.err_dnsserver_title, R.string.err_dnsserver_text, R.drawable.err_ic_not_found),
         /** Offline only, and the page is not in the copy. */
         NOT_SAVED(R.string.err_not_saved_title, R.string.err_not_saved_text, R.drawable.err_ic_not_saved, warn = true),
     }
@@ -164,7 +166,7 @@ class ErrorScreen(
             show(if (status > 0) httpKind(status) else Kind.HTTP_4XX, url, if (status > 0) "HTTP $status" else d)
             return
         }
-        // Through the app's own proxy the engine only knows that there was no answer; the app knows why.
+        // Through the app's own relay the engine only knows that there was no answer; the app knows why.
         val way = if (ON_THE_WAY.any { d.contains(it) }) NetRoute.trouble(url.host) else null
         val kind = when {
             d.contains("ERR_CACHE_MISS") && offlineOnly() -> Kind.NOT_SAVED
@@ -172,7 +174,9 @@ class ErrorScreen(
             way != null -> when (way.problem) {
                 Relay.Problem.PROXY -> Kind.PROXY
                 Relay.Problem.PROXY_LOGIN -> Kind.PROXY_LOGIN
-                Relay.Problem.SITE -> Kind.REFUSED
+                Relay.Problem.DNS -> Kind.DNS_SERVER
+                Relay.Problem.NO_NAME -> Kind.NOT_FOUND
+                Relay.Problem.SITE -> if (way.cause is java.net.SocketTimeoutException) Kind.TIMEOUT else Kind.REFUSED
             }
             d.contains("NAME_NOT_RESOLVED") || d.contains("NAME_RESOLUTION") || d.contains("ADDRESS_UNREACHABLE") -> Kind.NOT_FOUND
             d.contains("TIMED_OUT") -> Kind.TIMEOUT
@@ -209,7 +213,7 @@ class ErrorScreen(
 
     private fun show(kind: Kind, url: Uri, detail: String) {
         // No page gets through at all, and the refusal is the app's own ([NetRoute.hold]), not an answer of the site.
-        NetRoute.blocked?.let { why -> if (kind != Kind.PROXY) { show(Kind.PROXY, url, why); return } }
+        NetRoute.blocked?.let { why -> if (kind != Kind.OTHER) { show(Kind.OTHER, url, why); return } }
         hide()
         val dark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val bg = if (dark) Color.rgb(18, 18, 18) else Color.WHITE

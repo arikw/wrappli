@@ -8,8 +8,12 @@ import java.net.Proxy
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
+import java.security.KeyStore
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -25,8 +29,9 @@ class RelayTest {
 
     @After fun end() = closing.forEach { runCatching { it.close() } }
 
-    private fun server(serve: (Socket) -> Unit): Int {
-        val s = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).also { closing += it }
+    private fun server(tls: Boolean = false, serve: (Socket) -> Unit): Int {
+        val here = InetAddress.getByName("127.0.0.1")
+        val s = (if (tls) TestTls.context.serverSocketFactory.createServerSocket(0, 50, here) else ServerSocket(0, 50, here)).also { closing += it }
         thread(isDaemon = true) {
             while (!s.isClosed) { val c = try { s.accept() } catch (_: IOException) { break }; thread(isDaemon = true) { c.use { runCatching { serve(it) } } } }
         }
@@ -62,7 +67,7 @@ class RelayTest {
         t.join()
     }
 
-    private fun httpProxy(login: String? = null, status: Int = 200) = server { c ->
+    private fun httpProxy(login: String? = null, status: Int = 200, tls: Boolean = false, dnsPort: Int = 0) = server(tls) { c ->
         val h = head(c.getInputStream()).ifEmpty { return@server }
         proxyHeads += h
         val given = h.firstOrNull { it.startsWith("Proxy-Authorization: Basic ") }?.substringAfterLast(' ')?.let { String(Base64.getDecoder().decode(it)) }
@@ -72,7 +77,7 @@ class RelayTest {
         if (method == "CONNECT") {
             asked += target
             if (status != 200) { out.write("HTTP/1.1 $status No\r\n\r\n".toByteArray()); return@server }
-            Socket("127.0.0.1", site).use { s -> out.write("HTTP/1.1 200 Connection established\r\nVia: x\r\n\r\n".toByteArray()); join(c, s) }
+            Socket("127.0.0.1", if (target.startsWith("dns.test:")) dnsPort else site).use { s -> out.write("HTTP/1.1 200 Connection established\r\nVia: x\r\n\r\n".toByteArray()); join(c, s) }
         } else {
             asked += target
             Socket("127.0.0.1", site).use { s ->
@@ -102,8 +107,8 @@ class RelayTest {
         if (answer == 0) Socket("127.0.0.1", site).use { join(c, it) }
     }
 
-    private fun relay(proxy: String, user: String = "", password: String = "", mine: (Socket) -> Boolean = { true }) =
-        Relay(ProxyAddress.parse(proxy)!!, user, password, mine).also { closing += it }
+    private fun relay(proxy: String, user: String = "", password: String = "", dns: String = "", mine: (Socket) -> Boolean = { true }) =
+        Relay(proxy.ifEmpty { null }?.let { ProxyAddress.parse(it)!! }, user, password, dns.ifEmpty { null }?.let { DnsServer.parse(it)!! }, mine, TestTls.context.socketFactory).also { closing += it }
 
     private fun get(r: Relay, url: String, body: String? = null): String {
         val c = URL(url).openConnection(Proxy(Proxy.Type.HTTP, r.address)) as HttpURLConnection
@@ -169,6 +174,124 @@ class RelayTest {
         assertEquals(listOf("site.invalid:443", "site.invalid:81", "site.invalid:80", "my_site.invalid:80", "[2001:db8:0:0:0:0:0:1]:81", "192.0.2.1:443", "[2001:db8:0:0:0:0:0:1]:443"), asked)
     }
 
+    /** What was asked, and over how many connections. */
+    private val questions = CopyOnWriteArrayList<String>()
+    private val dnsLinks = java.util.concurrent.atomic.AtomicInteger()
+
+    /** Knows site.example (127.0.0.1, through another name), six.example (::1) and blocked.example (0.0.0.0). */
+    private fun dnsAnswer(q: ByteArray): ByteArray {
+        val labels = ArrayList<String>(); var at = 12
+        while (q[at].toInt() != 0) { labels += String(q, at + 1, q[at].toInt()); at += q[at] + 1 }
+        val type = q[at + 2].toInt()
+        val name = labels.joinToString(".")
+        questions += "$name ${if (type == 1) "A" else "AAAA"}"
+        fun record(type: Int, data: ByteArray) = byteArrayOf(0xC0.toByte(), 12, 0, type.toByte(), 0, 1, 0, 0, 0, 60, 0, data.size.toByte()) + data
+        val answers = when {
+            name == "site.example" && type == 1 -> listOf(record(5, byteArrayOf(1, 'x'.code.toByte(), 0)), record(1, byteArrayOf(127, 0, 0, 1)))
+            name == "six.example" && type == 28 -> listOf(record(28, ByteArray(16).also { it[15] = 1 }))
+            name == "blocked.example" && type == 1 -> listOf(record(1, ByteArray(4)))
+            else -> emptyList()
+        }
+        val code = if (name.endsWith(".example")) 0 else if (name == "broken.test") 2 else 3
+        return byteArrayOf(q[0], q[1], 0x81.toByte(), (0x80 + code).toByte(), 0, 1, 0, answers.size.toByte(), 0, 0, 0, 0) + q.copyOfRange(12, at + 5) + answers.fold(ByteArray(0)) { a, b -> a + b }
+    }
+
+    private fun dnsOverTls() = server(tls = true) { c ->
+        dnsLinks.incrementAndGet()
+        val i = java.io.DataInputStream(c.getInputStream())
+        while (true) {
+            val a = dnsAnswer(ByteArray(i.readUnsignedShort()).also(i::readFully))
+            c.getOutputStream().write(byteArrayOf(0, a.size.toByte()) + a)
+        }
+    }
+
+    private fun dnsOverHttps(chunked: Boolean = false, status: Int = 200) = server(tls = true) { c ->
+        dnsLinks.incrementAndGet()
+        while (true) {
+            val h = head(c.getInputStream()).ifEmpty { return@server }
+            assertEquals("POST /dns-query HTTP/1.1", h.first())
+            assertTrue(h.contains("Content-Type: application/dns-message"))
+            val a = dnsAnswer(c.getInputStream().readNBytes(h.first { it.startsWith("Content-Length:") }.substringAfter(": ").toInt()))
+            c.getOutputStream().write("HTTP/1.1 $status X\r\n".toByteArray() + if (!chunked) "content-length: ${a.size}\r\n\r\n".toByteArray() + a
+                else "Transfer-Encoding: chunked\r\n\r\n5\r\n".toByteArray() + a.copyOf(5) + "\r\n${(a.size - 5).toString(16)}\r\n".toByteArray() + a.copyOfRange(5, a.size) + "\r\n0\r\n\r\n".toByteArray())
+        }
+    }
+
+    @Test fun namesFromTheDnsServerAndNoProxy() {
+        for (server in listOf("tls://127.0.0.1:${dnsOverTls()}", "https://127.0.0.1:${dnsOverHttps()}", "https://127.0.0.1:${dnsOverHttps(chunked = true)}")) {
+            questions.clear(); dnsLinks.set(0)
+            val r = relay("", dns = server)
+            assertEquals("/in ", throughTunnel(r, "site.example:$site"))
+            assertEquals("/a?b c", get(r, "http://site.example:$site/a?b", "c"))
+            // Asked once, and kept.
+            assertEquals(listOf("site.example A"), questions)
+            connect(r, "nowhere.test:443")
+            assertEquals(Relay.Problem.NO_NAME, r.problemOf("nowhere.test")?.problem)
+            connect(r, "blocked.example:443")
+            assertEquals(Relay.Problem.NO_NAME, r.problemOf("blocked.example")?.problem)
+            // IPv6 for a site that has nothing else: found (here nothing listens there).
+            connect(r, "six.example:1")
+            assertEquals(Relay.Problem.SITE, r.problemOf("six.example")?.problem)
+            assertEquals(listOf("site.example A", "nowhere.test A", "blocked.example A", "blocked.example AAAA", "six.example A", "six.example AAAA"), questions)
+            assertEquals(1, dnsLinks.get())
+        }
+    }
+
+    @Test fun whatTheDnsServerIsNotAsked() {
+        val r = relay("", dns = "tls://127.0.0.1:${dnsOverTls()}")
+        assertEquals("/in ", throughTunnel(r, "127.0.0.1:$site"))
+        assertEquals("/in ", throughTunnel(r, "localhost:$site"))
+        assertTrue(questions.isEmpty())
+    }
+
+    @Test fun aDnsServerThatDoesNotAnswerIsNoReasonToAskAnother() {
+        val dead = ServerSocket(0).use { it.localPort }
+        val notDns = server { c -> c.getOutputStream().write("SSH-2.0-x\r\n".toByteArray()) }
+        for (server in listOf("tls://127.0.0.1:$dead", "https://127.0.0.1:${dnsOverHttps(status = 503)}", "tls://127.0.0.1:$notDns")) {
+            val r = relay("", dns = server)
+            assertTrue(connect(r, "site.example:$site").second.startsWith("HTTP/1.1 502"))
+            assertEquals(server, Relay.Problem.DNS, r.problemOf("site.example")?.problem)
+        }
+        val r = relay("", dns = "tls://127.0.0.1:${dnsOverTls()}")
+        connect(r, "broken.test:443")
+        assertEquals(Relay.Problem.DNS, r.problemOf("broken.test")?.problem)
+        assertTrue(siteHeads.isEmpty())
+    }
+
+    @Test fun aDnsServerWithAnothersCertificate() {
+        // Its certificate is for dns.test and 127.0.0.1.
+        val r = relay("http://127.0.0.1:${httpProxy(dnsPort = dnsOverTls())}", dns = "tls://dns.test:853")
+        assertEquals("/in ", throughTunnel(r, "site.example:443"))
+        val other = relay("", dns = "tls://127.0.0.2:${dnsOverTls()}")
+        connect(other, "site.example:443")
+        assertEquals(Relay.Problem.DNS, other.problemOf("site.example")?.problem)
+    }
+
+    @Test fun aProxyAndADnsServer() {
+        for (tls in listOf(false, true)) {
+            asked.clear(); proxyHeads.clear()
+            val r = relay("${if (tls) "https" else "http"}://127.0.0.1:${httpProxy("me:secret", tls = tls, dnsPort = dnsOverTls())}", "me", "secret", dns = "dns.test")
+            assertEquals("/in ", throughTunnel(r, "site.example:443"))
+            assertEquals("/b ", get(r, "http://site.example/b"))
+            assertEquals("/c ", get(r, "http://printer/c"))
+            // The DNS server too through the proxy, which gets addresses in place of names, but for those of the home network.
+            assertEquals(listOf("dns.test:853", "127.0.0.1:443", "127.0.0.1:80", "http://printer/c"), asked)
+        }
+        val wrong = relay("http://127.0.0.1:${httpProxy("me:secret", dnsPort = dnsOverTls())}", dns = "dns.test")
+        connect(wrong, "site.example:443")
+        assertEquals(Relay.Problem.PROXY_LOGIN, wrong.problemOf("site.example")?.problem)
+    }
+
+    /** Only when asked for (WRAPPLI_LIVE_DNS): the servers offered by name, as they are today. */
+    @Test fun theServersOfferedAnswer() {
+        org.junit.Assume.assumeTrue(System.getenv("WRAPPLI_LIVE_DNS") != null)
+        val bad = DnsServer.KNOWN.mapNotNull { (name, address) ->
+            val r = Relay(null, dns = DnsServer.parse(address)).also { closing += it }
+            runCatching { connect(r, "example.com:443") }.fold({ (_, s) -> if (s.contains(" 200 ")) null else "$name: ${r.problemOf("example.com")}" }, { "$name: $it" })
+        }
+        assertTrue(bad.toString(), bad.isEmpty())
+    }
+
     @Test fun aWrongLogin() {
         for ((kind, port) in listOf("http" to httpProxy("me:secret"), "socks5" to socksProxy("me:secret"))) for (password in listOf("", "wrong")) {
             val r = relay("$kind://127.0.0.1:$port", if (password.isEmpty()) "" else "me", password)
@@ -223,5 +346,26 @@ class RelayTest {
         r.close()
         assertTrue(runCatching { s.getInputStream().read() }.getOrDefault(-1) < 0)
         assertTrue(runCatching { connect(r, "site.invalid:443") }.isFailure)
+    }
+}
+
+/** A certificate for dns.test, proxy.test and 127.0.0.1, made for these tests alone, and trusted only by them. */
+private object TestTls {
+    private const val STORE = "MIIEBgIBAzCCA7AGCSqGSIb3DQEHAaCCA6EEggOdMIIDmTCCASAGCSqGSIb3DQEHAaCCAREEggENMIIBCTCCAQUGCyqGSIb3DQEMCgECoIG9MIG6MGYGCSqGSIb3DQEFDTBZMDgGCSqGSIb3DQEFDDArBBT1N+EY" +
+            "UUAGCb9PaVmIINiGh+0s4gICJxACASAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEKr236g6IEz1jUk5OWPsemEEUBiFpmr1xRwG1ilY/CMxrM2acNej9V/1PPi6r3mFNv1+VunSQAQ1JxhFIAzKT0ndyqeE" +
+            "UUkZD/NzzAm+kiYUv0oFCgtSFXDI//7irodrZFcvMTYwEQYJKoZIhvcNAQkUMQQeAgB0MCEGCSqGSIb3DQEJFTEUBBJUaW1lIDE3OTg4NTg4ODk2NjYwggJxBgkqhkiG9w0BBwagggJiMIICXgIBADCCAlcGCSqG" +
+            "SIb3DQEHATBmBgkqhkiG9w0BBQ0wWTA4BgkqhkiG9w0BBQwwKwQUoeQ/pvWczJ+e/qX+iXlMcIS6qcICAicQAgEgMAwGCCqGSIb3DQIJBQAwHQYJYIZIAWUDBAEqBBD38+Ux6NqtapXiO07UfbzTgIIB4K0CG8Az" +
+            "xxfFnO3JiIgqiIaD44Wru9KUUTNLxGyol6ryyrqqikHHA+y5Obma7N8UXhTF3tEjhbEZQf2UfALVonX6SayHtW+v0HBf5OaGxU/OLBv/P9fmkMz9buiBXnHCLDuGBKbhb5ryzi2ch/HrJUVbX2SbOieNaqt9Ibgn" +
+            "ehvSsdu2UnLlRH5KYgGeC0jJLZDN7kYPgSny7k6Vn4r85h0cibjGs7hSKLMJpQV4LyOgtpXxKNapfbdvzA6MI7eL0GbAg2MiqWrKWxuifhzL6FqCm89UeyFhyyafila5Q/kygnJvKbx/w+7cBYzephZjHPQEP78K" +
+            "RHODyQN/V4VDLupFX39aXtKdRL++DsKc8sj15xBHvKH4xhmpFjk2jHCFmJAQD8nwiGWgLj32fCmYXwZJ6ilNmeP5atWMj6hLMri7F4bS7IqVRuo07ooIQFYTF8QElvBBNpi1AyWSM8kz4XhmPsn8/AKWcufg1sZ5" +
+            "aSxlZa5ziXuK04ub6RdmwDSxztLrBOgwutiZRFsC0Sa5wgFHZSrOi/tU7QVTlJ8Vv2xqh9f3YpUgJxyboCJ0WQtAZtCpsAxNRcPSye4UIn0iTmHn/EoZKrP9EwbFzhZaIQbCIfaOxXEtcz4dC9XrhW24nDBNMDEw" +
+            "DQYJYIZIAWUDBAIBBQAEIMp2z1Ca3fOM3N8gTbxH/AWQoEWeBg5QFYusckzSzrKoBBQZfzw7WMmXR3TnSlkFKCDGiIP8swICJxA="
+
+    val context: SSLContext by lazy {
+        val keys = KeyStore.getInstance("PKCS12").apply { load(Base64.getDecoder().decode(STORE).inputStream(), "testtest".toCharArray()) }
+        val own = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, "testtest".toCharArray()) }
+        val trusted = KeyStore.getInstance("PKCS12").apply { load(null, null); setCertificateEntry("t", keys.getCertificate("t")) }
+        val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(trusted) }
+        SSLContext.getInstance("TLS").apply { init(own.keyManagers, trust.trustManagers, null) }
     }
 }

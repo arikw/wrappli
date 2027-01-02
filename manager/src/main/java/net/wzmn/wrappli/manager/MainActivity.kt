@@ -1400,6 +1400,7 @@ private val FINDABLE = listOf(
     Findable(R.string.offline_copy, R.string.offline_copy_desc, SettingsPage.ADVANCED),
     Findable(R.string.offline_only, R.string.offline_only_desc, SettingsPage.ADVANCED),
     Findable(R.string.proxy_title, R.string.proxy_desc, SettingsPage.ADVANCED),
+    Findable(R.string.dns_title, R.string.dns_desc, SettingsPage.ADVANCED),
     Findable(R.string.main_app_id, null, SettingsPage.ADVANCED),
 )
 
@@ -1883,6 +1884,7 @@ private fun SettingsGroup(
                 }
             }
             Gated(g, "proxy", stringResource(R.string.proxy_title)) { ProxyRow(s, changed) }
+            Gated(g, "dnsServer", stringResource(R.string.dns_title)) { DnsRow(s, changed) }
             appId?.let { AppIdRow(it) }
         }
         SettingsPage.OPEN_LINKS -> {
@@ -3503,6 +3505,54 @@ private fun ProxyRow(s: AppSettingsState, changed: (String) -> Unit) {
     )
 }
 
+@Composable
+private fun dnsLabel(server: String): String =
+    if (server.isEmpty()) stringResource(R.string.lang_system)
+    else net.wzmn.wrappli.webmanifest.DnsServer.KNOWN.firstOrNull { it.second == server }?.first ?: server
+
+/** The app's own DNS server: like the phone, a known one, or one typed in; kept with the dialog's Save, as the proxy is. */
+@Composable
+private fun DnsRow(s: AppSettingsState, changed: (String) -> Unit) {
+    val known = net.wzmn.wrappli.webmanifest.DnsServer.KNOWN
+    var open by remember { mutableStateOf(false) }
+    ConnectionRow(stringResource(R.string.dns_title), if (s.dnsServer.isEmpty()) "" else dnsLabel(s.dnsServer)) { open = true }
+    if (!open) return
+    // One of the addresses, "" for the phone's, or null: another one, in the field.
+    var choice by remember { mutableStateOf(s.dnsServer.takeIf { v -> v.isEmpty() || known.any { it.second == v } }) }
+    var address by remember { mutableStateOf(if (choice == null) s.dnsServer else "") }
+    val typed = net.wzmn.wrappli.webmanifest.DnsServer.parse(address)
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.dns_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.dns_desc), style = MaterialTheme.typography.bodyMedium)
+                Column(Modifier.selectableGroup()) {
+                    for ((label, v) in listOf(stringResource(R.string.lang_system) to "") + known + listOf(stringResource(R.string.dns_other) to null)) Row(
+                        Modifier.fillMaxWidth().wideRow().heightIn(min = 48.dp)
+                            .selectable(selected = choice == v, role = androidx.compose.ui.semantics.Role.RadioButton) { choice = v }.padding(horizontal = ROW_INSET),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = choice == v, onClick = null)
+                        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
+                    }
+                }
+                if (choice == null) AddressField(address, { address = it }, stringResource(R.string.dns_address), "https://dns.example.com/dns-query, dns.example.com",
+                    stringResource(R.string.dns_bad).takeIf { typed == null && address.isNotBlank() })
+                Text(stringResource(R.string.dns_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = choice != null || typed != null, onClick = {
+                s.dnsServer = choice ?: typed.toString()
+                changed("dnsServer")
+                open = false
+            }) { Text(stringResource(R.string.main_save)) }
+        },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.main_cancel)) } },
+    )
+}
+
 /** A line with a server's address under its name, or that the app does as the phone does. */
 @Composable
 private fun ConnectionRow(title: String, value: String, onClick: () -> Unit) {
@@ -3949,6 +3999,7 @@ private fun defaultsLineName(line: String, extNames: Map<String, String>): Strin
         "appLock" -> R.string.lock_switch
         "userAgent" -> R.string.main_user_agent
         "proxy" -> R.string.proxy_title
+        "dnsServer" -> R.string.dns_title
         else -> R.string.offline_copy
     })
 
@@ -3994,6 +4045,7 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
         "appLock" -> onOff(s.appLock)
         "offline" -> onOff(s.offlineCopy)
         "proxy" -> s.proxy.ifEmpty { onOff(false) }
+        "dnsServer" -> dnsLabel(s.dnsServer)
         else -> null
     }
 }
