@@ -190,7 +190,7 @@ open class MainActivity : Activity(), PageFeatures {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         // The header bar or, while it is hidden, the floating menu button: chosen in the app's own
         // menu and kept per app. The manager's setting is only where a new app starts.
-        val barColor = config.themeColor ?: config.backgroundColor
+        val barColor = config.colorIn(this) ?: config.backgroundColor
         headerShown = config.headerShown ?: prefs.getBoolean(KEY_HEADER, config.menuStyle == ShellConfig.MENU_HEADER)
         // Quick on/off in the menu: they take effect here at once and are kept in Wrappli, like
         // the same switches in the settings screen.
@@ -313,7 +313,7 @@ open class MainActivity : Activity(), PageFeatures {
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
         // The system bars are transparent (edge-to-edge); the padding area behind them shows the theme color.
-        config.themeColor?.let { color ->
+        config.colorIn(this)?.let { color ->
             root.setBackgroundColor(color or 0xff000000.toInt())
             setLightBars(isLight(color))
         }
@@ -345,7 +345,7 @@ open class MainActivity : Activity(), PageFeatures {
         }
 
         updates = AppUpdates(this, config, link, { on -> header?.setUpdateAvailable(on); tab?.setUpdateAvailable(on) }, ::currentUrl, { reloadConfig() })
-        popups = PopupHost(this, root, config.themeColor, this, ::openExternally, {
+        popups = PopupHost(this, root, config.colorIn(this), this, ::openExternally, {
                 // The pop-up that played closed: its sound ended with it.
                 if (mediaWatch.playingView.let { it != null && it !== web && it !== popups.webView }) mediaWatch.onPageStarted(media)
                 updateBackCallback(); updatePip(); Extensions.inFront(popups.webView ?: web); Passwords.inFront(this, popups.webView ?: web)
@@ -789,7 +789,7 @@ open class MainActivity : Activity(), PageFeatures {
     private var tintAgain = Runnable {}
 
     /** The color of the loading signs: the site's, else its icon's main color (the phone's accent color has nothing to do with the app). */
-    private val appColor by lazy { config.themeColor?.let { it or 0xff000000.toInt() } ?: LineColor.ofIcon(this) }
+    private val appColor by lazy { config.colorIn(this)?.let { it or 0xff000000.toInt() } ?: LineColor.ofIcon(this) }
 
     /** Forward only when the page (the pop-up's, when one is open) has somewhere to go. */
     /** The first rows of every page menu ([PageMenu.rows]). */

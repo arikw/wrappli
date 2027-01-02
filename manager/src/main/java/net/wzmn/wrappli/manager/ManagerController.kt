@@ -163,6 +163,8 @@ class Draft(val inputUrl: String) : AppSettingsState {
     var scope by mutableStateOf("")
     var display by mutableStateOf("standalone")
     var themeHex by mutableStateOf("")
+    /** The app's color in dark mode; empty = the same one. */
+    var darkHex by mutableStateOf("")
     var backgroundColor by mutableStateOf<Int?>(null)
     var iconPng by mutableStateOf<ByteArray?>(null)
     var iconUrl by mutableStateOf<String?>(null)
@@ -170,6 +172,7 @@ class Draft(val inputUrl: String) : AppSettingsState {
     var preview by mutableStateOf<Bitmap?>(null)
     var siteLabel by mutableStateOf<String?>(null)
     var siteTheme by mutableStateOf<Int?>(null)
+    var siteThemeDark by mutableStateOf<Int?>(null)
     var siteStart by mutableStateOf<String?>(null)
     /** Empty = the site's background color. */
     var iconBgHex by mutableStateOf("")
@@ -249,6 +252,7 @@ class EditState(record0: AppRecord, icon: ByteArray?, val copiedFrom: String? = 
     var label by mutableStateOf(record.label)
     var startUrl by mutableStateOf(record.startUrl)
     var themeHex by mutableStateOf(record.themeColor?.let(CssColor::toHex).orEmpty())
+    var darkHex by mutableStateOf(record.themeColorDark?.let(CssColor::toHex).orEmpty())
     var iconPng by mutableStateOf(icon)
     var iconMaskable by mutableStateOf(record.iconMaskable)
     var iconChanged by mutableStateOf(false)
@@ -722,6 +726,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
                 d.label = m.label
                 d.siteLabel = m.label
                 d.siteTheme = m.themeColor
+                d.siteThemeDark = m.themeColorDark
                 d.siteStart = m.startUrl
                 d.startUrl = m.startUrl
                 d.scope = m.scope
@@ -870,6 +875,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             scope = scopeUrl,
             display = d.display,
             themeColor = theme,
+            themeColorDark = CssColor.parse(d.darkHex),
             backgroundColor = d.backgroundColor,
             iconMaskable = d.iconMaskable,
             iconFromFile = if (ownIcon) true else null,
@@ -944,7 +950,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             // Not sure the page read was the site itself: its details are not taken as the site's. But
             // the icon used is remembered with its address, so a later report of the same icon is not
             // "new" and a different one is.
-            site = SiteSnapshot(d.siteLabel, siteIconUrl, theme, d.backgroundColor).takeIf { d.fetchError == null && !d.redirectedAway }
+            site = SiteSnapshot(d.siteLabel, siteIconUrl, theme, d.backgroundColor, d.siteThemeDark).takeIf { d.fetchError == null && !d.redirectedAway }
                 ?: SiteSnapshot(null, siteIconUrl?.takeIf { d.iconPng != null }, null, null),
             overrides = overrides,
             createdAt = existing?.createdAt ?: now,
@@ -1241,7 +1247,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
 
     /** Puts what was read into the form; fields the user set are left alone. */
     private fun applySiteRead(e: EditState, m: SiteMetadata, iconPng: ByteArray?, iconUrl: String?, iconMaskable: Boolean) {
-        e.site = SiteSnapshot(m.label, iconUrl ?: e.site.iconUrl, m.themeColor, m.backgroundColor)
+        e.site = SiteSnapshot(m.label, iconUrl ?: e.site.iconUrl, m.themeColor, m.backgroundColor, m.themeColorDark)
         e.siteBackground = m.backgroundColor ?: e.siteBackground
         // New kinds of links from the site; the user's own stay as they are.
         val have = e.linkHandlers.map { it.scheme }.toSet()
@@ -1348,6 +1354,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             linkPatterns = if (start.host.equals(oldStart.host, true)) (AppStore.get(ctx, r.packageName)?.linkPatterns ?: r.linkPatterns).filter { it.host in e.extraHosts } else emptyList(),
             scope = scopeUrl,
             themeColor = theme,
+            themeColorDark = CssColor.parse(e.darkHex),
             iconMaskable = e.iconMaskable,
             iconBackground = CssColor.parse(e.iconBgHex),
             iconShape = e.iconShape,
@@ -1493,6 +1500,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         fun <T> kept(key: String, value: T, old: T?): T? = if (key in e.touched || old != null) value else old
         val record = r.copy(
             themeColor = theme,
+            themeColorDark = CssColor.parse(e.darkHex),
             overrides = overrides,
             theme = e.theme,
             darkenSites = e.darkenSites,

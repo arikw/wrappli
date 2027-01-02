@@ -62,6 +62,23 @@ class SiteMetadataResolverTest {
         assertEquals("https://www.example.com/apple.png", meta.icons[3].url)
     }
 
+    @Test fun aColorForDarkModeIsKeptApart() {
+        fun read(vararg metas: String) = SiteMetadataResolver.resolve(HtmlPageReader.read(metas.joinToString("", "<head>", "</head>"), pageUrl), null)
+        val light = """<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">"""
+        val dark = """<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#101010">"""
+        for (m in listOf(read(light, dark), read(dark, light))) {
+            assertEquals(0xffffffff.toInt(), m.themeColor)
+            assertEquals(0xff101010.toInt(), m.themeColorDark)
+            assertEquals(m.themeColorDark, SiteMetadata.fromJson(m.toJson()).themeColorDark)
+        }
+        // One color only: of the page, or for dark mode alone (then it is the page's only one).
+        assertEquals(null, read("""<meta name="theme-color" content="#336699">""").themeColorDark)
+        assertEquals(null, read(light).themeColorDark)
+        assertEquals(0xff101010.toInt(), read(dark).themeColor)
+        // Not a dark-mode color: everything but dark.
+        assertEquals(null, read("""<meta name="theme-color" media="not all and (prefers-color-scheme: dark)" content="#336699">""").themeColorDark)
+    }
+
     @Test fun titleShortenedToTheSiteName() {
         assertEquals("LinkedIn", SiteMetadataResolver.shortenTitle("Feed | LinkedIn", "linkedin.com"))
         assertEquals("Stack Overflow", SiteMetadataResolver.shortenTitle("Newest Questions - Stack Overflow", "stackoverflow.com"))

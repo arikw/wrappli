@@ -100,6 +100,7 @@ object AppFactory {
         "scope" to record.scope,
         "display" to record.display,
         "themeColor" to record.themeColor?.let(CssColor::toHex),
+        "themeColorDark" to record.themeColorDark?.let(CssColor::toHex),
         "backgroundColor" to record.backgroundColor?.let(CssColor::toHex),
         "managerPackage" to context.packageName,
         "managerCertSha256" to ownCertSha256(context),

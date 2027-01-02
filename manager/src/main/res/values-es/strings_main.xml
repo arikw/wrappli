@@ -86,6 +86,8 @@
     <string name="main_draft_note">Se usa al instalar la app. Después, cámbialo en los ajustes de la app.</string>
     <string name="main_icon_background">Fondo del icono</string>
     <string name="main_app_color">Color de la app</string>
+    <string name="main_app_color_dark">Color de la app en modo oscuro</string>
+    <string name="darkcolor_note_109">Una app puede tener otro color en modo oscuro (Ajustes, Apariencia): su barra superior y las barras de Android cambian con el tema. Si el sitio indica un color oscuro, se ofrece.</string>
     <string name="main_new_app">App nueva</string>
     <string name="main_icon">Icono</string>
     <string name="main_redirected_note">El sitio mostró a Wrappli una página de inicio de sesión o de comprobación del navegador, así que el nombre y el icono pueden ser los de esa página. La app enviará los reales cuando la supere.</string>

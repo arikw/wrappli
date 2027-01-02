@@ -15,10 +15,13 @@ object HtmlPageReader {
             // The link preview's picture: sometimes the only large square logo a site has (ynet: 200 px, its favicon 64).
             listOfNotNull(doc.selectFirst("meta[property=og:image][content]")?.absUrl("content")?.takeIf { it.isNotEmpty() }?.let { RawLink(it, SHARE_IMAGE_REL, "", "") })
         val manifest = links.firstOrNull { "manifest" in it.rel.lowercase().split(' ') }?.href
+        // A page may name one color for light mode and one for dark, in either order.
+        val (dark, others) = doc.select("meta[name=theme-color][content]").partition { PageMarks.isForDark(it.attr("media")) }
         return PageInfo(
             url = pageUrl,
             title = doc.title().trim().ifEmpty { null },
-            themeColor = doc.selectFirst("meta[name=theme-color][content]")?.attr("content"),
+            themeColor = (others.firstOrNull() ?: dark.firstOrNull())?.attr("content"),
+            themeColorDark = dark.firstOrNull()?.attr("content"),
             manifestUrl = manifest,
             links = links.filter { "manifest" !in it.rel.lowercase().split(' ') },
             siteName = PageMarks.SITE_NAME_SELECTORS.firstNotNullOfOrNull { doc.selectFirst(it)?.attr("content")?.trim()?.ifEmpty { null } },

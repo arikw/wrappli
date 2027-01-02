@@ -48,7 +48,7 @@ class LoadingCover(context: Context, private val web: WebView, config: ShellConf
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         contentDescription = config.name
         // The app's color, darker or lighter when too close to the background (as the loading line).
-        val ring = LineColor.readable(config.themeColor ?: accent, back)
+        val ring = LineColor.readable(config.colorIn(context) ?: accent, back)
         val icon = if (withIcon) runCatching { context.packageManager.getApplicationIcon(context.applicationInfo) }.getOrNull() else null
         // Android's own opening screen shows the icon 192dp wide (ICON_DP): the same size here, so nothing jumps.
         val size = ((if (withIcon) ICON_DP + 2 * (GAP_DP + 3.5f + ROOM_DP) else 48f) * density).toInt()

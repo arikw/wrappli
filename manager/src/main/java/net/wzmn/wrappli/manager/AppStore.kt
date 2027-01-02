@@ -17,6 +17,8 @@ data class SiteSnapshot(
     val iconUrl: String?,
     val themeColor: Int?,
     val backgroundColor: Int?,
+    /** The color the site names for dark mode: only offered, never taken by itself. */
+    val themeColorDark: Int? = null,
 )
 
 /** Shape of the launcher icon's background, see [Icons.launcherIcon]. */
@@ -97,6 +99,8 @@ data class AppRecord(
     val themeColor: Int?,
     val backgroundColor: Int?,
     val iconMaskable: Boolean,
+    /** The app's color in dark mode, chosen by the user; null = [themeColor] there too. */
+    val themeColorDark: Int? = null,
     /** Background of the launcher icon, chosen by the user; null = the site's background color, else white. */
     val iconBackground: Int? = null,
     val iconShape: String = IconShape.FULL,
@@ -580,6 +584,7 @@ object AppStore {
 
     private fun snapshotJson(s: SiteSnapshot) = mapOf(
         "label" to s.label, "iconUrl" to s.iconUrl, "themeColor" to color(s.themeColor), "backgroundColor" to color(s.backgroundColor),
+        "themeColorDark" to color(s.themeColorDark),
     )
 
     private fun snapshot(v: Any?): SiteSnapshot {
@@ -587,6 +592,7 @@ object AppStore {
         return SiteSnapshot(
             m["label"] as? String, m["iconUrl"] as? String,
             CssColor.parse(m["themeColor"] as? String), CssColor.parse(m["backgroundColor"] as? String),
+            CssColor.parse(m["themeColorDark"] as? String),
         )
     }
 
@@ -608,7 +614,7 @@ object AppStore {
 
     internal fun toJson(r: AppRecord) = mapOf(
         "packageName" to r.packageName, "label" to r.label, "startUrl" to r.startUrl, "scope" to r.scope,
-        "display" to r.display, "themeColor" to color(r.themeColor), "backgroundColor" to color(r.backgroundColor),
+        "display" to r.display, "themeColor" to color(r.themeColor), "themeColorDark" to color(r.themeColorDark), "backgroundColor" to color(r.backgroundColor),
         "iconMaskable" to r.iconMaskable, "iconBackground" to color(r.iconBackground), "iconShape" to r.iconShape, "iconScale" to r.iconScale, SIZING to SIZING_ALL, "iconCutout" to r.iconCutout, "iconFromFile" to r.iconFromFile, "iconTint" to color(r.iconTint), "iconTintMode" to r.iconTintMode, "iconWallpaper" to r.iconWallpaper, "iconPlate" to color(r.iconPlate), "iconInk" to color(r.iconInk), "iconFlat" to r.iconFlat,
         "menuStyle" to r.menuStyle, "desktop" to r.desktop, "plainHttp" to r.plainHttp, "userAgentMode" to r.userAgentMode, "userAgentCustom" to r.userAgentCustom, "blockedPermissions" to r.blockedPermissions.sorted(), "theme" to r.theme, "darkenSites" to r.darkenSites, "backgroundPlay" to r.backgroundPlay, "pictureInPicture" to r.pictureInPicture, "videoTurn" to r.videoTurn, "screenOrientation" to r.screenOrientation, "siteOrientation" to r.siteOrientation, "fullScreen" to r.fullScreen, "safeBrowsing" to r.safeBrowsing, "keepNavigationBar" to r.keepNavigationBar, "readerAlways" to r.readerAlways, "readerLinks" to r.readerLinks, "askDownload" to r.askDownload, "tvLinks" to r.tvLinks, "clearOnOpen" to r.clearOnOpen, "otherSitesBrowser" to r.otherSitesBrowser, "otherSubdomains" to r.otherSubdomains, "linkExceptions" to net.wzmn.wrappli.webmanifest.LinkException.toJson(r.linkExceptions), "siteFiles" to net.wzmn.wrappli.webmanifest.FileHandler.toJson(r.siteFiles), "openFiles" to r.openFiles, "incognito" to r.incognito, "passkeys" to r.passkeys, "passwords" to r.passwords, "passwordsAuto" to r.passwordsAuto, "offlineCopy" to r.offlineCopy, "offlineOnly" to r.offlineOnly, "autoRefresh" to r.autoRefresh, "autoRefreshEvery" to r.autoRefreshEvery, "autoRefreshBackground" to r.autoRefreshBackground, "autoRefreshSaver" to r.autoRefreshSaver, "autoRefreshHidden" to r.autoRefreshHidden, "headerTap" to r.headerTap, "headerPull" to r.headerPull, "menuHidden" to r.menuHidden, "screen2" to true, "localFile" to r.localFile, "cameraSpace" to r.cameraSpace, "cameraSpaceTall" to r.cameraSpaceTall, "appLock" to r.appLock, "appLockAfter" to r.appLockAfter, "language" to r.language, "headerShown" to r.headerShown, "showAddress" to r.showAddress, "pullAction" to r.pullAction, "pullOn" to r.pullOn, "blockAds" to r.blockAds, "linkHandlers" to LinkHandler.toJson(r.linkHandlers), "extraHosts" to r.extraHosts, "userHosts" to r.userHosts, "siteHosts" to r.siteHosts, "builtHosts" to r.builtHosts, "linkPatterns" to net.wzmn.wrappli.webmanifest.LinkPattern.toJson(r.linkPatterns), "versionCode" to r.versionCode, "needsMetadata" to r.needsMetadata,
         "site" to snapshotJson(r.site), "templateVersion" to r.templateVersion, "notesSeen" to r.notesSeen, "declinedIcons" to r.declinedIcons, "overrides" to r.overrides.sorted(), "createdAt" to r.createdAt, "updatedAt" to r.updatedAt,
@@ -622,6 +628,7 @@ object AppStore {
         display = m["display"] as? String ?: "standalone",
         themeColor = CssColor.parse(m["themeColor"] as? String),
         backgroundColor = CssColor.parse(m["backgroundColor"] as? String),
+        themeColorDark = CssColor.parse(m["themeColorDark"] as? String),
         iconMaskable = m["iconMaskable"] == true,
         iconBackground = CssColor.parse(m["iconBackground"] as? String),
         iconShape = m["iconShape"] as? String ?: IconShape.FULL,

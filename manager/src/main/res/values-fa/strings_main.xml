@@ -86,6 +86,8 @@
     <string name="main_draft_note">هنگام نصب برنامه استفاده می‌شود. بعداً آن‌ها را در تنظیمات برنامه تغییر دهید.</string>
     <string name="main_icon_background">پس‌زمینهٔ آیکون</string>
     <string name="main_app_color">رنگ برنامه</string>
+    <string name="main_app_color_dark">رنگ برنامه در حالت تیره</string>
+    <string name="darkcolor_note_109">برنامه می‌تواند در حالت تیره رنگ دیگری داشته باشد (تنظیمات، ظاهر): نوار بالای برنامه و نوارهای اندروید با پوسته تغییر می‌کنند. اگر سایت رنگ تیره‌ای مشخص کرده باشد، پیشنهاد می‌شود.</string>
     <string name="main_new_app">برنامهٔ جدید</string>
     <string name="main_icon">آیکون</string>
     <string name="main_redirected_note">سایت به Wrappli صفحهٔ ورود یا بررسی مرورگر نشان داد، پس نام و آیکون ممکن است از آن صفحه باشند. برنامه پس از عبور از آن، نام و آیکون واقعی را می‌فرستد.</string>

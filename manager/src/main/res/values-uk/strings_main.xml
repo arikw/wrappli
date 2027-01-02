@@ -86,6 +86,8 @@
     <string name="main_draft_note">Використовується під час встановлення застосунку. Пізніше змінюйте їх у налаштуваннях застосунку.</string>
     <string name="main_icon_background">Тло значка</string>
     <string name="main_app_color">Колір застосунку</string>
+    <string name="main_app_color_dark">Колір застосунку в темній темі</string>
+    <string name="darkcolor_note_109">Застосунок може мати інший колір у темній темі (Налаштування, Вигляд): його верхня панель і панелі Android змінюються разом із темою. Якщо сайт вказує темний колір, він пропонується.</string>
     <string name="main_new_app">Новий застосунок</string>
     <string name="main_icon">Значок</string>
     <string name="main_redirected_note">Сайт показав Wrappli сторінку входу або перевірки браузера, тому назва й значок можуть бути з неї. Застосунок надішле справжні, щойно пройде її.</string>

@@ -86,6 +86,8 @@
     <string name="main_draft_note">ऐप इंस्टॉल होते समय इस्तेमाल होता है। बाद में इन्हें ऐप की सेटिंग में बदलें।</string>
     <string name="main_icon_background">आइकन की पृष्ठभूमि</string>
     <string name="main_app_color">ऐप का रंग</string>
+    <string name="main_app_color_dark">डार्क मोड में ऐप का रंग</string>
+    <string name="darkcolor_note_109">डार्क मोड में ऐप का रंग अलग हो सकता है (सेटिंग, दिखावट): इसका हेडर बार और Android के बार थीम के साथ बदलते हैं। साइट ने कोई गहरा रंग बताया हो, तो वह सुझाया जाता है।</string>
     <string name="main_new_app">नया ऐप</string>
     <string name="main_icon">आइकन</string>
     <string name="main_redirected_note">साइट ने Wrappli को साइन-इन या ब्राउज़र जाँच का पेज दिखाया, इसलिए नाम और आइकन उसी पेज के हो सकते हैं। उसे पार करते ही ऐप असली नाम और आइकन भेज देगा।</string>

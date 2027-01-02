@@ -86,6 +86,8 @@
     <string name="main_draft_note">Dùng khi ứng dụng được cài đặt. Sau này, hãy thay đổi trong Cài đặt của ứng dụng.</string>
     <string name="main_icon_background">Nền biểu tượng</string>
     <string name="main_app_color">Màu ứng dụng</string>
+    <string name="main_app_color_dark">Màu ứng dụng ở chế độ tối</string>
+    <string name="darkcolor_note_109">Ứng dụng có thể có màu khác ở chế độ tối (Cài đặt, Hiển thị): thanh tiêu đề và các thanh của Android đổi theo giao diện. Nếu trang web nêu một màu tối, màu đó sẽ được gợi ý.</string>
     <string name="main_new_app">Ứng dụng mới</string>
     <string name="main_icon">Biểu tượng</string>
     <string name="main_redirected_note">Trang web đã cho Wrappli thấy trang đăng nhập hoặc trang kiểm tra trình duyệt, nên tên và biểu tượng có thể là của trang đó. Ứng dụng sẽ gửi tên và biểu tượng thật sau khi vượt qua trang này.</string>

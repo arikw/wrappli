@@ -52,7 +52,7 @@ object ShareLink {
      * or another app's sign-in links; those the site itself names are read from it), the app lock and the language (personal) and unencrypted connections (only as the address itself needs them).
      */
     private val KEYS = listOf(
-        "label", "startUrl", "scope", "display", "themeColor",
+        "label", "startUrl", "scope", "display", "themeColor", "themeColorDark",
         "iconBackground", "iconShape", "iconScale", "iconCutout", "iconTint", "iconTintMode", "iconWallpaper", "iconPlate", "iconInk", "iconFlat",
         "desktop", "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
         "backgroundPlay", "pictureInPicture", "videoTurn", "screenOrientation", "fullScreen", "safeBrowsing", "keepNavigationBar",
@@ -165,6 +165,7 @@ object ShareLink {
         if (r.scope.isNotEmpty()) d.scope = r.scope
         d.display = r.display
         r.themeColor?.let { d.themeHex = net.wzmn.wrappli.webmanifest.CssColor.toHex(it) }
+        r.themeColorDark?.let { d.darkHex = net.wzmn.wrappli.webmanifest.CssColor.toHex(it) }
         r.iconBackground?.let { d.iconBgHex = net.wzmn.wrappli.webmanifest.CssColor.toHex(it) }
         d.iconShape = r.iconShape; d.iconScale = r.iconScale; d.iconCutout = r.iconCutout
         r.iconTint?.let { d.iconTintHex = net.wzmn.wrappli.webmanifest.CssColor.toHex(it) }

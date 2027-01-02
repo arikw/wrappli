@@ -86,6 +86,8 @@
     <string name="main_draft_note">アプリのインストール時に使われます。後からアプリの設定で変更できます。</string>
     <string name="main_icon_background">アイコンの背景</string>
     <string name="main_app_color">アプリの色</string>
+    <string name="main_app_color_dark">ダークモードでのアプリの色</string>
+    <string name="darkcolor_note_109">ダークモードでアプリの色を変えられます（設定、外観）。ヘッダーバーと Android のバーがテーマに合わせて変わります。サイトがダーク用の色を指定していれば候補に出ます。</string>
     <string name="main_new_app">新しいアプリ</string>
     <string name="main_icon">アイコン</string>
     <string name="main_redirected_note">サイトからログインページまたはブラウザチェックのページが返されたため、名前とアイコンがそのページのものである可能性があります。アプリがそのページを通過すると、正しいものが送信されます。</string>

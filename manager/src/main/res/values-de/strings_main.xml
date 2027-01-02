@@ -86,6 +86,8 @@
     <string name="main_draft_note">Wird bei der Installation der App verwendet. Später lässt sich das in den Einstellungen der App ändern.</string>
     <string name="main_icon_background">Symbolhintergrund</string>
     <string name="main_app_color">App-Farbe</string>
+    <string name="main_app_color_dark">App-Farbe im dunklen Design</string>
+    <string name="darkcolor_note_109">Eine App kann im dunklen Design eine andere Farbe haben (Einstellungen, Darstellung): Kopfleiste und Android-Leisten wechseln mit dem Design. Nennt die Website eine dunkle Farbe, wird sie vorgeschlagen.</string>
     <string name="main_new_app">Neue App</string>
     <string name="main_icon">Symbol</string>
     <string name="main_redirected_note">Die Website hat Wrappli eine Anmelde- oder Browserprüfungsseite gezeigt, daher stammen Name und Symbol möglicherweise von dieser Seite. Die App sendet die richtigen, sobald sie daran vorbeikommt.</string>

@@ -1218,7 +1218,10 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
     val formScroll = rememberScrollState()
     draftPage?.let { p ->
         SettingsFrame(p.title, onBack = { draftPage = null }, note = stringResource(R.string.main_draft_note)) {
-            SettingsGroup(p, d, Gate.ALL, forNewApp = true, host = android.net.Uri.parse(d.startUrl).host, changed = {})
+            SettingsGroup(
+                p, d, Gate.ALL, forNewApp = true, host = android.net.Uri.parse(d.startUrl).host, changed = {},
+                color = { DarkColorField(d.darkHex, { d.darkHex = it }, listOfNotNull(d.siteThemeDark, d.siteTheme, d.backgroundColor), d.iconPng) },
+            )
         }
         return
     }
@@ -1372,6 +1375,7 @@ private val FINDABLE = listOf(
     Findable(R.string.main_show_address, R.string.address_under, SettingsPage.SCREEN),
     Findable(R.string.orientation_title, R.string.orientation_system_desc, SettingsPage.SCREEN),
     Findable(R.string.main_app_color, null, SettingsPage.LOOK),
+    Findable(R.string.main_app_color_dark, null, SettingsPage.LOOK),
     Findable(R.string.main_theme, null, SettingsPage.LOOK),
     Findable(R.string.lang_title, null, SettingsPage.LOOK),
     Findable(R.string.main_darken_sites, R.string.main_darken_sites_desc, SettingsPage.LOOK),
@@ -1670,6 +1674,13 @@ private fun summary(page: SettingsPage, s: AppSettingsState): String = when (pag
     SettingsPage.NOTIFICATIONS -> stringResource(if ("notifications" in s.blockedPermissions) R.string.main_summary_notif_off else R.string.main_summary_notif_on)
     SettingsPage.ADVANCED -> stringResource(R.string.main_summary_advanced)
     else -> ""
+}
+
+/** The app's color while it looks dark; none chosen: its one color, as in light mode. The site's own dark color, when it names one, is offered first. */
+@Composable
+private fun DarkColorField(hex: String, set: (String) -> Unit, siteColors: List<Int>, iconPng: ByteArray?) {
+    val logo = remember(iconPng) { iconPng?.let(Icons::logoColors).orEmpty() }
+    ColorField(stringResource(R.string.main_app_color_dark), hex, set, siteColors.distinct(), allowNone = true, logoColors = logo)
 }
 
 /**
@@ -2319,6 +2330,9 @@ internal fun EditScreen(c: ManagerController, e: EditState, onBack: () -> Unit, 
                         Gated(gate, "themeColor", stringResource(R.string.main_app_color)) {
                             ColorField(stringResource(R.string.main_app_color), e.themeHex.ifEmpty { e.siteBackground?.let(CssColor::toHex).orEmpty() }, { e.themeHex = it; e.reset -= Field.COLOR; changed("themeColor") }, siteColors, logoColors = logo,
                                 onReset = if (e.colorIsOwn) ({ c.resetColor(e); changed("themeColor") }) else null)
+                        }
+                        Gated(gate, "themeColorDark", stringResource(R.string.main_app_color_dark)) {
+                            DarkColorField(e.darkHex, { e.darkHex = it; changed("themeColorDark") }, (listOfNotNull(e.site.themeColorDark) + siteColors).distinct(), e.iconPng)
                         }
                     },
                     appId = if (e.isNewCopy) null else r.packageName,

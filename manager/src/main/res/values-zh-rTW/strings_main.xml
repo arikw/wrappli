@@ -86,6 +86,8 @@
     <string name="main_draft_note">安裝應用程式時使用。之後可在應用程式的設定中更改。</string>
     <string name="main_icon_background">圖示背景</string>
     <string name="main_app_color">應用程式顏色</string>
+    <string name="main_app_color_dark">深色模式下的應用程式顏色</string>
+    <string name="darkcolor_note_109">應用程式在深色模式下可以使用另一種顏色（設定，外觀）：標題列和 Android 系統列會隨主題變化。如果網站指定了深色，會提供該顏色供選擇。</string>
     <string name="main_new_app">新應用程式</string>
     <string name="main_icon">圖示</string>
     <string name="main_redirected_note">網站向 Wrappli 顯示了登入頁面或瀏覽器檢查頁面,所以名稱和圖示可能來自該頁面。應用程式透過該頁面後,會傳送真實的名稱和圖示。</string>
