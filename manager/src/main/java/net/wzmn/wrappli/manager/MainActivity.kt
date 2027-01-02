@@ -1216,6 +1216,10 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
     // Kept out here: a group's page replaces the form, and back on it "More settings" stays open (it closed, issue #9).
     var more by rememberSaveable { mutableStateOf(false) }
     val formScroll = rememberScrollState()
+    if (draftPage == SettingsPage.EXTENSIONS) {
+        NewAppExtensionsPage(c.extensions, d) { draftPage = null }
+        return
+    }
     draftPage?.let { p ->
         SettingsFrame(p.title, onBack = { draftPage = null }, note = stringResource(R.string.main_draft_note)) {
             SettingsGroup(p, d, Gate.ALL, forNewApp = true, host = android.net.Uri.parse(d.startUrl).host, changed = {})
@@ -1316,8 +1320,11 @@ private fun DraftScreen(c: ManagerController, d: Draft) {
                 Icon(if (more) UiIcons.ExpandLess else UiIcons.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (more) {
-                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.ADVANCED)) {
-                    NavRow(p.title, summary(p, d)) { draftPage = p }
+                for (p in listOf(SettingsPage.BEHAVIOR, SettingsPage.SCREEN, SettingsPage.LOOK, SettingsPage.MEDIA, SettingsPage.NOTIFICATIONS, SettingsPage.PRIVACY, SettingsPage.PASSWORDS, SettingsPage.OPEN_LINKS, SettingsPage.EXTENSIONS, SettingsPage.ADVANCED)) {
+                    NavRow(p.title, if (p == SettingsPage.EXTENSIONS) extensionsSummary(c.extensions, d) else summary(p, d)) {
+                        if (p == SettingsPage.EXTENSIONS) c.extensions.home()
+                        draftPage = p
+                    }
                 }
             }
             if (d.scriptAddresses.isNotEmpty()) {

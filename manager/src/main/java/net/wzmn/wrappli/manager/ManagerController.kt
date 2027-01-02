@@ -119,6 +119,8 @@ class SiteIconChoices {
 
 class Draft(val inputUrl: String) : AppSettingsState {
     val siteIcons = SiteIconChoices()
+    /** The browser extensions on in the app from its start, by id; first those of the default settings. */
+    var extensions by mutableStateOf<Set<String>>(emptySet())
     /** The icon Wrappli took from the site, kept apart from one the user picked in its place ([siteIcons]). */
     var siteIconPng: ByteArray? = null
     var siteIconUrl: String? = null
@@ -482,7 +484,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
     /** The apps' user scripts, and a script being added. */
     val userScripts = UserScriptsModel(ctx, scope) { pkg -> sendSettings(pkg) }
     /** The browser extensions, and one being added. */
-    val extensions = ExtensionsModel(ctx, scope) { pkg -> sendSettings(pkg) }
+    val extensions = ExtensionsModel(ctx, scope, forNewApp = { id -> draft?.let { it.extensions += id } }) { pkg -> sendSettings(pkg) }
     /** Apps whose sites send notifications (the home screen's card). */
     var pushApps by mutableStateOf(0)
         private set
@@ -656,6 +658,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
             val page = withContext(Dispatchers.Default) { LocalFiles.read(bytes, name) }
             val d = Draft(page.startUrl)
             AppDefaults.fill(ctx, d)
+            d.extensions = AppDefaults.extensionsFor(ctx)
             d.htmlBytes = bytes
             d.htmlName = name
             d.blockAds = false
@@ -712,6 +715,7 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         d.blockAds = AdBlock.isOn(ctx)
         // The default settings for new apps (Wrappli's settings); a shared link's own come over them later.
         AppDefaults.fill(ctx, d)
+        d.extensions = AppDefaults.extensionsFor(ctx)
         d.fromLink = preset != null
         draft = d
         message = ""
@@ -954,7 +958,13 @@ class ManagerController(private val ctx: Context, private val scope: CoroutineSc
         creating = Creating(pkg, label, d.shownIcon)
         unopened(pkg, true)
         if (d.addScripts) d.scripts.forEach { userScripts.add(pkg, it) }
-        runCatching { AppDefaults.extensionsFor(ctx).forEach { ExtensionStore.setOn(ctx, pkg, it, true) } }
+        // As the form shows them, also over what an earlier try at making this app left.
+        runCatching {
+            for (x in ExtensionStore.list(ctx)) {
+                val on = x.id in d.extensions
+                if (ExtensionStore.isOn(ctx, pkg, x.id) != on) ExtensionStore.setOn(ctx, pkg, x.id, on)
+            }
+        }
         d.htmlBytes?.let { AppStore.saveHtml(ctx, pkg, it, keepPrevious = false, name = d.htmlName ?: "page.html") }
         buildAndInstall(record, d.iconPng, siteIconPng = if (Field.ICON in overrides) d.siteIconPng else d.iconPng)
     }

@@ -45,7 +45,7 @@ enum class Store(val title: Int, val start: String, val hosts: Set<String>, val 
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun ExtensionStorePage(m: ExtensionsModel, store: Store, have: Set<String>, app: AppRecord?, onBack: () -> Unit) {
+internal fun ExtensionStorePage(m: ExtensionsModel, store: Store, have: Set<String>, pkg: String?, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var url by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
@@ -69,7 +69,7 @@ internal fun ExtensionStorePage(m: ExtensionsModel, store: Store, have: Set<Stri
                     // The store's own "Add" button is a link to the package: added here.
                     if (request.isForMainFrame && request.url.host in store.hosts && request.url.path.orEmpty().endsWith(".xpi")) {
                         val page = view.url.orEmpty()
-                        if (request.hasGesture()) m.offerUrl(if (ExtensionsModel.isStoreLink(page)) page else request.url.toString(), app?.packageName)
+                        if (request.hasGesture()) m.offerUrl(if (ExtensionsModel.isStoreLink(page)) page else request.url.toString(), pkg)
                         return true
                     }
                     if (!request.isForMainFrame || request.url.let { it.scheme == "https" && it.host in store.hosts }) return false
@@ -99,7 +99,7 @@ internal fun ExtensionStorePage(m: ExtensionsModel, store: Store, have: Set<Stri
         Surface(tonalElevation = 3.dp) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(if (id == null) stringResource(R.string.ext_store_hint) else "", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(enabled = id != null && id !in have, onClick = { m.offerUrl(url, app?.packageName) }) { Text(stringResource(if (id != null && id in have) R.string.ext_added else R.string.ext_store_add)) }
+                Button(enabled = id != null && id !in have, onClick = { m.offerUrl(url, pkg) }) { Text(stringResource(if (id != null && id in have) R.string.ext_added else R.string.ext_store_add)) }
             }
         }
     }

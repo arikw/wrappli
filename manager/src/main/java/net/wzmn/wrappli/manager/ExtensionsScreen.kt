@@ -71,27 +71,17 @@ private fun sites(e: Extension): String =
 internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppRecord>, supported: (AppRecord) -> Boolean, onUpdate: (() -> Unit)?, onBack: () -> Unit) {
     val list = remember(m.version) { m.list() }
     val open = list.firstOrNull { it.id == m.open }
-    // Once: the feature is experimental.
-    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-    var note by remember { mutableStateOf(!prefs.getBoolean("extExperimentalSeen", false)) }
-    if (note) AlertDialog(
-        onDismissRequest = { note = false; prefs.edit().putBoolean("extExperimentalSeen", true).apply() },
-        title = { Text(stringResource(R.string.ext_experimental_title)) },
-        text = { Text(stringResource(R.string.ext_experimental_text)) },
-        confirmButton = { TextButton(onClick = { note = false; prefs.edit().putBoolean("extExperimentalSeen", true).apply() }) { Text(stringResource(android.R.string.ok)) } },
-    )
+    ExperimentalNote()
     if (open != null) {
         ExtensionPage(m, open, app, apps, supported) { m.open = null }
         if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
         return
     }
     m.store?.let { store ->
-        ExtensionStorePage(m, store, list.flatMap { e -> listOfNotNull(e.id, e.source?.let(ExtensionsModel::storeKey)) }.toSet(), app) { m.store = null }
+        ExtensionStorePage(m, store, storeKeys(list), app?.packageName) { m.store = null }
         if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
         return
     }
-    var askLink by remember { mutableStateOf(false) }
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) m.offerFile(uri, app?.packageName) }
     SettingsFrame(stringResource(R.string.ext_title), onBack = onBack) {
         Text(stringResource(if (app == null) R.string.ext_intro else R.string.ext_intro_app), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         EngineTooOld()
@@ -116,15 +106,70 @@ internal fun ExtensionsPage(m: ExtensionsModel, app: AppRecord?, apps: List<AppR
                 else androidx.compose.material3.Icon(UiIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text(stringResource(R.string.ext_find), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-        for (st in Store.entries) androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), onClick = { m.store = st }) { Text(stringResource(st.title)) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { askLink = true }) { Text(stringResource(R.string.us_add_link)) }
-            OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.us_add_file)) }
-        }
+        FindExtensions(m, app?.packageName)
     }
-    if (askLink) LinkDialog({ askLink = false }) { m.offerUrl(it, app?.packageName) }
     if (app != null) m.offer?.takeIf { it.forPackage == app.packageName }?.let { ExtensionOfferDialog(m, it, app.label) }
+}
+
+/**
+ * The new-app form's extensions: which are on in the app from its start ([Draft.extensions]), and adding more. Nothing is kept until the
+ * app is made ([ManagerController.createFromDraft]), but for an extension added here, which is Wrappli's like any other.
+ */
+@Composable
+internal fun NewAppExtensionsPage(m: ExtensionsModel, d: Draft, onBack: () -> Unit) {
+    val list = remember(m.version) { m.list() }
+    ExperimentalNote()
+    m.offer?.takeIf { it.forPackage == ExtensionsModel.NEW_APP }?.let { ExtensionOfferDialog(m, it, d.label.ifBlank { stringResource(R.string.main_new_app) }) }
+    m.store?.let { store ->
+        ExtensionStorePage(m, store, storeKeys(list), ExtensionsModel.NEW_APP) { m.store = null }
+        return
+    }
+    SettingsFrame(stringResource(R.string.ext_title), onBack = { m.offer = null; onBack() }, note = stringResource(R.string.main_draft_note)) {
+        Text(stringResource(R.string.ext_intro_app), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        EngineTooOld()
+        if (list.isEmpty()) Text(stringResource(R.string.ext_none), style = MaterialTheme.typography.bodyLarge)
+        for (e in list) SwitchRow(e.name, if (e.runsOn(d.startUrl)) e.description.ifEmpty { null } else stringResource(R.string.ext_not_this_site), e.id in d.extensions) { on ->
+            d.extensions = if (on) d.extensions + e.id else d.extensions - e.id
+        }
+        FindExtensions(m, ExtensionsModel.NEW_APP)
+    }
+}
+
+/** "1 of 3 on" for the new-app form. */
+@Composable
+internal fun extensionsSummary(m: ExtensionsModel, d: Draft): String {
+    val ids = remember(m.version) { m.list().map { it.id } }
+    return if (ids.isEmpty()) stringResource(R.string.us_summary_none) else stringResource(R.string.us_summary, ids.count { it in d.extensions }, ids.size)
+}
+
+/** Once: the feature is experimental. */
+@Composable
+private fun ExperimentalNote() {
+    val prefs = LocalContext.current.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+    var note by remember { mutableStateOf(!prefs.getBoolean("extExperimentalSeen", false)) }
+    if (note) AlertDialog(
+        onDismissRequest = { note = false; prefs.edit().putBoolean("extExperimentalSeen", true).apply() },
+        title = { Text(stringResource(R.string.ext_experimental_title)) },
+        text = { Text(stringResource(R.string.ext_experimental_text)) },
+        confirmButton = { TextButton(onClick = { note = false; prefs.edit().putBoolean("extExperimentalSeen", true).apply() }) { Text(stringResource(android.R.string.ok)) } },
+    )
+}
+
+/** The ids, and the stores' names, of those already added: their store pages say so. */
+private fun storeKeys(list: List<Extension>) = list.flatMap { e -> listOfNotNull(e.id, e.source?.let(ExtensionsModel::storeKey)) }.toSet()
+
+/** The stores, a link or a file; what is added is turned on in [pkg] (none: the apps are chosen after). */
+@Composable
+private fun FindExtensions(m: ExtensionsModel, pkg: String?) {
+    var askLink by remember { mutableStateOf(false) }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) m.offerFile(uri, pkg) }
+    Text(stringResource(R.string.ext_find), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+    for (st in Store.entries) androidx.compose.material3.Button(modifier = Modifier.fillMaxWidth(), onClick = { m.store = st }) { Text(stringResource(st.title)) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { askLink = true }) { Text(stringResource(R.string.us_add_link)) }
+        OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.us_add_file)) }
+    }
+    if (askLink) LinkDialog({ askLink = false }) { m.offerUrl(it, pkg) }
 }
 
 /** Says so when the device's browser engine cannot run extensions: the apps then leave them out (`Extensions.supported` in the shell, the same three). */
