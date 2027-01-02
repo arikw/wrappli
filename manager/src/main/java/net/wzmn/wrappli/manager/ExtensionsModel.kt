@@ -17,11 +17,14 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** An extension being added: downloading, read ([extension]), or refused ([error]). [forPackage]: the app it is added from, where it is turned on at once. */
+/** An extension being added: downloading, read ([extension]), or refused ([error]). [forPackage]: the app it is added from, where it is turned on at once ([ExtensionsModel.NEW_APP]: the one being made). */
 class ExtensionOffer(val forPackage: String?, val extension: Extension? = null, val zip: ByteArray? = null, val error: String? = null, /** For a new version that asks for more: what the one kept now asks for. */ val before: Asks? = null, /** The one kept now that this takes the place of, in every app where it is on. */ val replaces: Extension? = null)
 
-/** Adding, updating and removing extensions, and turning them on per app; [changed] tells an app its settings changed. */
-class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScope, private val changed: (String) -> Unit) {
+/**
+ * Adding, updating and removing extensions, and turning them on per app; [changed] tells an app its settings changed,
+ * [forNewApp] takes the id of one added from the new-app form.
+ */
+class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScope, private val forNewApp: (String) -> Unit = {}, private val changed: (String) -> Unit) {
     var offer by mutableStateOf<ExtensionOffer?>(null)
     /** Bumped on every change, so the lists are read again. */
     var version by mutableIntStateOf(0)
@@ -61,7 +64,7 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
         val zip = o.zip ?: return
         scope.launch {
             // Up to 60 MB: not on the main thread, and the phone may be full.
-            runCatching { withContext(Dispatchers.IO) { ExtensionStore.save(ctx, e, zip).also { if (o.before == null && o.forPackage != null) ExtensionStore.setOn(ctx, o.forPackage, e.id, true) } } }
+            runCatching { withContext(Dispatchers.IO) { ExtensionStore.save(ctx, e, zip).also { if (o.before == null && o.forPackage != null && o.forPackage != NEW_APP) ExtensionStore.setOn(ctx, o.forPackage, e.id, true) } } }
                 .fold({ added(o, e, it.toSet()) }, { offer = ExtensionOffer(o.forPackage, error = message(it)) })
         }
     }
@@ -71,7 +74,8 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
         if (o.forPackage == null) open = e.id
         store = null
         version++
-        (apps + setOfNotNull(o.forPackage)).forEach(changed)
+        if (o.forPackage == NEW_APP) forNewApp(e.id)
+        (apps + setOfNotNull(o.forPackage?.takeIf { it != NEW_APP })).forEach(changed)
     }
 
     /** From its start: no page of it left open from before. */
@@ -141,6 +145,9 @@ class ExtensionsModel(private val ctx: Context, private val scope: CoroutineScop
     }
 
     companion object {
+        /** In place of a package: the app being made, which has none yet. What is on in it is in its form ([Draft.extensions]). */
+        const val NEW_APP = ""
+
         private val CHROME = Regex("""^https://(?:chromewebstore\.google\.com|chrome\.google\.com/webstore)/(?:[^?#]*/)?([a-p]{32})(?:[/?#].*)?$""")
         private val FIREFOX = Regex("""^https://addons\.mozilla\.org/(?:[\w-]+/)?(?:firefox|android)/addon/([^/?#]+)""")
 
