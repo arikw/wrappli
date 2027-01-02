@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">שרת DNS</string>
+    <string name="dns_desc">מוצא את הכתובות של אתרים בשביל האפליקציה הזו, בחיבור מוצפן. אם הוא לא עונה, האפליקציה מציגה שגיאה; היא לא שואלת במקומו את ה-DNS של הטלפון.</string>
+    <string name="dns_other">שרת אחר</string>
+    <string name="dns_address">כתובת</string>
+    <string name="dns_bad">זו לא כתובת של שרת DNS מוצפן</string>
+    <string name="dns_limits">הטלפון עדיין מחפש: שמות ברשת הביתית (כמו printer.local), התראות, שיחות וידאו, שמות שאתר מבקש לחפש מראש, ו-Wrappli עצמה כשהיא קוראת את השם והסמל של האתר.</string>
+    <string name="dns_note_110">שרת DNS: אפליקציה יכולה לחפש אתרים עם שרת DNS משלה, בחיבור מוצפן (DNS over HTTPS או TLS). לבחירה: הגדרות, \"מתקדם\".</string>
+</resources>

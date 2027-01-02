@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Serveur DNS</string>
+    <string name="dns_desc">Trouve les adresses des sites pour cette application, par une connexion chiffrée. S\'il ne répond pas, l\'application affiche une erreur ; elle n\'interroge pas le DNS du téléphone à la place.</string>
+    <string name="dns_other">Autre serveur</string>
+    <string name="dns_address">Adresse</string>
+    <string name="dns_bad">Ce n\'est pas l\'adresse d\'un serveur DNS chiffré</string>
+    <string name="dns_limits">Toujours cherchés par le téléphone : les noms du réseau domestique (comme printer.local), les notifications, les appels vidéo, les noms qu\'un site demande de chercher à l\'avance, et Wrappli lui-même quand il lit le nom et l\'icône du site.</string>
+    <string name="dns_note_110">Serveur DNS : une application peut chercher les sites avec son propre serveur DNS, par une connexion chiffrée (DNS over HTTPS ou TLS). Pour choisir : Paramètres, « Avancé ».</string>
+</resources>

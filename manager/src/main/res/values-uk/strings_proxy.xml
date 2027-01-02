@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Проксі</string>
+    <string name="proxy_desc">Усе, що завантажує цей застосунок, іде через проксі. Якщо проксі не відповідає, застосунок показує помилку; без нього він ніколи не підключається.</string>
+    <string name="proxy_address">Адреса (порожньо: без проксі)</string>
+    <string name="proxy_example">Наприклад, http://192.168.1.5:8080 або з https:// чи socks5:// на початку</string>
+    <string name="proxy_bad">Це не адреса проксі</string>
+    <string name="proxy_user">Ім\'я користувача</string>
+    <string name="proxy_password">Пароль</string>
+    <string name="proxy_limits">Не через проксі: сповіщення, які надходять із сервера Mozilla, і сам Wrappli, коли читає назву й значок сайту. Відеодзвінки на сайті з проксі не працюють. Сайт може попросити заздалегідь знайти імена інших сайтів; телефон робить це без проксі.</string>
+    <string name="proxy_note_109">Проксі: застосунок може підключатися через власний проксі-сервер (HTTP, HTTPS або SOCKS5), окремо від решти телефона. Налаштувати: Налаштування, «Додатково».</string>
+</resources>

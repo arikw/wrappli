@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Serwer DNS</string>
+    <string name="dns_desc">Znajduje adresy witryn dla tej aplikacji przez szyfrowane połączenie. Gdy nie odpowiada, aplikacja pokazuje błąd; nie pyta zamiast niego DNS telefonu.</string>
+    <string name="dns_other">Inny serwer</string>
+    <string name="dns_address">Adres</string>
+    <string name="dns_bad">To nie jest adres szyfrowanego serwera DNS</string>
+    <string name="dns_limits">Nadal wyszukuje telefon: nazwy w sieci domowej (jak printer.local), powiadomienia, rozmowy wideo, nazwy, o których wcześniejsze wyszukanie prosi witryna, oraz sam Wrappli, gdy odczytuje nazwę i ikonę witryny.</string>
+    <string name="dns_note_110">Serwer DNS: aplikacja może wyszukiwać witryny przez własny serwer DNS, szyfrowanym połączeniem (DNS over HTTPS lub TLS). Aby wybrać: Ustawienia, „Zaawansowane”.</string>
+</resources>

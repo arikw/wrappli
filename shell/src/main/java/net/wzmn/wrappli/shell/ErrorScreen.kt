@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.webkit.WebView
+import net.wzmn.wrappli.webmanifest.Relay
 
 /**
  * A plain screen of our own, over the page, when it could not be shown: in place of the engine's
@@ -60,6 +61,11 @@ class ErrorScreen(
         HTTP_DENIED(R.string.err_denied_title, R.string.err_denied_text, R.drawable.err_ic_denied),
         HTTP_4XX(R.string.err_4xx_title, R.string.err_4xx_text, R.drawable.err_ic_error),
         HTTP_5XX(R.string.err_5xx_title, R.string.err_5xx_text, R.drawable.err_ic_server, warn = true),
+        /** The proxy set for the app ([NetRoute]): it does not answer, or refused the login. */
+        PROXY(R.string.err_proxy_title, R.string.err_proxy_text, R.drawable.err_ic_refused),
+        PROXY_LOGIN(R.string.err_proxy_login_title, R.string.err_proxy_login_text, R.drawable.err_ic_denied),
+        /** The DNS server set for the app does not answer. */
+        DNS_SERVER(R.string.err_dnsserver_title, R.string.err_dnsserver_text, R.drawable.err_ic_not_found),
         /** Offline only, and the page is not in the copy. */
         NOT_SAVED(R.string.err_not_saved_title, R.string.err_not_saved_text, R.drawable.err_ic_not_saved, warn = true),
     }
@@ -160,16 +166,25 @@ class ErrorScreen(
             show(if (status > 0) httpKind(status) else Kind.HTTP_4XX, url, if (status > 0) "HTTP $status" else d)
             return
         }
+        // Through the app's own relay the engine only knows that there was no answer; the app knows why.
+        val way = if (ON_THE_WAY.any { d.contains(it) }) NetRoute.trouble(url.host) else null
         val kind = when {
             d.contains("ERR_CACHE_MISS") && offlineOnly() -> Kind.NOT_SAVED
             !online() || d.contains("INTERNET_DISCONNECTED") || d.contains("NETWORK_CHANGED") -> Kind.OFFLINE
+            way != null -> when (way.problem) {
+                Relay.Problem.PROXY -> Kind.PROXY
+                Relay.Problem.PROXY_LOGIN -> Kind.PROXY_LOGIN
+                Relay.Problem.DNS -> Kind.DNS_SERVER
+                Relay.Problem.NO_NAME -> Kind.NOT_FOUND
+                Relay.Problem.SITE -> if (way.cause is java.net.SocketTimeoutException) Kind.TIMEOUT else Kind.REFUSED
+            }
             d.contains("NAME_NOT_RESOLVED") || d.contains("NAME_RESOLUTION") || d.contains("ADDRESS_UNREACHABLE") -> Kind.NOT_FOUND
             d.contains("TIMED_OUT") -> Kind.TIMEOUT
             d.contains("REFUSED") || d.contains("CONNECTION_RESET") || d.contains("CONNECTION_CLOSED") -> Kind.REFUSED
             else -> Kind.OTHER
         }
         if (kind != Kind.NOT_SAVED && failedAway(url)) return
-        show(kind, url, d.ifEmpty { "error" })
+        show(kind, url, way?.message ?: d.ifEmpty { "error" })
     }
 
     /** WebViewClient.onReceivedHttpError for the main frame. */
@@ -197,6 +212,8 @@ class ErrorScreen(
     }.getOrDefault(true)
 
     private fun show(kind: Kind, url: Uri, detail: String) {
+        // No page gets through at all, and the refusal is the app's own ([NetRoute.hold]), not an answer of the site.
+        NetRoute.blocked?.let { why -> if (kind != Kind.OTHER) { show(Kind.OTHER, url, why); return } }
         hide()
         val dark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val bg = if (dark) Color.rgb(18, 18, 18) else Color.WHITE
@@ -316,6 +333,8 @@ class ErrorScreen(
     }
 
     private companion object {
+        /** What the engine says when the app's own relay could not get through. */
+        val ON_THE_WAY = listOf("TUNNEL_CONNECTION_FAILED", "EMPTY_RESPONSE", "PROXY_CONNECTION_FAILED")
         val IGNORED = listOf("ERR_ABORTED", "ERR_CERT", "ERR_SSL", "ERR_BAD_SSL", "ERR_UNKNOWN_URL_SCHEME", "ERR_BLOCKED_BY", "ERR_CLEARTEXT_NOT_PERMITTED", "ERR_FAILED")
         /** True when the page shows nothing at all (the site answered an error with an empty body). */
         const val EMPTY_PAGE = "(function(){var b=document.body;if(!b)return true;" +

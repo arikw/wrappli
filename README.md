@@ -71,6 +71,7 @@ home-screen shortcut:
 **Privacy and security**
 
 - **VPN friendly**: VPN and firewall apps that work per app, such as RethinkDNS, can treat each site separately
+- **A proxy or DNS server for one app**: HTTP, HTTPS or SOCKS5 proxies, and encrypted DNS, apart from the rest of the phone
 - **Passwords and passkeys**: each app can save and fill its own, encrypted on your phone (off until you turn it on)
 - **App lock**: opens with your fingerprint, face or screen lock
 - **Incognito**: an app can forget everything each time it closes

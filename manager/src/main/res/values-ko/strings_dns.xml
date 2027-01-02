@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS 서버</string>
+    <string name="dns_desc">이 앱이 쓸 사이트 주소를 암호화된 연결로 찾습니다. 응답하지 않으면 앱에 오류가 표시되며, 대신 휴대전화의 DNS에 묻지 않습니다.</string>
+    <string name="dns_other">다른 서버</string>
+    <string name="dns_address">주소</string>
+    <string name="dns_bad">암호화된 DNS 서버의 주소가 아닙니다</string>
+    <string name="dns_limits">여전히 휴대전화가 찾는 것: 홈 네트워크의 이름(예: printer.local), 알림, 영상 통화, 사이트가 미리 찾도록 요청하는 이름, 그리고 사이트의 이름과 아이콘을 읽을 때의 Wrappli.</string>
+    <string name="dns_note_110">DNS 서버: 앱이 암호화된 연결(DNS over HTTPS 또는 TLS)로 자체 DNS 서버에서 사이트를 찾을 수 있습니다. 선택하려면 설정의 ‘고급’으로 이동하세요.</string>
+</resources>

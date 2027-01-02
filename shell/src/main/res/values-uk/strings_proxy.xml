@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">Проксі не відповідає</string>
+    <string name="err_proxy_text">Цей застосунок підключається через проксі, заданий для нього у Wrappli, і проксі не відповів. Без нього нічого не надіслано.</string>
+    <string name="err_proxy_login_title">Проксі відхилив вхід</string>
+    <string name="err_proxy_login_text">Перевірте ім\'я користувача й пароль проксі в налаштуваннях цього застосунку у Wrappli.</string>
+</resources>

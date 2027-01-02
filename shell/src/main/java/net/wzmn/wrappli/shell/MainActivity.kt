@@ -53,6 +53,7 @@ open class MainActivity : Activity(), PageFeatures {
         private const val REQUEST_READER = 42
         private const val REQUEST_SIGN_IN = 43
         private const val KEY_SIGN_IN = "signInUrl"
+        private const val KEY_ROUTE = "route"
         /** A sign-in the site starts by itself this soon after the last one ended goes on here: no endless trips. */
         private const val SIGN_IN_AGAIN_MS = 15_000L
         private const val ACTION_MANAGE = "net.wzmn.wrappli.action.MANAGE"
@@ -137,6 +138,8 @@ open class MainActivity : Activity(), PageFeatures {
     } }
     private var scrollWatch: ScrollWatch? = null
     private val loginWatch = LoginWatch(this)
+    /** [NetRoute.changes] as this screen's page was loaded. */
+    private val routeSeen = NetRoute.changes
 
     // Android 13+ back handling. Registered only while the WebView has history, so that when it
     // has none the system handles back (closing the app, with the predictive-back animation).
@@ -413,7 +416,9 @@ open class MainActivity : Activity(), PageFeatures {
         } else if (savedInstanceState == null && handleShare(intent)) {
             // Loaded by handleShare.
         } else if (savedInstanceState != null && KeptPage.restore(web, savedInstanceState)) {
-            // Made again: the page as it was, not the link it once began with.
+            // Made again: the page as it was, not the link it once began with. Loaded once more when it came another way
+            // (a proxy turned on or off): what was kept of it may be from before.
+            if (savedInstanceState.getInt(KEY_ROUTE, NetRoute.changes) != NetRoute.changes) web.reload()
         } else if (opened != null && otherAddresses.isOther(opened)) {
             otherAddresses.open(opened) { web.loadUrl(it.toString()) }
         } else if (opened != null) {
@@ -691,6 +696,7 @@ open class MainActivity : Activity(), PageFeatures {
 
     override fun prepare(web: WebView) {
         applySettings(web)
+        NetRoute.guard(web)
         mediaWatch.install(web)
         (web as? ShellWebView)?.keepVisible = config.backgroundPlay
         // Once the user has started sound in the app, the card's play button may start it again (see onMedia).
@@ -705,6 +711,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun intercept(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         val main = view === web
         return LocalFile.serve(applicationContext, config, request)
+            ?: NetRoute.hold()
             ?: Extensions.forSite(request, page = view)
             ?: (if (main) WebPush.intercept(this, config, request) else null)
             ?: AdBlocker.intercept(request, if (main) pageHost ?: config.startUrl.host else null)
@@ -1590,6 +1597,7 @@ open class MainActivity : Activity(), PageFeatures {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         runCatching { KeptPage.save(web, outState) }
+        outState.putInt(KEY_ROUTE, routeSeen)
         signInAsked?.let { outState.putString(KEY_SIGN_IN, it.toString()) }
     }
 

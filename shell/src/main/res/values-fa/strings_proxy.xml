@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">پروکسی پاسخ نمی‌دهد</string>
+    <string name="err_proxy_text">این برنامه از پروکسی تعیین‌شده برای آن در Wrappli وصل می‌شود و پروکسی پاسخ نداد. هیچ چیزی بدون آن فرستاده نشد.</string>
+    <string name="err_proxy_login_title">پروکسی ورود را رد کرد</string>
+    <string name="err_proxy_login_text">نام کاربری و گذرواژهٔ پروکسی را در تنظیمات این برنامه در Wrappli بررسی کنید.</string>
+</resources>

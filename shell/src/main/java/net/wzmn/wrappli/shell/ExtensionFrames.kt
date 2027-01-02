@@ -4,8 +4,6 @@ import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * Lets an extension's own page into a site that forbids other sites' frames, as Chrome does: its
@@ -55,7 +53,7 @@ object ExtensionFrames {
     private fun fetch(ctx: android.content.Context, request: WebResourceRequest, userAgent: String?, origins: List<String>): WebResourceResponse? {
         val url = request.url.toString()
         val asked = request.requestHeaders
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = NetRoute.open(url)
         c.instanceFollowRedirects = false
         c.connectTimeout = 15_000
         c.readTimeout = 30_000

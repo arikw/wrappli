@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">سرور DNS</string>
+    <string name="dns_desc">نشانی سایت‌ها را برای این برنامه از راه اتصال رمزگذاری‌شده پیدا می‌کند. اگر پاسخ ندهد، برنامه خطا نشان می‌دهد و به جای آن از DNS گوشی نمی‌پرسد.</string>
+    <string name="dns_other">سرور دیگر</string>
+    <string name="dns_address">نشانی</string>
+    <string name="dns_bad">این نشانی یک سرور DNS رمزگذاری‌شده نیست</string>
+    <string name="dns_limits">این‌ها را همچنان گوشی جست‌وجو می‌کند: نام‌های شبکهٔ خانگی (مانند printer.local)، اعلان‌ها، تماس‌های تصویری، نام‌هایی که سایت می‌خواهد از پیش جست‌وجو شوند، و خود Wrappli هنگام خواندن نام و نماد سایت.</string>
+    <string name="dns_note_110">سرور DNS: برنامه می‌تواند سایت‌ها را با سرور DNS خودش از راه اتصال رمزگذاری‌شده (DNS over HTTPS یا TLS) پیدا کند. برای انتخاب: تنظیمات، «پیشرفته».</string>
+</resources>

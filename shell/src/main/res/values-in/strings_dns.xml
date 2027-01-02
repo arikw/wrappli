@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">Server DNS tidak menjawab</string>
+    <string name="err_dnsserver_text">Server DNS yang diatur untuk aplikasi ini di Wrappli tidak menjawab, jadi alamat %1$s tidak diketahui. DNS ponsel tidak ditanya.</string>
+</resources>

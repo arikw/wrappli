@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Server DNS</string>
+    <string name="dns_desc">Mencari alamat situs untuk aplikasi ini lewat koneksi terenkripsi. Jika tidak menjawab, aplikasi menampilkan kesalahan; DNS ponsel tidak ditanya sebagai gantinya.</string>
+    <string name="dns_other">Server lain</string>
+    <string name="dns_address">Alamat</string>
+    <string name="dns_bad">Ini bukan alamat server DNS terenkripsi</string>
+    <string name="dns_limits">Masih dicari oleh ponsel: nama di jaringan rumah (seperti printer.local), notifikasi, panggilan video, nama yang diminta situs untuk dicari lebih dulu, dan Wrappli sendiri saat membaca nama dan ikon situs.</string>
+    <string name="dns_note_110">Server DNS: aplikasi dapat mencari situs dengan server DNS-nya sendiri, lewat koneksi terenkripsi (DNS over HTTPS atau TLS). Untuk memilih: Setelan, “Lanjutan”.</string>
+</resources>

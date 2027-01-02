@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Tout ce que charge cette application passe par le proxy. S\'il ne répond pas, l\'application affiche une erreur ; elle ne se connecte jamais sans lui.</string>
+    <string name="proxy_address">Adresse (vide : pas de proxy)</string>
+    <string name="proxy_example">Par exemple http://192.168.1.5:8080, ou avec https:// ou socks5:// devant</string>
+    <string name="proxy_bad">Ce n\'est pas l\'adresse d\'un proxy</string>
+    <string name="proxy_user">Nom d\'utilisateur</string>
+    <string name="proxy_password">Mot de passe</string>
+    <string name="proxy_limits">Ne passent pas par le proxy : les notifications, qui arrivent du serveur de Mozilla, et Wrappli lui-même quand il lit le nom et l\'icône du site. Les appels vidéo du site ne fonctionnent pas avec un proxy. Un site peut demander de chercher à l\'avance les noms d\'autres sites ; le téléphone le fait sans le proxy.</string>
+    <string name="proxy_note_109">Proxy : une application peut se connecter par son propre serveur proxy (HTTP, HTTPS ou SOCKS5), séparément du reste du téléphone. Pour le définir : Paramètres, « Avancé ».</string>
+</resources>

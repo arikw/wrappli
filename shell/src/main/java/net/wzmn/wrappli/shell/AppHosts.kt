@@ -3,8 +3,6 @@ package net.wzmn.wrappli.shell
 import android.content.Context
 import android.util.Log
 import net.wzmn.wrappli.webmanifest.HostPatterns
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
@@ -59,7 +57,7 @@ class AppHosts(context: Context, private val config: () -> ShellConfig) {
 
     /** The file's text; "" when the host answers without one; null when it could not be reached. */
     private fun fetch(url: String): String? = try {
-        val conn = URL(url).openConnection() as HttpURLConnection
+        val conn = NetRoute.open(url)
         conn.instanceFollowRedirects = false
         conn.connectTimeout = 5_000
         conn.readTimeout = 5_000

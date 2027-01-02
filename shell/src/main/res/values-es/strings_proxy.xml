@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">El proxy no responde</string>
+    <string name="err_proxy_text">Esta app se conecta por el proxy configurado para ella en Wrappli, y el proxy no respondió. No se envió nada sin él.</string>
+    <string name="err_proxy_login_title">El proxy rechazó el inicio de sesión</string>
+    <string name="err_proxy_login_text">Revisa el nombre de usuario y la contraseña del proxy en los ajustes de esta app en Wrappli.</string>
+</resources>

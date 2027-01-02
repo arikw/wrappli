@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">प्रॉक्सी जवाब नहीं दे रहा</string>
+    <string name="err_proxy_text">यह ऐप Wrappli में इसके लिए सेट किए गए प्रॉक्सी से कनेक्ट होता है, और प्रॉक्सी ने जवाब नहीं दिया। उसके बिना कुछ नहीं भेजा गया।</string>
+    <string name="err_proxy_login_title">प्रॉक्सी ने साइन-इन मना कर दिया</string>
+    <string name="err_proxy_login_text">Wrappli में इस ऐप की सेटिंग में प्रॉक्सी का यूज़र नेम और पासवर्ड जाँचें।</string>
+</resources>

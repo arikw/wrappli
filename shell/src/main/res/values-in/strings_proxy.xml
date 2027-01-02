@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">Proxy tidak menjawab</string>
+    <string name="err_proxy_text">Aplikasi ini terhubung lewat proxy yang diatur untuknya di Wrappli, dan proxy tidak menjawab. Tidak ada yang dikirim tanpanya.</string>
+    <string name="err_proxy_login_title">Proxy menolak login</string>
+    <string name="err_proxy_login_text">Periksa nama pengguna dan sandi proxy di setelan aplikasi ini di Wrappli.</string>
+</resources>

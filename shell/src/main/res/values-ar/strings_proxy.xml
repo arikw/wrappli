@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">الوكيل لا يستجيب</string>
+    <string name="err_proxy_text">يتصل هذا التطبيق عبر الوكيل المحدد له في Wrappli، ولم يستجب الوكيل. لم يُرسل أي شيء من دونه.</string>
+    <string name="err_proxy_login_title">رفض الوكيل تسجيل الدخول</string>
+    <string name="err_proxy_login_text">تحقّق من اسم المستخدم وكلمة المرور للوكيل في إعدادات هذا التطبيق في Wrappli.</string>
+</resources>

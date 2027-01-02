@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">سرور DNS پاسخ نمی‌دهد</string>
+    <string name="err_dnsserver_text">سرور DNS تعیین‌شده برای این برنامه در Wrappli پاسخ نداد، پس نشانی %1$s معلوم نیست. از DNS گوشی پرسیده نشد.</string>
+</resources>

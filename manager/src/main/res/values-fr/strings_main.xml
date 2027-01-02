@@ -123,7 +123,7 @@
     <string name="main_summary_details">Nom, adresse et icône</string>
     <string name="main_summary_notif_off">Désactivées : les sites ne peuvent pas demander</string>
     <string name="main_summary_notif_on">Les sites peuvent demander à envoyer des notifications</string>
-    <string name="main_summary_advanced">Site pour ordinateur, identité du navigateur</string>
+    <string name="main_summary_advanced">Site pour ordinateur, identité du navigateur, proxy, DNS</string>
     <string name="main_pull_gesture">Geste de tirage vers le bas</string>
     <string name="main_pull_on">Activé : tirer la page vers le bas depuis le haut %1$s</string>
     <string name="main_pull_off">Désactivé : tirer la page vers le bas ne fait rien</string>

@@ -47,6 +47,7 @@ class BackgroundRead(
             safeBrowsingEnabled = false
         }
         Identity.apply(w, config)
+        NetRoute.guard(w)
         // Many sites name only a small icon on their phone pages (m.youtube.com: 32 pixels), large ones on their full site.
         if (desktop) w.settings.userAgentString = net.wzmn.wrappli.webmanifest.UserAgents.desktopLike(android.webkit.WebSettings.getDefaultUserAgent(context))
         var reading = false
@@ -55,7 +56,7 @@ class BackgroundRead(
             private val gate = LoginGate()
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
                 gate.request(request.url.toString(), request.isForMainFrame, request.method)
-                return null
+                return NetRoute.hold()
             }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.isForMainFrame) gate.redirect(request.url.toString())

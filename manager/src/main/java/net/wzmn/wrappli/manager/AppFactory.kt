@@ -45,7 +45,9 @@ object AppFactory {
         val template = File(dir, "${record.packageName}.template")
         context.assets.open(TEMPLATE_ASSET).use { input -> template.outputStream().use { input.copyTo(it) } }
 
-        val config = config(context, record)
+        // That there is one is no secret: the app then waits for it, and is not refused by the proxy on its first start.
+        val login = record.proxy.isNotEmpty() && (record.proxyUser.isNotEmpty() || record.proxyPassword.isNotEmpty())
+        val config = config(context, record) - NOT_IN_APK + ("proxyLogin" to login)
         val icon = iconPng?.let { Icons.launcherIcon(it, record.iconMaskable, record.effectiveIconBackground, record.iconShape, record.iconBackground != null, record.iconScale, record.iconCutout, record.iconTint, record.iconTintMode) }?.let { i ->
             // The logo in one color: the user's choice, or for launchers that paint all icons so, when it is clear.
             val shape = runCatching { ThemedIcon.of(i, record.minimalLook?.flat == true) }.getOrNull()
@@ -93,7 +95,10 @@ object AppFactory {
         return if (px.all(::near)) first or 0xff000000.toInt() else null
     }
 
-    /** The app's settings, as written into its `assets/wrapp.json`. */
+    /** Every app on the phone can read another one's APK: the login of the proxy goes to the app only ([liveConfig]). */
+    private val NOT_IN_APK = setOf("proxyUser", "proxyPassword")
+
+    /** The app's settings, as written into its `assets/wrapp.json` (but [NOT_IN_APK]). */
     private fun config(context: Context, record: AppRecord): Map<String, Any?> = mapOf(
         "name" to record.label,
         "startUrl" to record.startUrl,
@@ -143,6 +148,11 @@ object AppFactory {
         "passwordsAuto" to record.passwordsAuto,
         "offlineCopy" to record.offlineCopy,
         "offlineOnly" to record.offlineOnly,
+        "proxy" to record.proxy.ifEmpty { null },
+        // Empty, not left out, while there is a proxy: the app then knows that it has none (any more).
+        "proxyUser" to record.proxyUser.takeIf { record.proxy.isNotEmpty() },
+        "proxyPassword" to record.proxyPassword.takeIf { record.proxy.isNotEmpty() },
+        "dnsServer" to record.dnsServer.ifEmpty { null },
         "cameraSpace" to record.cameraSpace,
         "cameraSpaceTall" to record.cameraSpaceTall,
         "appLock" to record.appLock,

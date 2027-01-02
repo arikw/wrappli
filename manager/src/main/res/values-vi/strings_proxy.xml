@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Mọi thứ ứng dụng này tải đều đi qua proxy. Nếu proxy không phản hồi, ứng dụng hiện lỗi; ứng dụng không bao giờ kết nối mà không có proxy.</string>
+    <string name="proxy_address">Địa chỉ (để trống: không dùng proxy)</string>
+    <string name="proxy_example">Ví dụ http://192.168.1.5:8080, hoặc có https:// hay socks5:// ở đầu</string>
+    <string name="proxy_bad">Đây không phải là địa chỉ proxy</string>
+    <string name="proxy_user">Tên người dùng</string>
+    <string name="proxy_password">Mật khẩu</string>
+    <string name="proxy_limits">Không đi qua proxy: thông báo, được gửi từ máy chủ của Mozilla, và chính Wrappli khi đọc tên và biểu tượng của trang web. Cuộc gọi video trên trang web không hoạt động khi dùng proxy. Trang web có thể yêu cầu tra trước tên của các trang khác; điện thoại làm việc đó mà không qua proxy.</string>
+    <string name="proxy_note_109">Proxy: ứng dụng có thể kết nối qua máy chủ proxy riêng (HTTP, HTTPS hoặc SOCKS5), tách biệt với phần còn lại của điện thoại. Để đặt: Cài đặt, “Nâng cao”.</string>
+</resources>

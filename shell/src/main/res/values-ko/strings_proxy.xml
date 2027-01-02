@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">프록시가 응답하지 않음</string>
+    <string name="err_proxy_text">이 앱은 Wrappli에서 설정한 프록시를 통해 연결하는데, 프록시가 응답하지 않았습니다. 프록시 없이 전송된 것은 없습니다.</string>
+    <string name="err_proxy_login_title">프록시가 로그인을 거부함</string>
+    <string name="err_proxy_login_text">Wrappli의 이 앱 설정에서 프록시의 사용자 이름과 비밀번호를 확인하세요.</string>
+</resources>

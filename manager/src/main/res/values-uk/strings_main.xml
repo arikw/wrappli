@@ -123,7 +123,7 @@
     <string name="main_summary_details">Назва, адреса й значок</string>
     <string name="main_summary_notif_off">Вимкнено: сайти не можуть запитувати</string>
     <string name="main_summary_notif_on">Сайти можуть запитувати дозвіл на сповіщення</string>
-    <string name="main_summary_advanced">Версія для комп’ютера, ідентифікація браузера</string>
+    <string name="main_summary_advanced">Версія для комп’ютера, ідентифікація браузера, проксі, DNS</string>
     <string name="main_pull_gesture">Жест потягування вниз</string>
     <string name="main_pull_on">Увімкнено: потягування сторінки вниз від її верху %1$s</string>
     <string name="main_pull_off">Вимкнено: потягування сторінки вниз нічого не робить</string>

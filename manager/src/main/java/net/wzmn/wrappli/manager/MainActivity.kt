@@ -1399,6 +1399,8 @@ private val FINDABLE = listOf(
     Findable(R.string.main_user_agent, null, SettingsPage.ADVANCED),
     Findable(R.string.offline_copy, R.string.offline_copy_desc, SettingsPage.ADVANCED),
     Findable(R.string.offline_only, R.string.offline_only_desc, SettingsPage.ADVANCED),
+    Findable(R.string.proxy_title, R.string.proxy_desc, SettingsPage.ADVANCED),
+    Findable(R.string.dns_title, R.string.dns_desc, SettingsPage.ADVANCED),
     Findable(R.string.main_app_id, null, SettingsPage.ADVANCED),
 )
 
@@ -1881,6 +1883,8 @@ private fun SettingsGroup(
                     if (it && !s.offlineCopy) { s.offlineCopy = true; changed("offlineCopy") }
                 }
             }
+            Gated(g, "proxy", stringResource(R.string.proxy_title)) { ProxyRow(s, changed) }
+            Gated(g, "dnsServer", stringResource(R.string.dns_title)) { DnsRow(s, changed) }
             appId?.let { AppIdRow(it) }
         }
         SettingsPage.OPEN_LINKS -> {
@@ -3457,6 +3461,119 @@ private fun PlainHttpChoice(value: String, onChange: (String) -> Unit) {
     }
 }
 
+/**
+ * The app's own proxy: what is set, and a dialog to change it. Kept all at once, with its Save: a half-typed
+ * address would leave the app without a connection, and an emptied one would let it connect without the proxy.
+ */
+@Composable
+private fun ProxyRow(s: AppSettingsState, changed: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    ConnectionRow(stringResource(R.string.proxy_title), s.proxy) { open = true }
+    if (!open) return
+    var address by remember { mutableStateOf(s.proxy) }
+    var user by remember { mutableStateOf(s.proxyUser) }
+    var password by remember { mutableStateOf(s.proxyPassword) }
+    val typed = net.wzmn.wrappli.webmanifest.ProxyAddress.typed(address)
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.proxy_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.proxy_desc), style = MaterialTheme.typography.bodyMedium)
+                AddressField(address, { address = it }, stringResource(R.string.proxy_address), stringResource(R.string.proxy_example),
+                    stringResource(R.string.proxy_bad).takeIf { typed == null && address.isNotBlank() })
+                if (address.isNotBlank()) {
+                    OutlinedTextField(user, { user = it }, label = { Text(stringResource(R.string.proxy_user)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().remoteLeavesField(), keyboardOptions = remoteKeyboard(KeyboardOptions(autoCorrectEnabled = false)))
+                    PasswordField(stringResource(R.string.proxy_password), password) { password = it }
+                }
+                Text(stringResource(R.string.proxy_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = typed != null || address.isBlank(), onClick = {
+                // A login written in the address itself counts when none was given apart.
+                val inAddress = typed != null && user.isEmpty() && password.isEmpty()
+                s.proxy = typed?.address?.toString().orEmpty()
+                s.proxyUser = if (typed == null) "" else if (inAddress) typed.user else user
+                s.proxyPassword = if (typed == null) "" else if (inAddress) typed.password else password
+                for (k in listOf("proxy", "proxyUser", "proxyPassword")) changed(k)
+                open = false
+            }) { Text(stringResource(R.string.main_save)) }
+        },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.main_cancel)) } },
+    )
+}
+
+@Composable
+private fun dnsLabel(server: String): String =
+    if (server.isEmpty()) stringResource(R.string.lang_system)
+    else net.wzmn.wrappli.webmanifest.DnsServer.KNOWN.firstOrNull { it.second == server }?.first ?: server
+
+/** The app's own DNS server: like the phone, a known one, or one typed in; kept with the dialog's Save, as the proxy is. */
+@Composable
+private fun DnsRow(s: AppSettingsState, changed: (String) -> Unit) {
+    val known = net.wzmn.wrappli.webmanifest.DnsServer.KNOWN
+    var open by remember { mutableStateOf(false) }
+    ConnectionRow(stringResource(R.string.dns_title), if (s.dnsServer.isEmpty()) "" else dnsLabel(s.dnsServer)) { open = true }
+    if (!open) return
+    // One of the addresses, "" for the phone's, or null: another one, in the field.
+    var choice by remember { mutableStateOf(s.dnsServer.takeIf { v -> v.isEmpty() || known.any { it.second == v } }) }
+    var address by remember { mutableStateOf(if (choice == null) s.dnsServer else "") }
+    val typed = net.wzmn.wrappli.webmanifest.DnsServer.parse(address)
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.dns_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.dns_desc), style = MaterialTheme.typography.bodyMedium)
+                Column(Modifier.selectableGroup()) {
+                    for ((label, v) in listOf(stringResource(R.string.lang_system) to "") + known + listOf(stringResource(R.string.dns_other) to null)) Row(
+                        Modifier.fillMaxWidth().wideRow().heightIn(min = 48.dp)
+                            .selectable(selected = choice == v, role = androidx.compose.ui.semantics.Role.RadioButton) { choice = v }.padding(horizontal = ROW_INSET),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = choice == v, onClick = null)
+                        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
+                    }
+                }
+                if (choice == null) AddressField(address, { address = it }, stringResource(R.string.dns_address), "https://dns.example.com/dns-query, dns.example.com",
+                    stringResource(R.string.dns_bad).takeIf { typed == null && address.isNotBlank() })
+                Text(stringResource(R.string.dns_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = choice != null || typed != null, onClick = {
+                s.dnsServer = choice ?: typed.toString()
+                changed("dnsServer")
+                open = false
+            }) { Text(stringResource(R.string.main_save)) }
+        },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.main_cancel)) } },
+    )
+}
+
+/** A line with a server's address under its name, or that the app does as the phone does. */
+@Composable
+private fun ConnectionRow(title: String, value: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().wideRow().clickable(onClick = onClick).padding(horizontal = ROW_INSET).padding(vertical = 8.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        // An address reads from left to right in every language.
+        Text(if (value.isEmpty()) stringResource(R.string.lang_system) else "\u2066$value\u2069",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun AddressField(value: String, onChange: (String) -> Unit, label: String, example: String, problem: String?) {
+    OutlinedTextField(
+        value, onChange, label = { Text(label) }, singleLine = true, isError = problem != null,
+        supportingText = { Text(problem ?: example) },
+        modifier = Modifier.fillMaxWidth().remoteLeavesField(),
+        keyboardOptions = remoteKeyboard(KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)),
+    )
+}
+
 /** App lock: how long the app may be left before it asks again. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -3881,6 +3998,8 @@ private fun defaultsLineName(line: String, extNames: Map<String, String>): Strin
         "safeBrowsing" -> R.string.main_safe_browsing
         "appLock" -> R.string.lock_switch
         "userAgent" -> R.string.main_user_agent
+        "proxy" -> R.string.proxy_title
+        "dnsServer" -> R.string.dns_title
         else -> R.string.offline_copy
     })
 
@@ -3925,6 +4044,8 @@ private fun defaultsLineValue(line: String, s: AppSettingsState, ext: Set<String
         "safeBrowsing" -> onOff(s.safeBrowsing)
         "appLock" -> onOff(s.appLock)
         "offline" -> onOff(s.offlineCopy)
+        "proxy" -> s.proxy.ifEmpty { onOff(false) }
+        "dnsServer" -> dnsLabel(s.dnsServer)
         else -> null
     }
 }

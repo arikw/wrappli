@@ -115,7 +115,7 @@ class PushDelivery(
         w.webViewClient = object : WebViewClient() {
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
             override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
-                WebPush.intercept(context, config, request)
+                NetRoute.hold() ?: WebPush.intercept(context, config, request)
         }
         w.webChromeClient = object : WebChromeClient() {
             override fun onReceivedTitle(view: WebView, title: String?) {

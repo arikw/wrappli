@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">الوكيل (Proxy)</string>
+    <string name="proxy_desc">كل ما يحمّله هذا التطبيق يمر عبر الوكيل. إذا لم يستجب الوكيل، يعرض التطبيق خطأ، ولا يتصل أبدًا من دونه.</string>
+    <string name="proxy_address">العنوان (فارغ: بلا وكيل)</string>
+    <string name="proxy_example">مثل http://192.168.1.5:8080، أو مع https:// أو socks5:// في البداية</string>
+    <string name="proxy_bad">هذا ليس عنوان وكيل</string>
+    <string name="proxy_user">اسم المستخدم</string>
+    <string name="proxy_password">كلمة المرور</string>
+    <string name="proxy_limits">لا يمر عبر الوكيل: الإشعارات، التي تصل من خادم Mozilla، وWrappli نفسه عند قراءة اسم الموقع وأيقونته. لا تعمل مكالمات الفيديو في الموقع مع الوكيل. يمكن للموقع أن يطلب البحث مسبقًا عن أسماء مواقع أخرى، ويفعل الهاتف ذلك من دون الوكيل.</string>
+    <string name="proxy_note_109">الوكيل: يمكن للتطبيق أن يتصل عبر خادم وكيل خاص به (HTTP أو HTTPS أو SOCKS5)، بمعزل عن بقية الهاتف. لضبطه: الإعدادات، «متقدم».</string>
+</resources>

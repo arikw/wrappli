@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">Máy chủ DNS không phản hồi</string>
+    <string name="err_dnsserver_text">Máy chủ DNS được đặt cho ứng dụng này trong Wrappli không phản hồi, nên không biết địa chỉ của %1$s. DNS của điện thoại không được hỏi.</string>
+</resources>

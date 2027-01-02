@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">הפרוקסי לא עונה</string>
+    <string name="err_proxy_text">האפליקציה הזו מתחברת דרך הפרוקסי שהוגדר לה ב-Wrappli, והפרוקסי לא ענה. שום דבר לא נשלח בלעדיו.</string>
+    <string name="err_proxy_login_title">הפרוקסי דחה את ההתחברות</string>
+    <string name="err_proxy_login_text">כדאי לבדוק את שם המשתמש והסיסמה של הפרוקסי בהגדרות האפליקציה הזו ב-Wrappli.</string>
+</resources>

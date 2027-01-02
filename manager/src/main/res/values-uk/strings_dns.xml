@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS-сервер</string>
+    <string name="dns_desc">Знаходить адреси сайтів для цього застосунку через зашифроване з\'єднання. Якщо він не відповідає, застосунок показує помилку; DNS телефона замість нього не запитується.</string>
+    <string name="dns_other">Інший сервер</string>
+    <string name="dns_address">Адреса</string>
+    <string name="dns_bad">Це не адреса DNS-сервера із шифруванням</string>
+    <string name="dns_limits">Як і раніше, шукає телефон: імена в домашній мережі (наприклад, printer.local), сповіщення, відеодзвінки, імена, які сайт просить знайти заздалегідь, і сам Wrappli, коли читає назву й значок сайту.</string>
+    <string name="dns_note_110">DNS-сервер: застосунок може знаходити сайти через власний DNS-сервер і зашифроване з\'єднання (DNS over HTTPS або TLS). Вибрати: Налаштування, «Додатково».</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS सर्वर</string>
+    <string name="dns_desc">इस ऐप के लिए साइटों के पते एन्क्रिप्टेड कनेक्शन से खोजता है। जवाब न मिले तो ऐप गड़बड़ी दिखाता है; वह इसकी जगह फ़ोन के DNS से नहीं पूछता।</string>
+    <string name="dns_other">कोई दूसरा सर्वर</string>
+    <string name="dns_address">पता</string>
+    <string name="dns_bad">यह किसी एन्क्रिप्टेड DNS सर्वर का पता नहीं है</string>
+    <string name="dns_limits">इन्हें अब भी फ़ोन खोजता है: घर के नेटवर्क के नाम (जैसे printer.local), सूचनाएँ, वीडियो कॉल, वे नाम जिन्हें साइट पहले से खोजने को कहती है, और खुद Wrappli जब वह साइट का नाम और आइकॉन पढ़ता है।</string>
+    <string name="dns_note_110">DNS सर्वर: ऐप अपने अलग DNS सर्वर से, एन्क्रिप्टेड कनेक्शन (DNS over HTTPS या TLS) पर साइटें खोज सकता है। चुनने के लिए: सेटिंग, “उन्नत”।</string>
+</resources>

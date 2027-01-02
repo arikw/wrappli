@@ -248,6 +248,31 @@ app's VPN route nor its sign-ins (`Downloads`). `blob:` files are read by the pa
 pieces (`DownloadHooks`). A file that answers a POST form is refused on purpose: getting it would mean
 sending the form a second time.
 
+### A proxy and a DNS server for one app
+
+An app with a proxy or a DNS server set (`proxy`, `dnsServer` in its settings) sends everything to `Relay`, a small
+HTTP proxy inside the app itself. It looks names up at the DNS server, over HTTPS or TLS (`DnsLookup`), and passes
+the connections on to the user's proxy, or opens them itself when there is none. WebView could be given the
+user's proxy directly, but takes no login for one and cannot say what went wrong; and it takes no DNS server at all,
+but behind a proxy it looks no name up and sends it along. With neither set, none of this runs.
+
+- **The pages** reach the relay through `ProxyController`, which applies to the whole app but only some time
+  after it is asked. Until then `NetRoute.hold`, first in the request filter of every WebView, keeps the
+  requests waiting. A new WebView that can reach the internet needs it too, and `NetRoute.guard`.
+- **The app's own connections** are opened with `NetRoute.open`, never with `URL.openConnection()`.
+- **Nothing goes around it.** When the proxy or the DNS server does not answer, pages fail, and `ErrorScreen` says
+  why. With both set, the DNS server is asked through the proxy, which then gets addresses and not names.
+  Names of the home network (`DnsLookup.isHomeName`) are still looked up by the phone, or by the proxy.
+- **Other apps cannot use the relay**: it listens at a random address inside the phone that Android does not
+  show them (on Android 9, which does, it checks whose each connection is).
+- **The proxy's login** is sent to the app but is not in its APK, which any app can read. On its first start the
+  app waits for it (`proxyLogin` in the APK only says that there is one).
+
+What the relay does not get: WebRTC, so a page has none while a proxy is set (with only a DNS server it stays, and
+asks the phone for its servers' names); names a page asks to be looked up
+ahead (`dns-prefetch`), which WebView always asks the phone for; Safe Browsing, which Google Play services do;
+and, in WebViews from before Chromium had its own HLS player, videos that are played from an `.m3u8` address directly.
+
 ### Sharing an app as a link
 
 `ShareLink` writes an app's name, address and settings after the `#` of a link to
@@ -256,7 +281,7 @@ Wrappli without asking, because the site's `.well-known/assetlinks.json` names t
 Without Wrappli, the page leads to installing it.
 
 Links come from strangers. `ShareLink.read` takes only known settings, checks their values, and never
-takes the app lock, link schemes or addresses of other sites. User scripts are sent only when the
+takes the app lock, a proxy or a DNS server, link schemes or addresses of other sites. User scripts are sent only when the
 sender ticks it, as addresses, and are added only when the receiver ticks it too.
 
 ## Where to find things
@@ -274,6 +299,7 @@ In the template (`shell/src/main/java/…/shell/`):
 | Text size, zoom, reader view, find in page | `TextAndZoom`, `Reader`, `FindInPage` |
 | What sites see of the app (user agent, display mode) | `Identity`, `DisplayMode` |
 | Camera, microphone, location, DRM | `SitePermissions` |
+| A proxy or DNS server of the app's own | `NetRoute` (and `Relay` in `webmanifest`) |
 | Certificates, plain http, error pages | `ConnectionProblems`, `LocalNetwork`, `ErrorScreen` |
 | App lock, incognito | `AppLock`, `Incognito` |
 | Offline use, auto refresh, pull to refresh | `Offline`, `AutoRefresh`, `PullToRefresh` |
@@ -321,7 +347,8 @@ defaults, the note numbers and the links; add the setting to `AppRecordJsonTest`
 ## Tests
 
 - `webmanifest`: HTML and manifest fixtures, ad rules, link rules, user script headers, passkey and push
-  formats (with the example from RFC 8291).
+  formats (with the example from RFC 8291), and the relay of an app's proxy and DNS server against small ones of each kind.
+  With `WRAPPLI_LIVE_DNS` set, also whether the DNS servers offered by name answer.
 - `apkengine`: run against the real built template: package and label changed, no template package
   name left, icons and settings replaced, alignment, `ApkVerifier` v2 + v3, the same input giving the
   same bytes, and `aapt2 dump badging` when the SDK is present. Also the backup file.

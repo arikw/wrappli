@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Máy chủ DNS</string>
+    <string name="dns_desc">Tìm địa chỉ của các trang web cho ứng dụng này qua kết nối được mã hóa. Nếu không có phản hồi, ứng dụng hiện lỗi; ứng dụng không hỏi DNS của điện thoại để thay thế.</string>
+    <string name="dns_other">Máy chủ khác</string>
+    <string name="dns_address">Địa chỉ</string>
+    <string name="dns_bad">Đây không phải là địa chỉ của máy chủ DNS được mã hóa</string>
+    <string name="dns_limits">Điện thoại vẫn tra: tên trong mạng gia đình (như printer.local), thông báo, cuộc gọi video, tên mà trang web yêu cầu tra trước, và chính Wrappli khi đọc tên và biểu tượng của trang web.</string>
+    <string name="dns_note_110">Máy chủ DNS: ứng dụng có thể tra các trang web bằng máy chủ DNS riêng, qua kết nối được mã hóa (DNS over HTTPS hoặc TLS). Để chọn: Cài đặt, “Nâng cao”.</string>
+</resources>

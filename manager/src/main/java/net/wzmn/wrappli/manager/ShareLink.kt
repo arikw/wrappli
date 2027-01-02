@@ -49,7 +49,7 @@ object ShareLink {
 
     /**
      * What goes into a link. Not: link schemes the app takes (a stranger's site could ask for `otpauth:`
-     * or another app's sign-in links; those the site itself names are read from it), the app lock and the language (personal) and unencrypted connections (only as the address itself needs them).
+     * or another app's sign-in links; those the site itself names are read from it), the app lock and the language (personal), the proxy and the DNS server (the sender's own, and a stranger's would see where the app goes) and unencrypted connections (only as the address itself needs them).
      */
     private val KEYS = listOf(
         "label", "startUrl", "scope", "display", "themeColor",

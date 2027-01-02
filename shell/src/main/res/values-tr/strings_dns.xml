@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_dnsserver_title">DNS sunucusu yanıt vermiyor</string>
+    <string name="err_dnsserver_text">Wrappli\'de bu uygulama için ayarlanan DNS sunucusu yanıt vermedi, bu yüzden %1$s adresi bilinmiyor. Telefonun DNS\'ine sorulmadı.</string>
+</resources>

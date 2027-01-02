@@ -200,6 +200,8 @@ class ReaderActivity : Activity() {
             setBackgroundColor(bg)
             webViewClient = object : WebViewClient() {
                 override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive().also { if (it) finish() }
+                // The article's pictures; Android may bring back this screen alone, in a new run of the app.
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = NetRoute.hold()
                 // A link in the article: back to the app, which opens it.
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     setResult(RESULT_OK, Intent().putExtra(EXTRA_URL, request.url.toString()))

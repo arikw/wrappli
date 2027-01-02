@@ -123,7 +123,7 @@
     <string name="main_summary_details">이름, 주소, 아이콘</string>
     <string name="main_summary_notif_off">사용 안함: 사이트가 요청할 수 없음</string>
     <string name="main_summary_notif_on">사이트가 알림 전송을 요청할 수 있음</string>
-    <string name="main_summary_advanced">데스크톱 사이트, 브라우저 식별 정보</string>
+    <string name="main_summary_advanced">데스크톱 사이트, 브라우저 식별 정보, 프록시, DNS</string>
     <string name="main_pull_gesture">아래로 당기기 동작</string>
     <string name="main_pull_on">사용: 페이지 맨 위에서 아래로 당기면 %1$s</string>
     <string name="main_pull_off">사용 안함: 페이지를 아래로 당겨도 아무 일도 일어나지 않습니다</string>

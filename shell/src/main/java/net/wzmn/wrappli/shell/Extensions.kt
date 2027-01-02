@@ -22,8 +22,6 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.lang.ref.WeakReference
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.zip.ZipFile
 import kotlin.concurrent.thread
 
@@ -552,7 +550,7 @@ object Extensions {
             w.settings.domStorageEnabled = true
             w.webViewClient = object : WebViewClient() {
                 override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = intercept(request)
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = intercept(request) ?: NetRoute.hold()
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
             }
             WebViewCompat.addWebMessageListener(w, BRIDGE, setOf(origin)) { _, m, _, _, reply ->
@@ -616,7 +614,7 @@ object Extensions {
             w.settings.domStorageEnabled = true
             w.webViewClient = object : WebViewClient() {
                 override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail) = RendererGone.survive()
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = intercept(request) ?: crossSite(request)
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = intercept(request) ?: NetRoute.hold() ?: crossSite(request)
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
             }
             WebViewCompat.addWebMessageListener(w, BRIDGE, setOf(origin)) { _, m, _, isMain, reply ->
@@ -1431,7 +1429,7 @@ object Extensions {
         private fun open(a: JSONObject): Answer {
             val url = a.getString("url")
             require(mayTouch(url)) { "$url is not in host_permissions" }
-            val c = URL(url).openConnection() as HttpURLConnection
+            val c = NetRoute.open(url)
             c.connectTimeout = 15_000; c.readTimeout = 30_000
             c.requestMethod = a.getString("method")
             val h = a.getJSONObject("headers")

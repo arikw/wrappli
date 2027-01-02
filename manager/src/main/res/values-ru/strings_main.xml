@@ -123,7 +123,7 @@
     <string name="main_summary_details">Название, адрес и значок</string>
     <string name="main_summary_notif_off">Выкл.: сайты не могут запрашивать</string>
     <string name="main_summary_notif_on">Сайты могут запрашивать отправку уведомлений</string>
-    <string name="main_summary_advanced">Версия для ПК, идентификатор браузера</string>
+    <string name="main_summary_advanced">Версия для ПК, идентификатор браузера, прокси, DNS</string>
     <string name="main_pull_gesture">Жест «потянуть вниз»</string>
     <string name="main_pull_on">Вкл.: если потянуть страницу вниз от верха, %1$s</string>
     <string name="main_pull_off">Выкл.: если потянуть страницу вниз, ничего не происходит</string>

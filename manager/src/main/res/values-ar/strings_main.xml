@@ -123,7 +123,7 @@
     <string name="main_summary_details">الاسم والعنوان والأيقونة</string>
     <string name="main_summary_notif_off">متوقف: لا يمكن للمواقع الطلب</string>
     <string name="main_summary_notif_on">يمكن للمواقع طلب إرسال الإشعارات</string>
-    <string name="main_summary_advanced">موقع سطح المكتب، هوية المتصفح</string>
+    <string name="main_summary_advanced">موقع سطح المكتب، هوية المتصفح، الوكيل، DNS</string>
     <string name="main_pull_gesture">إيماءة السحب للأسفل</string>
     <string name="main_pull_on">مفعّل: سحب الصفحة للأسفل من أعلاها %1$s</string>
     <string name="main_pull_off">متوقف: سحب الصفحة للأسفل لا يفعل شيئًا</string>

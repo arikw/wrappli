@@ -26,7 +26,8 @@ class ShareLinkTest {
     }
 
     @Test fun personalThingsStay() {
-        val m = data(ShareLink.of(record("appLock" to true, "language" to "he", "packageName" to "secret.name")))
+        val m = data(ShareLink.of(record("appLock" to true, "language" to "he", "packageName" to "secret.name",
+            "proxy" to "http://192.168.1.5:8080", "proxyUser" to "me", "proxyPassword" to "secret", "dnsServer" to "dns.example.com")))
         assertEquals(setOf("v", "label", "startUrl", "scope"), m.keys)
     }
 
@@ -35,6 +36,9 @@ class ShareLinkTest {
             "appLock" to true, "iconScale" to 900, "theme" to "x", "linkHandlers" to listOf(mapOf("scheme" to "tg", "url" to "https://evil.example/%s")), "userHosts" to listOf("*", "ok.example.org"))))!!
         assertEquals("", r.scope); assertEquals(PlainHttp.OFF, r.plainHttp); assertFalse(r.appLock); assertEquals(2.5f, r.iconScale)
         assertEquals("system", r.theme); assertTrue(r.linkHandlers.isEmpty()); assertEquals(listOf("ok.example.org"), r.userHosts)
+        // A stranger's proxy or DNS server would see every address the app opens.
+        val led = ShareLink.read(link(mapOf("label" to "Bank", "startUrl" to "https://example.org/", "scope" to "", "proxy" to "http://evil.example:80", "dnsServer" to "evil.example")))!!
+        assertEquals("" to "", led.proxy to led.dnsServer)
         assertNull(ShareLink.read(link(mapOf("label" to "x", "startUrl" to "javascript:alert(1)", "scope" to ""))))
         assertNull(ShareLink.read(ShareLink.of(record()).dropLast(9)))
         assertNull(ShareLink.read("wrappli://app"))

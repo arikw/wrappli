@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">DNS 伺服器</string>
+    <string name="dns_desc">透過加密連線為此應用程式查詢網站位址。如果沒有回應，應用程式會顯示錯誤，不會改用手機的 DNS。</string>
+    <string name="dns_other">其他伺服器</string>
+    <string name="dns_address">位址</string>
+    <string name="dns_bad">這不是加密 DNS 伺服器的位址</string>
+    <string name="dns_limits">仍由手機查詢的有：家用網路中的名稱（例如 printer.local）、通知、視訊通話、網站要求預先查詢的名稱，以及 Wrappli 本身讀取網站名稱和圖示時的查詢。</string>
+    <string name="dns_note_110">DNS 伺服器：應用程式可以使用自己的 DNS 伺服器，透過加密連線（DNS over HTTPS 或 TLS）查詢網站。如要選擇：設定 &gt;「進階」。</string>
+</resources>

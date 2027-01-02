@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">پروکسی</string>
+    <string name="proxy_desc">هر چه این برنامه بار می‌کند از پروکسی می‌گذرد. اگر پروکسی پاسخ ندهد، برنامه خطا نشان می‌دهد و هرگز بدون آن وصل نمی‌شود.</string>
+    <string name="proxy_address">نشانی (خالی: بدون پروکسی)</string>
+    <string name="proxy_example">مثلاً http://192.168.1.5:8080، یا با https:// یا socks5:// در ابتدا</string>
+    <string name="proxy_bad">این نشانی یک پروکسی نیست</string>
+    <string name="proxy_user">نام کاربری</string>
+    <string name="proxy_password">گذرواژه</string>
+    <string name="proxy_limits">از پروکسی نمی‌گذرد: اعلان‌ها که از سرور Mozilla می‌رسند، و خود Wrappli هنگام خواندن نام و نماد سایت. تماس تصویری سایت با پروکسی کار نمی‌کند. سایت می‌تواند بخواهد نام سایت‌های دیگر از پیش جست‌وجو شود؛ گوشی این کار را بدون پروکسی انجام می‌دهد.</string>
+    <string name="proxy_note_109">پروکسی: برنامه می‌تواند از سرور پروکسی خودش (HTTP، HTTPS یا SOCKS5) وصل شود، جدا از بقیهٔ گوشی. برای تنظیم: تنظیمات، «پیشرفته».</string>
+</resources>
