@@ -3,5 +3,5 @@
     <string name="refresh_auto">自动刷新</string>
     <string name="refresh_note_54">网页可以每隔几秒或几分钟自动刷新，应用关闭时也可以（设置、行为）。</string>
     <string name="refresh_note_76">自动刷新可设为仅在应用不在屏幕上时进行，查看时页面不会重新加载（设置，行为）。</string>
-    <string name="reload_note_109">应用菜单中的“不使用缓存重新加载”会从互联网重新加载页面，适用于已更新但仍显示旧样式的网站。您会保持登录状态。</string>
+    <string name="reload_note_109">应用菜单中的“不使用缓存重新加载”会从互联网重新加载页面，适用于已更新但仍显示旧样式的网站。</string>
 </resources>

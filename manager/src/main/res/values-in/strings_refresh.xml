@@ -3,5 +3,5 @@
     <string name="refresh_auto">Muat ulang otomatis</string>
     <string name="refresh_note_54">Halaman dapat dimuat ulang sendiri setiap beberapa detik atau menit, juga saat aplikasi ditutup (Setelan, Perilaku).</string>
     <string name="refresh_note_76">Muat ulang otomatis bisa berjalan hanya saat aplikasi tidak di layar, jadi halaman tidak dimuat ulang saat Anda melihatnya (Setelan, Perilaku).</string>
-    <string name="reload_note_109">“Muat ulang tanpa cache” di menu aplikasi memuat halaman baru dari internet, untuk situs yang sudah berubah tetapi masih tampil seperti dulu. Anda tetap masuk.</string>
+    <string name="reload_note_109">“Muat ulang tanpa cache” di menu aplikasi memuat halaman baru dari internet, untuk situs yang sudah berubah tetapi masih tampil seperti dulu.</string>
 </resources>

@@ -3,5 +3,5 @@
     <string name="refresh_auto">자동 새로고침</string>
     <string name="refresh_note_54">페이지가 몇 초 또는 몇 분마다 저절로 새로고침될 수 있으며, 앱이 닫혀 있을 때도 가능합니다(설정, 동작).</string>
     <string name="refresh_note_76">자동 새로 고침을 앱이 화면에 없을 때만 하도록 할 수 있어, 보는 동안 페이지가 다시 로드되지 않습니다(설정, 동작).</string>
-    <string name="reload_note_109">앱 메뉴의 “캐시 없이 새로고침”은 바뀌었는데도 예전 모습으로 보이는 사이트의 페이지를 인터넷에서 새로 불러옵니다. 로그인은 유지됩니다.</string>
+    <string name="reload_note_109">앱 메뉴의 “캐시 없이 새로고침”은 바뀌었는데도 예전 모습으로 보이는 사이트의 페이지를 인터넷에서 새로 불러옵니다.</string>
 </resources>

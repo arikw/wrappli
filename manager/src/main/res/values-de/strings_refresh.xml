@@ -3,5 +3,5 @@
     <string name="refresh_auto">Automatisch aktualisieren</string>
     <string name="refresh_note_54">Die Seite kann sich alle paar Sekunden oder Minuten selbst aktualisieren, auch wenn die App geschlossen ist (Einstellungen, Verhalten).</string>
     <string name="refresh_note_76">Die automatische Aktualisierung kann nur laufen, wenn die App nicht angezeigt wird – die Seite lädt nie neu, während du sie ansiehst (Einstellungen, Verhalten).</string>
-    <string name="reload_note_109">„Ohne Cache neu laden“ im Menü einer App lädt die Seite frisch aus dem Internet – für Websites, die sich geändert haben, aber noch alt aussehen. Du bleibst angemeldet.</string>
+    <string name="reload_note_109">„Ohne Cache neu laden“ im Menü einer App lädt die Seite frisch aus dem Internet – für Websites, die sich geändert haben, aber noch alt aussehen.</string>
 </resources>

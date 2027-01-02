@@ -3,5 +3,5 @@
     <string name="refresh_auto">Auto refresh</string>
     <string name="refresh_note_54">The page can refresh by itself every few seconds or minutes, also while the app is closed (Settings, Behavior).</string>
     <string name="refresh_note_76">Auto refresh can work only while the app is not on the screen, so the page never reloads while you look at it (Settings, Behavior).</string>
-    <string name="reload_note_109">“Reload without cache” in an app\'s menu loads the page anew from the internet, for a site that changed but still shows its old look. You stay signed in.</string>
+    <string name="reload_note_109">“Reload without cache” in an app\'s menu loads the page anew from the internet, for a site that changed but still shows its old look.</string>
 </resources>

@@ -71,8 +71,8 @@ class Offline(private val context: Context, private val config: () -> ShellConfi
 
     /**
      * "Reload without cache": the page and its parts from the internet, whatever the cache has, and the cache keeps
-     * the new ones. Sign-ins and the site's own storage stay. Without a connection an ordinary reload: the engine
-     * drops what it has before it asks for the new one, so the copy for offline use would be gone.
+     * the new ones. The site's own storage stays. Without a connection an ordinary reload: the engine drops what it
+     * has before it asks for the new one, so the copy for offline use would be gone.
      */
     fun hardReload(web: WebView) {
         if (!config().offlineOnly && !fromCache && online()) {
