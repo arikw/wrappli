@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">此應用程式載入的所有內容都會經過 Proxy。如果 Proxy 沒有回應，應用程式會顯示錯誤，絕不會繞過 Proxy 連線。</string>
+    <string name="proxy_address">位址（留空：不使用 Proxy）</string>
+    <string name="proxy_example">例如 http://192.168.1.5:8080，也可以用 https:// 或 socks5:// 開頭</string>
+    <string name="proxy_bad">這不是 Proxy 的位址</string>
+    <string name="proxy_user">使用者名稱</string>
+    <string name="proxy_password">密碼</string>
+    <string name="proxy_limits">不經過 Proxy 的有：來自 Mozilla 伺服器的通知，以及 Wrappli 本身讀取網站名稱和圖示時的連線。使用 Proxy 時，網站的視訊通話無法使用。網站可以要求預先查詢其他網站的名稱，手機會在不經過 Proxy 的情況下查詢。</string>
+    <string name="proxy_note_109">Proxy：應用程式可以透過自己的 Proxy 伺服器（HTTP、HTTPS 或 SOCKS5）連線，與手機的其他部分分開。如要設定：設定 &gt;「進階」。</string>
+</resources>

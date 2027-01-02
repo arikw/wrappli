@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">代理</string>
+    <string name="proxy_desc">此应用加载的所有内容都经过代理。如果代理没有响应，应用会显示错误，绝不会绕过代理连接。</string>
+    <string name="proxy_address">地址（留空：不使用代理）</string>
+    <string name="proxy_example">例如 http://192.168.1.5:8080，也可以用 https:// 或 socks5:// 开头</string>
+    <string name="proxy_bad">这不是代理的地址</string>
+    <string name="proxy_user">用户名</string>
+    <string name="proxy_password">密码</string>
+    <string name="proxy_limits">不经过代理的有：来自 Mozilla 服务器的通知，以及 Wrappli 自身读取网站名称和图标时的连接。使用代理时，网站的视频通话无法使用。网站可以要求提前查询其他网站的名称，手机会在不经过代理的情况下查询。</string>
+    <string name="proxy_note_109">代理：应用可以通过自己的代理服务器（HTTP、HTTPS 或 SOCKS5）连接，与手机的其他部分分开。如需设置：设置 &gt;“高级”。</string>
+</resources>

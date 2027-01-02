@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">代理没有响应</string>
+    <string name="err_proxy_text">此应用通过在 Wrappli 中为它设置的代理连接，但代理没有响应。没有任何内容绕过代理发送。</string>
+    <string name="err_proxy_login_title">代理拒绝了登录</string>
+    <string name="err_proxy_login_text">请在 Wrappli 中此应用的设置里检查代理的用户名和密码。</string>
+</resources>

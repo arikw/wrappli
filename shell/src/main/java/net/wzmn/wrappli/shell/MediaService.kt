@@ -22,8 +22,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Base64
 import java.io.ByteArrayOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.lang.ref.WeakReference
 import kotlin.concurrent.thread
 
@@ -193,7 +191,7 @@ class MediaService : Service() {
     /** By the app itself, so through its own network path; without cookies. */
     private fun bytes(url: String): ByteArray {
         if (url.startsWith("data:")) return Base64.decode(url.substringAfter(";base64,", ""), Base64.DEFAULT)
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = NetRoute.open(url)
         c.connectTimeout = 10_000; c.readTimeout = 10_000
         try {
             check(c.responseCode == 200)

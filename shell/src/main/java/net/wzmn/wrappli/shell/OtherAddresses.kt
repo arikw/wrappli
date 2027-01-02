@@ -12,8 +12,6 @@ import android.webkit.WebView
 import net.wzmn.wrappli.webmanifest.LinkDomains
 import net.wzmn.wrappli.webmanifest.LinkHandler
 import net.wzmn.wrappli.webmanifest.LinkPattern
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.concurrent.thread
 
 /**
@@ -119,7 +117,7 @@ class OtherAddresses(private val context: Context, private val config: ShellConf
      * redirects (Android's own check follows none); a page may move, only to https.
      */
     private fun fetch(url: String, userAgent: String, page: Boolean = false, cookies: String? = null): String? = try {
-        val conn = URL(url).openConnection() as HttpURLConnection
+        val conn = NetRoute.open(url)
         conn.instanceFollowRedirects = page
         conn.connectTimeout = 5_000
         conn.readTimeout = 5_000
@@ -142,7 +140,7 @@ class OtherAddresses(private val context: Context, private val config: ShellConf
 
     /** The host's front page answers with a page (2xx after redirects, still https). */
     private fun opensPage(host: String, userAgent: String): Boolean = try {
-        val conn = URL("https://$host/").openConnection() as HttpURLConnection
+        val conn = NetRoute.open("https://$host/")
         conn.connectTimeout = 5_000
         conn.readTimeout = 5_000
         conn.setRequestProperty("User-Agent", userAgent)

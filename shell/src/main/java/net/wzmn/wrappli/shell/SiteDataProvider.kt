@@ -19,7 +19,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * "setText" (extras "textZoom", "forceZoom").
  */
 class SiteDataProvider : ContentProvider() {
-    override fun onCreate() = true
+    /** Android makes providers before anything else of the app runs: the way out is set before the first connection. */
+    override fun onCreate(): Boolean {
+        context?.let { ctx -> runCatching { NetRoute.follow(ShellConfig.load(ctx).route) } }
+        return true
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         val ctx = context ?: return null

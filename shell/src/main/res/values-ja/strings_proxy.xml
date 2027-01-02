@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">プロキシが応答しません</string>
+    <string name="err_proxy_text">このアプリは Wrappli で設定されたプロキシを通して接続しますが、プロキシが応答しませんでした。プロキシなしでは何も送信していません。</string>
+    <string name="err_proxy_login_title">プロキシがログインを拒否しました</string>
+    <string name="err_proxy_login_text">Wrappli のこのアプリの設定で、プロキシのユーザー名とパスワードを確認してください。</string>
+</resources>

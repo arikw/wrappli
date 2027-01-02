@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Bu uygulamanın yüklediği her şey proxy üzerinden gider. Proxy yanıt vermezse uygulama hata gösterir; onsuz asla bağlanmaz.</string>
+    <string name="proxy_address">Adres (boş: proxy yok)</string>
+    <string name="proxy_example">Örneğin http://192.168.1.5:8080 ya da başında https:// veya socks5:// ile</string>
+    <string name="proxy_bad">Bu bir proxy adresi değil</string>
+    <string name="proxy_user">Kullanıcı adı</string>
+    <string name="proxy_password">Şifre</string>
+    <string name="proxy_limits">Proxy üzerinden gitmeyenler: Mozilla sunucusundan gelen bildirimler ve sitenin adını ve simgesini okurken Wrappli\'nin kendisi. Sitedeki görüntülü aramalar proxy ile çalışmaz. Bir site, başka sitelerin adlarının önceden aranmasını isteyebilir; telefon bunu proxy olmadan yapar.</string>
+    <string name="proxy_note_109">Proxy: bir uygulama, telefonun geri kalanından ayrı olarak kendi proxy sunucusu (HTTP, HTTPS veya SOCKS5) üzerinden bağlanabilir. Ayarlamak için: Ayarlar, “Gelişmiş”.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">Proxy không phản hồi</string>
+    <string name="err_proxy_text">Ứng dụng này kết nối qua proxy được đặt cho nó trong Wrappli, và proxy không phản hồi. Không có gì được gửi đi mà không qua proxy.</string>
+    <string name="err_proxy_login_title">Proxy từ chối đăng nhập</string>
+    <string name="err_proxy_login_text">Hãy kiểm tra tên người dùng và mật khẩu của proxy trong phần cài đặt của ứng dụng này trong Wrappli.</string>
+</resources>

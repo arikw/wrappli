@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Todo lo que carga esta app pasa por el proxy. Si el proxy no responde, la app muestra un error; nunca se conecta sin él.</string>
+    <string name="proxy_address">Dirección (vacía: sin proxy)</string>
+    <string name="proxy_example">Por ejemplo http://192.168.1.5:8080, o con https:// o socks5:// delante</string>
+    <string name="proxy_bad">No es la dirección de un proxy</string>
+    <string name="proxy_user">Nombre de usuario</string>
+    <string name="proxy_password">Contraseña</string>
+    <string name="proxy_limits">No pasan por el proxy: las notificaciones, que llegan desde el servidor de Mozilla, ni Wrappli cuando lee el nombre y el icono del sitio. Las videollamadas del sitio no funcionan con un proxy. Un sitio puede pedir que se busquen de antemano los nombres de otros sitios; el teléfono lo hace sin el proxy.</string>
+    <string name="proxy_note_109">Proxy: una app puede conectarse por un servidor proxy propio (HTTP, HTTPS o SOCKS5), aparte del resto del teléfono. Para configurarlo: Ajustes, «Avanzado».</string>
+</resources>

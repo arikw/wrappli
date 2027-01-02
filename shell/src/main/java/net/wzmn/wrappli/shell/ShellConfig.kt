@@ -3,6 +3,7 @@ package net.wzmn.wrappli.shell
 import android.content.Context
 import android.net.Uri
 import net.wzmn.wrappli.webmanifest.PlainHttp
+import net.wzmn.wrappli.webmanifest.RouteSettings
 import net.wzmn.wrappli.webmanifest.SiteLogin
 import net.wzmn.wrappli.webmanifest.CssColor
 import net.wzmn.wrappli.webmanifest.Json
@@ -137,6 +138,8 @@ data class ShellConfig(
     val extensions: String = "",
     /** The user name and password written in the app's address, for when the site asks ([PageClient]). */
     val login: SiteLogin? = null,
+    /** The proxy the app connects through ([NetRoute]). */
+    val route: RouteSettings = RouteSettings(),
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
@@ -171,6 +174,10 @@ data class ShellConfig(
 
         private const val LIVE_FILE = "live-config.json"
 
+        /** Only ever in the live settings: every app on the phone can read the APK. */
+        private const val PROXY_USER = "proxyUser"
+        private const val PROXY_PASSWORD = "proxyPassword"
+
         /**
          * What the manager may change without a new APK. Not the name, icon, the kinds of links
          * opened, or unencrypted connections: Android reads those from the APK itself. The address
@@ -181,7 +188,7 @@ data class ShellConfig(
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "videoTurn", "screenOrientation", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
-            "userScripts", "readerAlways", "readerLinks", "askDownload", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto",
+            "userScripts", "readerAlways", "readerLinks", "askDownload", "tvLinks", "clearOnOpen", "autoRefresh", "autoRefreshEvery", "autoRefreshBackground", "autoRefreshSaver", "autoRefreshHidden", "headerTap", "headerPull", "menuHidden", "extensions", "offlineCopy", "offlineOnly", "otherSitesBrowser", "otherSubdomains", "linkExceptions", "incognito", "passkeys", "passwords", "passwordsAuto", "proxy", PROXY_USER, PROXY_PASSWORD,
         )
 
         private fun liveFile(context: Context) = java.io.File(context.filesDir, LIVE_FILE)
@@ -206,7 +213,7 @@ data class ShellConfig(
             val f = liveFile(context)
             val tmp = java.io.File(f.path + ".tmp")
             tmp.writeText(text)
-            return tmp.renameTo(f)
+            return tmp.renameTo(f).also { kept -> if (kept) NetRoute.follow(load(context).route) }
         }
 
         /** [text]'s settings are those the APK already has. */
@@ -228,6 +235,12 @@ data class ShellConfig(
                     json[k] = v
                 }
             }
+            // Just installed again: the login comes with the next live settings, and until then it is the one from before.
+            if (liveText.isEmpty() && json["proxy"] != null) runCatching {
+                val before = Json.parseObject(liveFile(context).readText())
+                if (before["proxy"] == json["proxy"]) for (k in listOf(PROXY_USER, PROXY_PASSWORD)) json[k] = before[k]
+            }
+            val awaitsLogin = liveText.isEmpty() && json["proxyLogin"] == true && json[PROXY_USER] == null && json[PROXY_PASSWORD] == null
             val (address, login) = SiteLogin.split(json["startUrl"] as String)
             val start = Uri.parse(address)
             val scope = (json["scope"] as? String)?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
@@ -305,6 +318,7 @@ data class ShellConfig(
                 pullKind = (json["pullKind"] as? String)?.takeIf { it == PULL_REFRESH || it == PULL_READER },
                 userScripts = (json["userScripts"] as? String)?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: "",
                 extensions = json["extensions"] as? String ?: "",
+                route = RouteSettings(json["proxy"] as? String ?: "", json[PROXY_USER] as? String ?: "", json[PROXY_PASSWORD] as? String ?: "", awaitsLogin = awaitsLogin),
                 live = liveText,
             )
         }

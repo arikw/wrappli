@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">प्रॉक्सी</string>
+    <string name="proxy_desc">यह ऐप जो कुछ लोड करता है वह प्रॉक्सी से होकर जाता है। प्रॉक्सी जवाब न दे तो ऐप गड़बड़ी दिखाता है; वह इसके बिना कभी कनेक्ट नहीं होता।</string>
+    <string name="proxy_address">पता (खाली: कोई प्रॉक्सी नहीं)</string>
+    <string name="proxy_example">जैसे http://192.168.1.5:8080, या आगे https:// या socks5:// के साथ</string>
+    <string name="proxy_bad">यह किसी प्रॉक्सी का पता नहीं है</string>
+    <string name="proxy_user">यूज़र नेम</string>
+    <string name="proxy_password">पासवर्ड</string>
+    <string name="proxy_limits">प्रॉक्सी से नहीं जाते: सूचनाएँ, जो Mozilla के सर्वर से आती हैं, और खुद Wrappli जब वह साइट का नाम और आइकॉन पढ़ता है। प्रॉक्सी के साथ साइट की वीडियो कॉल काम नहीं करतीं। साइट दूसरी साइटों के नाम पहले से खोजने को कह सकती है; फ़ोन यह प्रॉक्सी के बिना करता है।</string>
+    <string name="proxy_note_109">प्रॉक्सी: ऐप अपने अलग प्रॉक्सी सर्वर (HTTP, HTTPS या SOCKS5) से कनेक्ट हो सकता है, बाकी फ़ोन से अलग। सेट करने के लिए: सेटिंग, “उन्नत”।</string>
+</resources>

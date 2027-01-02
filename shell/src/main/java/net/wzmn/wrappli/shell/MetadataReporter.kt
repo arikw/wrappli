@@ -246,7 +246,7 @@ class MetadataReporter(
     private fun othersFavicon(icon: IconRef, all: List<IconRef>, userAgent: String): Boolean {
         if (icon.source != IconSource.FAVICON) return false
         val landed = runCatching {
-            val conn = URL(icon.url).openConnection() as HttpURLConnection
+            val conn = NetRoute.open(icon.url)
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
@@ -259,7 +259,7 @@ class MetadataReporter(
     private fun fetch(url: String, userAgent: String, maxBytes: Int, manifest: Boolean = false): ByteArray? {
         if (!url.startsWith("https://", ignoreCase = true)) return null
         return try {
-            val conn = URL(url).openConnection() as HttpURLConnection
+            val conn = NetRoute.open(url)
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)
@@ -303,7 +303,7 @@ class MetadataReporter(
     private fun leadsToSignIn(url: String, userAgent: String, manifest: Boolean = false): Boolean {
         if (!url.startsWith("https://", ignoreCase = true)) return false
         return try {
-            val conn = URL(url).openConnection() as HttpURLConnection
+            val conn = NetRoute.open(url)
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", userAgent)

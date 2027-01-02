@@ -26,8 +26,6 @@ import net.wzmn.wrappli.webmanifest.Json
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.concurrent.thread
 
 /**
@@ -295,7 +293,7 @@ class Downloads(private val activity: Activity, private val askFirst: () -> Bool
 
     private fun fetch(job: Job, url: String, userAgent: String?, guessed: String, mimeType: String?, referer: String?) {
         try {
-            val conn = URL(url).openConnection() as HttpURLConnection
+            val conn = NetRoute.open(url)
             conn.connectTimeout = 20_000
             conn.readTimeout = 60_000
             userAgent?.let { conn.setRequestProperty("User-Agent", it) }
@@ -327,7 +325,7 @@ class Downloads(private val activity: Activity, private val askFirst: () -> Bool
         thread(name = "wrappli-picture") {
             runCatching {
                 val (bytes, type) = if (url.startsWith("data:", ignoreCase = true)) dataOf(url) else {
-                    val conn = URL(url).openConnection() as HttpURLConnection
+                    val conn = NetRoute.open(url)
                     conn.connectTimeout = 20_000
                     conn.readTimeout = 60_000
                     conn.setRequestProperty("User-Agent", agent)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">פרוקסי</string>
+    <string name="proxy_desc">כל מה שהאפליקציה טוענת עובר דרך הפרוקסי. אם הפרוקסי לא עונה, האפליקציה מציגה שגיאה; היא אף פעם לא מתחברת בלעדיו.</string>
+    <string name="proxy_address">כתובת (ריק: בלי פרוקסי)</string>
+    <string name="proxy_example">למשל http://192.168.1.5:8080, או עם https:// או socks5:// בהתחלה</string>
+    <string name="proxy_bad">זו לא כתובת של פרוקסי</string>
+    <string name="proxy_user">שם משתמש</string>
+    <string name="proxy_password">סיסמה</string>
+    <string name="proxy_limits">לא עוברים דרך הפרוקסי: התראות, שמגיעות מהשרת של Mozilla, ו-Wrappli עצמה כשהיא קוראת את השם והסמל של האתר. שיחות וידאו באתר לא עובדות עם פרוקסי. אתר יכול לבקש לחפש מראש שמות של אתרים אחרים; הטלפון עושה את זה בלי הפרוקסי.</string>
+    <string name="proxy_note_109">פרוקסי: אפליקציה יכולה להתחבר דרך שרת פרוקסי משלה (HTTP, HTTPS או SOCKS5), בנפרד משאר הטלפון. להגדרה: הגדרות, \"מתקדם\".</string>
+</resources>

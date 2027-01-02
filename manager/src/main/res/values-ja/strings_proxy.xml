@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">プロキシ</string>
+    <string name="proxy_desc">このアプリが読み込むものはすべてプロキシを通ります。プロキシが応答しない場合はエラーを表示し、プロキシなしで接続することはありません。</string>
+    <string name="proxy_address">アドレス（空欄: プロキシなし）</string>
+    <string name="proxy_example">例: http://192.168.1.5:8080。先頭に https:// や socks5:// も使えます</string>
+    <string name="proxy_bad">プロキシのアドレスではありません</string>
+    <string name="proxy_user">ユーザー名</string>
+    <string name="proxy_password">パスワード</string>
+    <string name="proxy_limits">プロキシを通らないもの: Mozilla のサーバーから届く通知と、サイトの名前やアイコンを読み取るときの Wrappli 自体。プロキシ使用中はサイトのビデオ通話は使えません。サイトは他のサイトの名前を前もって調べるよう求めることがあり、その検索はスマートフォンがプロキシなしで行います。</string>
+    <string name="proxy_note_109">プロキシ: アプリごとに専用のプロキシサーバー（HTTP、HTTPS、SOCKS5）で接続できます。スマートフォンの他の通信には影響しません。設定するには、設定の「詳細設定」を開きます。</string>
+</resources>

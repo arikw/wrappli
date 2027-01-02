@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_proxy_title">Proxy yanıt vermiyor</string>
+    <string name="err_proxy_text">Bu uygulama, Wrappli\'de kendisi için ayarlanan proxy üzerinden bağlanır ve proxy yanıt vermedi. Onsuz hiçbir şey gönderilmedi.</string>
+    <string name="err_proxy_login_title">Proxy oturum açmayı reddetti</string>
+    <string name="err_proxy_login_text">Wrappli\'de bu uygulamanın ayarlarında proxy kullanıcı adını ve şifresini kontrol edin.</string>
+</resources>

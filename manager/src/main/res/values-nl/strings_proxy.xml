@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Alles wat deze app laadt, gaat via de proxy. Antwoordt de proxy niet, dan toont de app een fout; zonder proxy maakt de app nooit verbinding.</string>
+    <string name="proxy_address">Adres (leeg: geen proxy)</string>
+    <string name="proxy_example">Bijvoorbeeld http://192.168.1.5:8080, of met https:// of socks5:// ervoor</string>
+    <string name="proxy_bad">Dit is geen adres van een proxy</string>
+    <string name="proxy_user">Gebruikersnaam</string>
+    <string name="proxy_password">Wachtwoord</string>
+    <string name="proxy_limits">Niet via de proxy: meldingen, die van de server van Mozilla komen, en Wrappli zelf als het de naam en het pictogram van de site leest. Videogesprekken op de site werken niet met een proxy. Een site kan de namen van andere sites vooraf laten opzoeken; dat doet de telefoon zonder de proxy.</string>
+    <string name="proxy_note_109">Proxy: een app kan verbinding maken via een eigen proxyserver (HTTP, HTTPS of SOCKS5), los van de rest van de telefoon. Instellen: Instellingen, \'Geavanceerd\'.</string>
+</resources>

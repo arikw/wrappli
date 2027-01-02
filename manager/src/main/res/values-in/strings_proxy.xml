@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Semua yang dimuat aplikasi ini melewati proxy. Jika proxy tidak menjawab, aplikasi menampilkan kesalahan; aplikasi tidak pernah terhubung tanpanya.</string>
+    <string name="proxy_address">Alamat (kosong: tanpa proxy)</string>
+    <string name="proxy_example">Misalnya http://192.168.1.5:8080, atau dengan https:// atau socks5:// di depan</string>
+    <string name="proxy_bad">Ini bukan alamat proxy</string>
+    <string name="proxy_user">Nama pengguna</string>
+    <string name="proxy_password">Sandi</string>
+    <string name="proxy_limits">Tidak melewati proxy: notifikasi, yang datang dari server Mozilla, dan Wrappli sendiri saat membaca nama dan ikon situs. Panggilan video di situs tidak berfungsi dengan proxy. Situs dapat meminta nama situs lain dicari lebih dulu; ponsel melakukannya tanpa proxy.</string>
+    <string name="proxy_note_109">Proxy: aplikasi dapat terhubung lewat server proxy-nya sendiri (HTTP, HTTPS, atau SOCKS5), terpisah dari ponsel. Untuk mengaturnya: Setelan, “Lanjutan”.</string>
+</resources>

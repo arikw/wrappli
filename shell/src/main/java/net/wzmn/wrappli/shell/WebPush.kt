@@ -27,8 +27,6 @@ import net.wzmn.wrappli.webmanifest.Json
 import net.wzmn.wrappli.webmanifest.PlainHttp
 import net.wzmn.wrappli.webmanifest.WebPushCrypto
 import java.io.ByteArrayInputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.UUID
 import java.util.WeakHashMap
 
@@ -369,7 +367,7 @@ object WebPush {
         val isScript = request.requestHeaders.entries.any { it.key.equals("Service-Worker", true) && it.value == "script" }
         if (!isScript || request.method != "GET") return null
         return runCatching {
-            val conn = URL(url.toString()).openConnection() as HttpURLConnection
+            val conn = NetRoute.open(url.toString())
             conn.connectTimeout = 10_000; conn.readTimeout = 15_000
             conn.instanceFollowRedirects = false
             // Android's client takes care of compression itself (it cannot read zstd).
@@ -403,7 +401,7 @@ object WebPush {
     private fun imported(u: String?, request: WebResourceRequest): WebResourceResponse? {
         if (u == null || !u.startsWith("https://")) return null
         return runCatching {
-            val conn = URL(u).openConnection() as HttpURLConnection
+            val conn = NetRoute.open(u)
             conn.connectTimeout = 10_000; conn.readTimeout = 15_000
             Identity.userAgent?.let { conn.setRequestProperty("User-Agent", it) }
             try {
@@ -420,7 +418,7 @@ object WebPush {
         val app = ctx.applicationContext
         ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
             override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? =
-                Extensions.forSite(request, worker = true) ?: intercept(app, config, request)
+                NetRoute.hold() ?: Extensions.forSite(request, worker = true) ?: intercept(app, config, request)
                     ?: if (config.plainHttp == PlainHttp.LOCAL) LocalNetwork.filter(request) else null
         })
     }
@@ -490,7 +488,7 @@ object WebPush {
         if (n["silent"] == true) builder.setOnlyAlertOnce(true)
         (n["icon"] as? String)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let { icon ->
             runCatching {
-                val c = URL(icon).openConnection() as HttpURLConnection
+                val c = NetRoute.open(icon)
                 c.connectTimeout = 5_000; c.readTimeout = 5_000
                 CookieManager.getInstance().getCookie(icon)?.let { c.setRequestProperty("Cookie", it) }
                 c.inputStream.use { BitmapFactory.decodeStream(it) }?.let(builder::setLargeIcon)
