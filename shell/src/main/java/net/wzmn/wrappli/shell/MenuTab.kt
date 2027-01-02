@@ -34,8 +34,8 @@ class MenuTab(
     private val density = activity.resources.displayMetrics.density
     /** How far a finger moves before a press becomes a drag. */
     private val slop = ViewConfiguration.get(activity).scaledTouchSlop
-    private val bg = (color ?: DEFAULT_COLOR) or 0xff000000.toInt()
-    private val fg = if (isLight(bg)) 0xde000000.toInt() else 0xffffffff.toInt()
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** Diameter. */
     val size = dp(56)
@@ -50,8 +50,6 @@ class MenuTab(
     private var dragging = false
 
     val view: View = object : View(activity) {
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { setColor(bg) }
-        private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { setColor(fg) }
         private val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { setColor(BADGE_COLOR) }
 
         override fun onDraw(canvas: Canvas) {
@@ -98,6 +96,16 @@ class MenuTab(
             }
             override fun onViewDetachedFromWindow(v: View) = Unit
         })
+    }
+
+    init { setColor(color) }
+
+    /** The button in [color] (null: its own gray), with dots that show on it. */
+    fun setColor(color: Int?) {
+        val bg = (color ?: DEFAULT_COLOR) or 0xff000000.toInt()
+        fill.color = bg
+        dot.color = if (isLight(bg)) 0xde000000.toInt() else 0xffffffff.toInt()
+        view.invalidate()
     }
 
     private inner class Drag : View.OnTouchListener {

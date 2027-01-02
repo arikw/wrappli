@@ -27,6 +27,7 @@ object SiteMetadataResolver {
             scopeHosts = manifest?.scopeExtensions.orEmpty(),
             fileHandlers = manifest?.fileHandlers.orEmpty(),
             orientation = manifest?.orientation,
+            themeColorDark = CssColor.parse(page.themeColorDark),
         )
     }
 

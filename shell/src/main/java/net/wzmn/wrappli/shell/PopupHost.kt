@@ -29,7 +29,7 @@ import android.widget.TextView
 class PopupHost(
     private val activity: Activity,
     private val root: FrameLayout,
-    private val themeColor: Int?,
+    private var themeColor: Int?,
     /** What every page of the app gets ([PageFeatures]): the pop-up's page is no different. */
     private val features: PageFeatures,
     private val openExternally: (Uri) -> Unit,
@@ -59,6 +59,14 @@ class PopupHost(
 ) {
     private var container: View? = null
     private var popup: WebView? = null
+    /** Paints the open pop-up's bar in [themeColor]. */
+    private var paint: () -> Unit = {}
+
+    /** The app's color changed (light or dark look), also for a pop-up that is open. */
+    fun setColor(color: Int?) {
+        themeColor = color
+        if (isOpen) paint()
+    }
 
     /** The open pop-up's page, if any. */
     val webView: WebView? get() = popup
@@ -103,10 +111,8 @@ class PopupHost(
         // Something to see while the site loads: before its first paint the WebView is an empty
         // black box (the user saw only black until the page appeared, 2026-11-29). A line under
         // the bar for the progress, a spinner on a plain page until the first paint.
-        val night = (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val pageColor = if (night) 0xff121212.toInt() else 0xffffffff.toInt()
-        web.setBackgroundColor(pageColor)
+        val night = isNight()
+        web.setBackgroundColor(pageColor())
         val progress = android.widget.ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             isIndeterminate = false
@@ -114,7 +120,7 @@ class PopupHost(
         }
         val spinner = android.widget.ProgressBar(activity).apply { isIndeterminate = true }
         val cover = FrameLayout(activity).apply {
-            setBackgroundColor(pageColor)
+            setBackgroundColor(pageColor())
             isClickable = false
             addView(spinner, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
         }
@@ -241,28 +247,35 @@ class PopupHost(
             override fun onReceivedTitle(view: WebView, t: String?) { title.text = t ?: view.url?.let { Uri.parse(it).host } }
         }
 
-        val bg = themeColor?.let { it or 0xff000000.toInt() } ?: 0xff37474f.toInt()
-        val fg = if (isLight(bg)) 0xff000000.toInt() else 0xffffffff.toInt()
-        title.setTextColor(fg)
-        // The bar's color, darker or lighter when too close to the page's.
-        progress.progressTintList = android.content.res.ColorStateList.valueOf(LineColor.readable(bg, pageColor))
+        val buttons = listOf(
+            button(R.drawable.ic_open_in_new, activity.getString(R.string.open_in_browser)) {
+                (web.url?.takeIf { it.startsWith("http") }?.let(Uri::parse) ?: upgradedFrom ?: requested)?.let(openExternally)
+            },
+            button(R.drawable.ic_more_vert, activity.getString(R.string.page_menu)) { showMenu(it) },
+            button(R.drawable.ic_close, activity.getString(R.string.close)) { close() },
+        )
         spinner.indeterminateTintList = android.content.res.ColorStateList.valueOf(if (night) 0xffbbbbbb.toInt() else 0xff666666.toInt())
         val bar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(bg)
             val pad = dp(12)
             // At the start side: in a right-to-left language that is the right edge.
             setPaddingRelative(pad, 0, 0, 0)
             addView(title, LinearLayout.LayoutParams(0, dp(48), 1f).apply { gravity = Gravity.CENTER_VERTICAL; marginEnd = dp(4) })
             title.gravity = Gravity.CENTER_VERTICAL or Gravity.START
             title.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-            addView(button(R.drawable.ic_open_in_new, fg, activity.getString(R.string.open_in_browser)) {
-                (web.url?.takeIf { it.startsWith("http") }?.let(Uri::parse) ?: upgradedFrom ?: requested)?.let(openExternally)
-            })
-            addView(button(R.drawable.ic_more_vert, fg, activity.getString(R.string.page_menu)) { showMenu(it) })
-            addView(button(R.drawable.ic_close, fg, activity.getString(R.string.close)) { close() })
+            buttons.forEach(::addView)
         }
+        paint = {
+            val bg = themeColor?.let { it or 0xff000000.toInt() } ?: 0xff37474f.toInt()
+            val fg = if (isLight(bg)) 0xff000000.toInt() else 0xffffffff.toInt()
+            bar.setBackgroundColor(bg)
+            title.setTextColor(fg)
+            buttons.forEach { it.imageTintList = android.content.res.ColorStateList.valueOf(fg) }
+            // The bar's color, darker or lighter when too close to the page's.
+            progress.progressTintList = android.content.res.ColorStateList.valueOf(LineColor.readable(bg, pageColor()))
+        }
+        paint()
         box = LinearLayout(activity).apply {
             visibility = View.INVISIBLE
             orientation = LinearLayout.VERTICAL
@@ -301,6 +314,7 @@ class PopupHost(
         onNavigated(p, null)
         popup = null
         container = null
+        paint = {}
         onChange()
         fun remove() { box?.let(root::removeView); Extensions.closed(p); Passwords.closed(p); p.destroy() }
         if (box != null && box.visibility == View.VISIBLE) {
@@ -310,10 +324,15 @@ class PopupHost(
         } else remove()
     }
 
-    private fun button(icon: Int, color: Int, description: String, onClick: (View) -> Unit) =
+    private fun isNight() = (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    /** A page with nothing drawn on it yet. */
+    private fun pageColor() = if (isNight()) 0xff121212.toInt() else 0xffffffff.toInt()
+
+    private fun button(icon: Int, description: String, onClick: (View) -> Unit) =
         android.widget.ImageButton(activity).apply {
             setImageResource(icon)
-            imageTintList = android.content.res.ColorStateList.valueOf(color)
             background = activity.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless))
                 .let { a -> try { a.getDrawable(0) } finally { a.recycle() } }
             contentDescription = description

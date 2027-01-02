@@ -17,7 +17,7 @@ class AppRecordJsonTest {
     /** Every field set to something other than its default. */
     private val full = AppRecord(
         packageName = "net.wzmn.wrappli.com.example.habcdef", label = "Example", startUrl = "https://example.com/start",
-        scope = "https://example.com/", display = "fullscreen", themeColor = 0xff112233.toInt(), backgroundColor = 0xff445566.toInt(),
+        scope = "https://example.com/", display = "fullscreen", themeColor = 0xff112233.toInt(), themeColorDark = 0xff001122.toInt(), backgroundColor = 0xff445566.toInt(),
         iconMaskable = true, iconBackground = 0xff778899.toInt(), iconShape = IconShape.CIRCLE, iconScale = 1.5f,
         iconCutout = IconCutout.AUTO, iconTint = 0xffaabbcc.toInt(), iconTintMode = IconTintMode.MULTIPLY, iconWallpaper = true, iconFlat = true,
         menuStyle = MenuStyle.NONE, desktop = true, plainHttp = PlainHttp.LOCAL, userAgentMode = UserAgents.MODE_CUSTOM,
@@ -26,7 +26,7 @@ class AppRecordJsonTest {
         pullAction = PullAction.READER, pullOn = false, blockAds = false,
         linkHandlers = listOf(LinkHandler("tg", "https://example.com/?l=%s")), extraHosts = listOf("ex.am"),
         linkPatterns = listOf(LinkPattern("tg://resolve?domain={}", "https://ex.am/{}")),
-        versionCode = 7, needsMetadata = true, site = SiteSnapshot("Site", "https://example.com/i.png", 0xff010203.toInt(), 0xff040506.toInt()),
+        versionCode = 7, needsMetadata = true, site = SiteSnapshot("Site", "https://example.com/i.png", 0xff010203.toInt(), 0xff040506.toInt(), 0xff070809.toInt()),
         templateVersion = "abc", notesSeen = 37, overrides = setOf(Field.COLOR), createdAt = 1000, updatedAt = 2000,
     )
 

@@ -18,11 +18,11 @@ class ShareLinkTest {
     private fun data(link: String) = Json.parseObject(String(Base64.getUrlDecoder().decode(link.substringAfter('#'))))
 
     @Test fun settingsArrive() {
-        val r = ShareLink.read(ShareLink.of(record("desktop" to true, "theme" to "dark", "iconScale" to 1.6, "readerLinks" to false, "themeColor" to "#112233", "headerShown" to false)))!!
+        val r = ShareLink.read(ShareLink.of(record("desktop" to true, "theme" to "dark", "iconScale" to 1.6, "readerLinks" to false, "themeColor" to "#112233", "themeColorDark" to "#001122", "headerShown" to false)))!!
         assertEquals("דוגמה & <b>", r.label)
         assertEquals("https://example.org/a?x=1", r.startUrl)
         assertTrue(r.desktop); assertEquals("dark", r.theme); assertEquals(1.6f, r.iconScale); assertFalse(r.readerLinks)
-        assertEquals(0x112233, r.themeColor!! and 0xffffff); assertEquals(false, r.headerShown)
+        assertEquals(0x112233, r.themeColor!! and 0xffffff); assertEquals(0x001122, r.themeColorDark!! and 0xffffff); assertEquals(false, r.headerShown)
     }
 
     @Test fun personalThingsStay() {

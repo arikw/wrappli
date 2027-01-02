@@ -15,7 +15,7 @@ import android.view.View
  * color the user sees: darkened pages and pictures included. Read after loads and scrolls, at
  * most a few times a second.
  */
-class CameraStrip(private val activity: Activity, private val root: View, private val config: ShellConfig, private val appColor: Int) {
+class CameraStrip(private val activity: Activity, private val root: View, private val config: ShellConfig, private var appColor: Int) {
     private val main = Handler(Looper.getMainLooper())
     private val on get() = config.fullScreen && config.cameraSpace.isNotEmpty()
     private val followsPage get() = on && config.cameraSpace == PAGE
@@ -30,6 +30,13 @@ class CameraStrip(private val activity: Activity, private val root: View, privat
             else -> appColor or 0xff000000.toInt()
         })
         sampleSoon()
+    }
+
+    /** The app's color changed, and the root was painted in it: the strip's own color over it again. */
+    fun setColor(color: Int) {
+        appColor = color
+        shown = null
+        start()
     }
 
     /** The page loaded, moved or scrolled: read its top again in a moment (and once more later, for late parts). */

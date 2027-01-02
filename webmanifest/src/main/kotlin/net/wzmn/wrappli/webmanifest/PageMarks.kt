@@ -43,6 +43,12 @@ object PageMarks {
     /** Titles of bot-check pages (lowercase, the start of the title): checked too, as some have no other mark. */
     val BOT_CHECK_TITLES = listOf("just a moment", "attention required", "radware bot manager", "ddos-guard")
 
+    /** The `media` of a `<meta name="theme-color">` meant for dark mode; "not …dark" is the opposite. Also run by the page's own engine. */
+    const val DARK_MEDIA = "^(?!.*\\bnot\\b).*prefers-color-scheme\\s*:\\s*dark"
+    private val darkMedia = Regex(DARK_MEDIA, RegexOption.IGNORE_CASE)
+
+    fun isForDark(media: String): Boolean = darkMedia.containsMatchIn(media)
+
     fun isBotCheckTitle(title: String?): Boolean =
         title != null && title.trim().lowercase().let { t -> BOT_CHECK_TITLES.any { t.startsWith(it) } }
 

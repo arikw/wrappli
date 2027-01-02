@@ -86,6 +86,8 @@
     <string name="main_draft_note">Используется при установке приложения. Позже это можно изменить в настройках приложения.</string>
     <string name="main_icon_background">Фон значка</string>
     <string name="main_app_color">Цвет приложения</string>
+    <string name="main_app_color_dark">Цвет приложения в тёмной теме</string>
+    <string name="darkcolor_note_109">У приложения может быть другой цвет в тёмной теме (Настройки, Оформление): его верхняя панель и панели Android меняются вместе с темой. Если сайт указывает тёмный цвет, он предлагается.</string>
     <string name="main_new_app">Новое приложение</string>
     <string name="main_icon">Значок</string>
     <string name="main_redirected_note">Сайт показал Wrappli страницу входа или проверки браузера, поэтому название и значок могут быть с этой страницы. Приложение пришлёт настоящие, когда пройдёт её.</string>

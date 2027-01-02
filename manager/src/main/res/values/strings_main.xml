@@ -90,6 +90,8 @@
     <string name="main_draft_note">Used when the app is installed. Later, change them in the app\'s Settings.</string>
     <string name="main_icon_background">Icon background</string>
     <string name="main_app_color">App color</string>
+    <string name="main_app_color_dark">App color in dark mode</string>
+    <string name="darkcolor_note_109">An app can have another color in dark mode (Settings, Appearance): its header bar and Android\'s bars change with the theme. A dark color the site names is offered.</string>
     <string name="main_new_app">New app</string>
     <string name="main_icon">Icon</string>
     <string name="main_redirected_note">The site showed Wrappli a sign-in or browser-check page, so the name and icon may be that page\'s. The app will send the real ones once it gets past it.</string>

@@ -1,6 +1,7 @@
 package net.wzmn.wrappli.shell
 
 import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
 import net.wzmn.wrappli.webmanifest.PlainHttp
 import net.wzmn.wrappli.webmanifest.SiteLogin
@@ -137,9 +138,17 @@ data class ShellConfig(
     val extensions: String = "",
     /** The user name and password written in the app's address, for when the site asks ([PageClient]). */
     val login: SiteLogin? = null,
+    /** The app's color in dark mode, chosen in Wrappli; null: [themeColor] there too. */
+    val themeColorDark: Int? = null,
     /** The live settings this config was read with (raw text, "" for none): to notice a change. */
     val live: String = "",
 ) {
+    /** The app's color in the light or dark look [context] has now. An open screen takes the other one when that changes ([MainActivity.recolor]). */
+    fun colorIn(context: Context): Int? {
+        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        return themeColorDark?.takeIf { night } ?: themeColor
+    }
+
     /** Whether sites in this app may ask for this kind at all. */
     fun permissionAllowed(kind: String) = kind !in blockedPermissions
 
@@ -177,7 +186,7 @@ data class ShellConfig(
          * may change only within the same host (the "open links" filter names the host).
          */
         val LIVE_KEYS = setOf(
-            "startUrl", "scope", "themeColor", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
+            "startUrl", "scope", "themeColor", "themeColorDark", "backgroundColor", "needsMetadata", "menuStyle", "desktop",
             "userAgentMode", "userAgentCustom", "blockedPermissions", "theme", "darkenSites",
             "backgroundPlay", "pictureInPicture", "videoTurn", "screenOrientation", "headerShown", "showAddress", "pullAction", "blockAds", "pullKind",
             "fullScreen", "safeBrowsing", "keepNavigationBar", "cameraSpace", "cameraSpaceTall", "appLock", "appLockAfter", "language",
@@ -238,6 +247,7 @@ data class ShellConfig(
                 login = login,
                 scope = scope,
                 themeColor = CssColor.parse(json["themeColor"] as? String),
+                themeColorDark = CssColor.parse(json["themeColorDark"] as? String),
                 backgroundColor = CssColor.parse(json["backgroundColor"] as? String),
                 managerPackage = json["managerPackage"] as? String,
                 managerCertSha256 = json["managerCertSha256"] as? String,

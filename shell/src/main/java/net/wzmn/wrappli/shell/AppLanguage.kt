@@ -40,6 +40,8 @@ object AppLanguage {
         if (tag.isEmpty()) return base
         val c = Configuration(base.resources.configuration)
         c.setLocales(LocaleList(Locale.forLanguageTag(tag)))
+        // Left unset, so it follows the phone: copied, the screen kept the light or dark look it was opened in.
+        c.uiMode = 0
         return base.createConfigurationContext(c)
     }
 }

@@ -86,6 +86,8 @@
     <string name="main_draft_note">בשימוש בעת התקנת האפליקציה. אחר כך אפשר לשנות אותם בהגדרות של האפליקציה.</string>
     <string name="main_icon_background">רקע האייקון</string>
     <string name="main_app_color">צבע האפליקציה</string>
+    <string name="main_app_color_dark">צבע האפליקציה במצב כהה</string>
+    <string name="darkcolor_note_109">לאפליקציה יכול להיות צבע אחר במצב כהה (הגדרות, מראה): סרגל הכותרת והסרגלים של אנדרואיד משתנים עם ערכת הנושא. אם האתר מציין צבע כהה, הוא מוצע.</string>
     <string name="main_new_app">אפליקציה חדשה</string>
     <string name="main_icon">אייקון</string>
     <string name="main_redirected_note">האתר הציג ל-Wrappli דף התחברות או בדיקת דפדפן, ולכן השם והאייקון עשויים להיות של הדף ההוא. האפליקציה תשלח את האמיתיים כשתעבור אותו.</string>

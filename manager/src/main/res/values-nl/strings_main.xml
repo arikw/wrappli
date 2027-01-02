@@ -86,6 +86,8 @@
     <string name="main_draft_note">Wordt gebruikt zodra de app is geïnstalleerd. Pas ze later aan in de instellingen van de app.</string>
     <string name="main_icon_background">Pictogramachtergrond</string>
     <string name="main_app_color">Appkleur</string>
+    <string name="main_app_color_dark">Appkleur in donkere modus</string>
+    <string name="darkcolor_note_109">Een app kan in de donkere modus een andere kleur hebben (Instellingen, Uiterlijk): de kopbalk en de balken van Android veranderen mee met het thema. Noemt de site een donkere kleur, dan wordt die aangeboden.</string>
     <string name="main_new_app">Nieuwe app</string>
     <string name="main_icon">Pictogram</string>
     <string name="main_redirected_note">De site toonde Wrappli een inlog- of browsercontrolepagina, dus de naam en het pictogram kunnen van die pagina zijn. De app stuurt de echte zodra hij daarlangs is.</string>

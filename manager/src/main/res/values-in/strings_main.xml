@@ -86,6 +86,8 @@
     <string name="main_draft_note">Dipakai saat aplikasi dipasang. Nanti, ubah di Setelan aplikasi.</string>
     <string name="main_icon_background">Latar ikon</string>
     <string name="main_app_color">Warna aplikasi</string>
+    <string name="main_app_color_dark">Warna aplikasi dalam mode gelap</string>
+    <string name="darkcolor_note_109">Aplikasi bisa memiliki warna lain dalam mode gelap (Setelan, Tampilan): bilah atas dan bilah Android berubah mengikuti tema. Warna gelap yang disebutkan situs akan ditawarkan.</string>
     <string name="main_new_app">Aplikasi baru</string>
     <string name="main_icon">Ikon</string>
     <string name="main_redirected_note">Situs menampilkan halaman masuk atau pemeriksaan browser kepada Wrappli, jadi nama dan ikon mungkin berasal dari halaman itu. Aplikasi akan mengirim yang sebenarnya setelah melewatinya.</string>

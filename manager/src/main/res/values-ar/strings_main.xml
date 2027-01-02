@@ -86,6 +86,8 @@
     <string name="main_draft_note">تُستخدم عند تثبيت التطبيق. لاحقًا، غيّرها من إعدادات التطبيق.</string>
     <string name="main_icon_background">خلفية الأيقونة</string>
     <string name="main_app_color">لون التطبيق</string>
+    <string name="main_app_color_dark">لون التطبيق في الوضع الداكن</string>
+    <string name="darkcolor_note_109">يمكن أن يكون للتطبيق لون آخر في الوضع الداكن (الإعدادات، المظهر): يتغيّر شريط العنوان وأشرطة أندرويد مع المظهر. ويُقترح اللون الداكن الذي يحدده الموقع إن وُجد.</string>
     <string name="main_new_app">تطبيق جديد</string>
     <string name="main_icon">الأيقونة</string>
     <string name="main_redirected_note">أظهر الموقع لـ Wrappli صفحة تسجيل دخول أو فحص متصفح، فقد يكون الاسم والأيقونة لتلك الصفحة. سيرسل التطبيق الحقيقيين بعد تجاوزها.</string>

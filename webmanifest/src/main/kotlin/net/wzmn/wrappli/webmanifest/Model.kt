@@ -40,10 +40,12 @@ data class PageInfo(
     val blocked: Boolean = false,
     /** A sign-in form ([PageMarks.SIGN_IN_SELECTORS]). */
     val signIn: Boolean = false,
+    /** The page's color for dark mode (`<meta name="theme-color" media="(prefers-color-scheme: dark)">`). */
+    val themeColorDark: String? = null,
 ) {
     fun toJson(): Map<String, Any?> = mapOf(
         "url" to url, "title" to title, "themeColor" to themeColor, "manifest" to manifestUrl,
-        "siteName" to siteName, "blocked" to blocked,
+        "siteName" to siteName, "blocked" to blocked, "themeColorDark" to themeColorDark,
         "links" to links.map { mapOf("href" to it.href, "rel" to it.rel, "sizes" to it.sizes, "type" to it.type) },
     )
 
@@ -55,6 +57,7 @@ data class PageInfo(
             manifestUrl = (m["manifest"] as? String)?.ifEmpty { null },
             siteName = (m["siteName"] as? String)?.trim()?.ifEmpty { null },
             blocked = m["blocked"] == true,
+            themeColorDark = m["themeColorDark"] as? String,
             links = (m["links"] as? List<*>).orEmpty().mapNotNull { l ->
                 val o = l as? Map<*, *> ?: return@mapNotNull null
                 val href = o["href"] as? String ?: return@mapNotNull null
@@ -147,11 +150,14 @@ data class SiteMetadata(
     val monochrome: List<IconRef> = emptyList(),
     /** The screen orientation the site asks for (manifest `orientation`); null: none. */
     val orientation: String? = null,
+    /** The color the page names for dark mode, offered to the user; null: none. */
+    val themeColorDark: Int? = null,
 ) {
     fun toJson(): Map<String, Any?> = mapOf(
         "label" to label, "startUrl" to startUrl, "scope" to scope, "display" to display,
         "themeColor" to themeColor?.let(CssColor::toHex), "backgroundColor" to backgroundColor?.let(CssColor::toHex),
         "hasManifest" to hasManifest, "scopeHosts" to scopeHosts, "orientation" to orientation,
+        "themeColorDark" to themeColorDark?.let(CssColor::toHex),
         "fileHandlers" to fileHandlers?.let(FileHandler::toJson),
         // Every picture the site names (addresses only), for "Icons from the site".
         "icons" to iconsJson(icons.take(24)), "monochrome" to iconsJson(monochrome.take(4)),
@@ -174,6 +180,7 @@ data class SiteMetadata(
             scopeHosts = (m["scopeHosts"] as? List<*>).orEmpty().filterIsInstance<String>().mapNotNull(HostPatterns::normalize).distinct().take(HostPatterns.MAX),
             fileHandlers = m["fileHandlers"]?.let(FileHandler::fromJson),
             orientation = WebManifestParser.orientation(m["orientation"]),
+            themeColorDark = CssColor.parse(m["themeColorDark"] as? String),
         )
 
         private fun iconRefs(v: Any?, max: Int): List<IconRef> = (v as? List<*>).orEmpty().take(max).mapNotNull { i ->

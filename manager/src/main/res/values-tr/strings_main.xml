@@ -86,6 +86,8 @@
     <string name="main_draft_note">Uygulama yüklenirken kullanılır. Sonra uygulamanın Ayarlar bölümünden değiştirin.</string>
     <string name="main_icon_background">Simge arka planı</string>
     <string name="main_app_color">Uygulama rengi</string>
+    <string name="main_app_color_dark">Koyu modda uygulama rengi</string>
+    <string name="darkcolor_note_109">Bir uygulamanın koyu modda başka bir rengi olabilir (Ayarlar, Görünüm): başlık çubuğu ve Android çubukları temayla birlikte değişir. Site koyu bir renk belirtiyorsa önerilir.</string>
     <string name="main_new_app">Yeni uygulama</string>
     <string name="main_icon">Simge</string>
     <string name="main_redirected_note">Site Wrappli\'ye bir oturum açma veya tarayıcı denetimi sayfası gösterdi; bu yüzden ad ve simge o sayfanınki olabilir. Uygulama bunu geçince gerçek olanları gönderecek.</string>
